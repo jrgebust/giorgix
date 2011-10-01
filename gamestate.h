@@ -1,0 +1,83 @@
+#ifndef GAMESTATE_H
+#define GAMESTATE_H
+
+#include <list>
+#include <string>
+#include "piece.h"
+
+#define MAX_EVAL 100000000
+
+using namespace std;
+
+class Board;
+class Piece;
+class Square;
+class Move;
+
+
+class MoveNode {
+public:
+	Move* move;
+	int eval;	
+};
+
+class GameState 
+{
+private:
+	Board* board;
+	Color turn;
+	//TODO: implement hashtable positions for checking repetitions
+	//Hashtable potitions;
+	list<string> pastMoves;
+	list<Move *> moveOptions;
+
+	Square* squareEnPassant;
+
+	void copyObj(const GameState& gSource);
+
+public:
+	GameState();
+	GameState(Color turn);
+	GameState(const GameState& gSource);
+	~GameState();
+
+	GameState& operator= (const GameState& gSource);
+	
+	Board* getBoard();
+	void setBoard(Board* board);
+	
+	Color getTurn();
+	Color getOppTurn();
+	void setTurn(Color turn);
+	
+	void addPastMoves(string move);
+	void removePastMoves(string move);
+
+	void addMoveOptions(Move* move);
+	void removeMoveOptions(Move* move);
+	list<Move*>* getMoveOptions();
+	int getNumberOptions();
+	list<Move*> orderList(GameState* gameState, list<Move*>* moveOptions);
+	Piece* getPieceMinVal(list<Piece*>* pieces);
+
+	int makeMove(Move* move);
+	int makeBlindMove(Move* move);
+	Move* makeBestMove();
+
+	void displayBoard();
+	void displayPastMoves();
+	void displayMoveOptions();
+
+	Square* getSquareEnPassant();
+	void setSquareEnPassant(Square* square);
+
+	bool isLegal(Move* move);
+	void calculateOptions();
+	void updateOtherStuff(Move* move);
+
+	int getEval(GameState* gamestate, Move* m, int depth);
+	int getEvalHeu(GameState* gamestate, Move* m, int depth);
+	MoveNode getAlphaBeta(GameState* gameState, int depth, int alpha, int beta);
+};
+
+#endif

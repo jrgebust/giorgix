@@ -1,0 +1,218 @@
+#include <iostream>
+#include <string>
+#include <cstdlib>
+#include <cstdio>
+#include <sstream>
+#include <list>
+#include "board.h"
+#include "square.h"
+#include "piece.h"
+#include "gamestate.h"
+
+using namespace std;
+
+Board::Board() {
+	//set Squares;
+	for(int i=0;i<MAX_WIDTH;i++)
+		for(int j=0;j<MAX_HEIGHT;j++)
+			setSquare(new Square(i,j), i, j);
+}
+
+Board::~Board() {
+	for(int i=0;i<MAX_WIDTH;i++)
+		for(int j=0;j<MAX_HEIGHT;j++) 
+			if(getSquare(i,j)) 
+				delete getSquare(i,j);
+}
+
+void Board::addPiece(Piece* piece) {
+	if(piece && piece->getColor() == COLOR_WHITE)
+		whitePieces.push_front(piece);
+	if(piece && piece->getColor() == COLOR_BLACK)
+		blackPieces.push_front(piece);
+}
+
+void Board::removePiece(Piece* piece) {
+	if(piece && piece->getColor() == COLOR_WHITE)
+		whitePieces.remove(piece);
+	if(piece && piece->getColor() == COLOR_BLACK)
+		blackPieces.remove(piece);
+}
+
+void Board::displayWhitePieces() {
+	list<Piece *>::iterator i;
+	cout << "#WhitePieces=[ ";
+	for(i=whitePieces.begin(); i != whitePieces.end(); i++) {
+		Piece *p = *i;
+		cout << p->getString() << " "; 
+	}
+	cout << "]" << endl; 
+}
+
+void Board::displayBlackPieces() {
+	list<Piece *>::iterator i;
+	cout << "#BlackPieces=[ ";
+	for(i=blackPieces.begin(); i != blackPieces.end(); i++) {
+		Piece *p = *i;
+		cout << p->getString() << " "; 
+	}
+	cout << "]" << endl; 
+}
+
+list<Piece *>* Board::getPieces(Color color) {
+	if(color == COLOR_WHITE)
+		return &whitePieces;
+	if(color == COLOR_BLACK)
+		return &blackPieces;
+	return NULL;
+}
+
+Piece* Board::getKing(Color color) {
+	if(color == COLOR_WHITE)
+		return this->whiteKing;
+	else
+		return this->blackKing;
+}
+
+void Board::setKing(Color color, Piece* king) {
+	if(color == COLOR_WHITE)
+		whiteKing = king;
+	else
+		blackKing = king;
+}
+
+
+GameState* Board::getGameState() {
+	return gameState;
+}
+
+void Board::setGameState(GameState* gameState) {
+	this->gameState = gameState;
+}
+
+
+int Board::getEval() {
+	return eval;
+}
+
+void Board::setEval(int eval) {
+	this->eval = eval;
+}
+
+void Board::calculateEval() {
+	list<Piece *>::iterator i;	
+	int centipawns = 0;
+	
+	if(getCheckMate()) {
+		setEval(getGameState()->getTurn() == COLOR_WHITE ? -MAX_EVAL : MAX_EVAL);
+		return;
+	}
+	else if(getDraw()) {
+		setEval(0);
+		return;
+	}
+	else {
+		for(i = whitePieces.begin(); i != whitePieces.end(); i++) {
+			Piece *p = *i;		
+			centipawns+= p->getAbsoluteValue();
+		}
+		for(i = blackPieces.begin(); i != blackPieces.end(); i++) {
+			Piece *p = *i;		
+			centipawns-= p->getAbsoluteValue();
+		}
+		setEval(centipawns);
+	}
+}
+
+bool Board::getCheckMate() {
+	if(getGameState()->getNumberOptions() == 0) {
+		if(getKing(getGameState()->getTurn())->getSquare()->getAttackingPieces(getGameState()->getOppTurn())->size() > 0) {
+			return true;
+		}
+	}
+	return false;
+}
+
+bool Board::getDraw() {
+	if(getGameState()->getNumberOptions() == 0) {
+		if(!getKing(getGameState()->getTurn())->getSquare()->getAttackingPieces(getGameState()->getOppTurn())->size() > 0) {
+			return true;
+		}
+	}
+	return false;
+}
+
+Square* Board::getSquare(int x, int y) {
+	if ((x >= 0 && x < MAX_WIDTH) && (y >= 0 && y < MAX_HEIGHT)) {
+		return square[x][y];
+	}
+	else {
+		return NULL;
+	}
+}
+
+void Board::setSquare(Square* s, int x, int y) {
+	if(s)
+		s->setBoard(this);
+	square[x][y] = s;	
+}
+
+int Board::getHash() {
+	//TODO: implement
+	return 0;
+}
+
+void Board::display() {
+	cout << "#  --------------------------------" << endl;
+
+	for(int j=MAX_HEIGHT-1;j>=0;j--) {
+		const char c = (char)(j+0x31);
+		cout << "#" << c << " ";
+		for(int i=0;i<MAX_WIDTH;i++) {			
+			if(getSquare(i,j)->getPiece() != NULL) {
+				cout << "|" << getSquare(i,j)->getPiece()->getString() << "|";
+			}
+			else {
+				cout << "|--|";
+			}
+		}
+		cout << endl;
+	}
+
+	cout << "#  --------------------------------" << endl;
+	cout << "#    a   b   c   d   e   f   g   h" << endl;
+}
+
+void Board::setInitialPosition() {
+
+	//set Pawns
+	for(int i=0;i<MAX_WIDTH;i++) {
+		getSquare(i, 1)->setPiece(new Pawn(COLOR_WHITE));	
+	}
+	for(int i=0;i<MAX_WIDTH;i++) {
+		getSquare(i, 6)->setPiece(new Pawn(COLOR_BLACK));	
+	}
+
+	//Get Kings
+	setKing(COLOR_WHITE, new King(COLOR_WHITE));
+	setKing(COLOR_BLACK, new King(COLOR_BLACK));
+
+	//Rest of pieces
+	getSquare(0, 0)->setPiece(new Rook(COLOR_WHITE));
+	getSquare(1, 0)->setPiece(new Knight(COLOR_WHITE));
+	getSquare(2, 0)->setPiece(new Bishop(COLOR_WHITE));
+	getSquare(3, 0)->setPiece(new Queen(COLOR_WHITE));
+	getSquare(4, 0)->setPiece(getKing(COLOR_WHITE));
+	getSquare(5, 0)->setPiece(new Bishop(COLOR_WHITE));
+	getSquare(6, 0)->setPiece(new Knight(COLOR_WHITE));
+	getSquare(7, 0)->setPiece(new Rook(COLOR_WHITE));
+
+	getSquare(0, 7)->setPiece(new Rook(COLOR_BLACK));
+	getSquare(1, 7)->setPiece(new Knight(COLOR_BLACK));
+	getSquare(2, 7)->setPiece(new Bishop(COLOR_BLACK));
+	getSquare(3, 7)->setPiece(new Queen(COLOR_BLACK));
+	getSquare(4, 7)->setPiece(getKing(COLOR_BLACK));
+	getSquare(5, 7)->setPiece(new Bishop(COLOR_BLACK));
+	getSquare(6, 7)->setPiece(new Knight(COLOR_BLACK));
+	getSquare(7, 7)->setPiece(new Rook(COLOR_BLACK));
+}

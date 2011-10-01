@@ -1,0 +1,2 @@
+sed 's/<<<//g' -i log && sed '/^$/d' -i log
+sed 's/>>>//g' -i log && sed '/^$/d' -i log

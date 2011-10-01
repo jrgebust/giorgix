@@ -1,0 +1,55 @@
+#ifndef BOARD_H
+#define BOARD_H
+
+#include "piece.h"
+#include "gamestate.h"
+
+#define MAX_WIDTH	8
+#define MAX_HEIGHT	8\
+
+using namespace std;
+
+//class GameState;	
+class Square;
+class Piece;
+
+class Board
+{
+private:
+	Square* square[MAX_WIDTH][MAX_HEIGHT];
+	list<Piece *> whitePieces;
+	list<Piece *> blackPieces;
+	GameState* gameState;	
+	int eval;
+	Piece* whiteKing;
+	Piece* blackKing;
+
+public:
+	Board();
+	~Board();
+	void addPiece(Piece* piece);
+	void removePiece(Piece* piece);
+	void displayWhitePieces();
+	void displayBlackPieces();
+
+	Piece* getKing(Color color);
+	void setKing(Color color, Piece* king);
+
+	list<Piece *>* getPieces(Color color);
+
+	GameState* getGameState();
+	void setGameState(GameState* gameState);
+	int getEval();
+	void setEval(int eval);
+	void calculateEval();
+	Square* getSquare(int x, int y);
+	void setSquare(Square* s, int x, int y);
+	int getHash();
+	void display();
+	void setInitialPosition();
+
+	bool getCheckMate();
+	bool getDraw();
+};
+
+#endif

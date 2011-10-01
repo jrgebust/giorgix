@@ -1,0 +1,113 @@
+#include <iostream>
+#include <string>
+#include <cstdlib>
+#include <cstdio>
+#include <sstream>
+
+#include "board.h"
+#include "square.h"
+#include "piece.h"
+#include "gamestate.h"
+#include "move.h"
+
+using namespace std;
+
+//extern bool debugflag;
+
+/******************
+ * INTERFACE
+ ******************/
+
+int playMove(GameState* game, string move) {
+
+	Move *m = new Move(game->getBoard(), move);
+	
+	if(game->makeMove(m)) {
+		delete m;
+		return -1;	
+	}
+	delete m;
+	return 0;
+}
+
+int main() {
+	string line;
+
+	cout.flush();
+
+	//debugflag = false;
+
+	GameState* game = NULL;
+
+	while (getline(cin, line)){
+		if(line.find("protover")==0) {
+			cout << "feature myname=\"Jorchess 2011.09.18\"" << endl;
+			cout << "feature sigint=0" << endl;
+			cout << "feature usermove=1" << endl;
+			cout << "feature variants=\"normal\"" << endl;
+			cout << "feature colors=0" << endl;
+			cout << "feature setboard=1" << endl;
+			cout << "feature analyze=0" << endl;
+			cout << "feature debug=1" << endl;
+			cout << "feature memory=1" << endl;
+			cout << "feature option=\"Use opening book -check 1\"" << endl;
+			cout << "feature done=1" << endl;
+			//debugflag = true;
+		}	
+		else if(line.find("usermove")==0) {
+			string omove;
+			Move* m = NULL;
+			omove = line.substr(9);
+			if(!playMove(game, omove)) {
+				game->calculateOptions();
+				game->displayBoard();
+				game->getBoard()->displayWhitePieces();
+				game->getBoard()->displayBlackPieces();			
+				game->displayPastMoves();
+				game->displayMoveOptions();
+				game->getBoard()->calculateEval();
+				cout << "#Eval=" << game->getBoard()->getEval() << endl;
+				cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
+				m = game->makeBestMove();
+				if(m) {
+					cout << "move " << m->getString() << endl;	
+				}
+				cout << "#calculate options" << endl;
+				game->calculateOptions();
+				game->displayBoard();
+				game->getBoard()->displayWhitePieces();
+				game->getBoard()->displayBlackPieces();			
+				game->displayPastMoves();
+				game->displayMoveOptions();
+				game->getBoard()->calculateEval();
+				cout << "#Eval=" << game->getBoard()->getEval() << endl;
+				cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;				
+			}
+			else {
+				cout << "Illegal move!!!" << endl; 
+				cout << "#Illegal move!!!" << endl; 
+			}
+			
+		}
+		else if(line.find("new")==0) {
+			if(game) {
+				delete game;
+				game = NULL;	
+			}
+			game = new GameState();
+			game->calculateOptions();
+			game->displayBoard();
+			game->getBoard()->displayWhitePieces();
+			game->getBoard()->displayBlackPieces();			
+			game->displayPastMoves();
+			game->displayMoveOptions();
+			game->getBoard()->calculateEval();
+		}
+		else {
+			
+		}
+
+		cout.flush();
+		fflush(stdout);
+	}
+}
