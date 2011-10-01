@@ -113,13 +113,19 @@ void Board::calculateEval() {
 	}
 	else {
 		for(i = whitePieces.begin(); i != whitePieces.end(); i++) {
-			Piece *p = *i;		
+			Piece *p = *i;
+			//material	
 			centipawns+= p->getAbsoluteValue();
+			//space
+			centipawns+= p->getMoveOptions()->size();
 		}
 		for(i = blackPieces.begin(); i != blackPieces.end(); i++) {
 			Piece *p = *i;		
 			centipawns-= p->getAbsoluteValue();
+			//space
+			centipawns-= p->getMoveOptions()->size();
 		}
+
 		setEval(centipawns);
 	}
 }

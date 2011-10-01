@@ -42,7 +42,7 @@ int main(int argc, char *argv[]) {
 
 	stringstream s_str;
 
-	s_str << "f2f4 g8f6 e2e4 e7e5 f4e5 d7d6 f1c4 c8g4 d1e2 g7g5 e2f3 f6h5 g1e2 g4c8 e2g3 g5g4 a2a3 h5g3";
+	s_str << "f2f4 g8f6 e2e4 e7e5 f4e5 d7d6 f1c4 c8g4 d1e2 g7g5 e2f3 f6h5 g1e2 g4c8 e2g3 g5g4 a2a3";
 
 	game = new GameState();
 	game->calculateOptions();
@@ -77,13 +77,30 @@ int main(int argc, char *argv[]) {
 		GameState gs = *game;
 	}
 	t2 = clock();
-	cout << "Time per new GameState = " << ((double)t2-(double)t1)/(CLOCKS_PER_SEC*100) << "msec" << endl;
+	double copyTime = ((double)t2-(double)t1)/(CLOCKS_PER_SEC*100);
+	cout << "Time per new GameState = " << copyTime << "msec" << endl;
 
 	t1 = clock();
 	for(int i=0;i < 100000;i++) {
 		game->calculateOptions();
 	}
 	t2 = clock();
-	cout << "Time for calculateOptions() = " << ((double)t2-(double)t1)/(CLOCKS_PER_SEC*100) << "msec" << endl;
+	double fullcalctime = ((double)t2-(double)t1)/(CLOCKS_PER_SEC*100);
+	cout << "Time for calculateOptions() = " << fullcalctime << "msec" << endl;
+
+	t1 = clock();
+	for(int i=0;i < 100000;i++) {
+		GameState gs = *game;
+		GameState* newState = &gs;
+		newState->calculateOptions();
+		Move* m = new Move(newState->getBoard(), "h5g3");
+		Square* s1 = m->getOldSquare();
+		Square* s2 = m->getNewSquare();
+		newState->makeBlindMove(m);
+		game->calculatePartialOptions(s1, s2);
+	}
+	t2 = clock();
+	double parcalctime = ((double)t2-(double)t1)/(CLOCKS_PER_SEC*100) - (fullcalctime + copyTime);
+	cout << "Time for calculatePartialOptions() = " << parcalctime << "msec" << endl;
 
 }

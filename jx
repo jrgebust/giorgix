@@ -1,1 +1,1 @@
-xboard -fcp "./piper ./giorgix log" ; ./trimlog && gedit log && rm log;
+rm log; xboard -fcp "./piper ./giorgix log" ; ./trimlog && gedit log

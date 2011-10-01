@@ -115,8 +115,8 @@ void Piece::clearMoveOptions() {
 	moveOptions.clear();
 }
 
-list<Move *> Piece::getMoveOptions() {
-	return moveOptions;
+list<Move *>* Piece::getMoveOptions() {
+	return &moveOptions;
 }
 
 

@@ -71,7 +71,7 @@ int main(int argc, char *argv[]) {
 	GameState* newgamestate = &gs;
 
 	cout << "New Game State!!!!!!!!!!!" << endl;
-	newgamestate->calculateOptions();
+	//newgamestate->calculateOptions();
 	newgamestate->displayBoard();
 	newgamestate->getBoard()->displayWhitePieces();
 	newgamestate->getBoard()->displayBlackPieces();			

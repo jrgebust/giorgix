@@ -92,7 +92,7 @@ int main() {
 		else if(line.find("new")==0) {
 			if(game) {
 				delete game;
-				game = NULL;	
+				game = NULL;
 			}
 			game = new GameState();
 			game->calculateOptions();
@@ -111,7 +111,6 @@ int main() {
 		else {
 			
 		}
-
 		cout.flush();
 		fflush(stdout);
 	}

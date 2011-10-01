@@ -73,10 +73,10 @@ public:
 
 	bool isLegal(Move* move);
 	void calculateOptions();
+	void calculatePartialOptions(Square* s1, Square* s2);
 	void updateOtherStuff(Move* move);
 
 	int getEval(GameState* gamestate, Move* m, int depth);
-	int getEvalHeu(GameState* gamestate, Move* m, int depth);
 	MoveNode getAlphaBeta(GameState* gameState, int depth, int alpha, int beta);
 };
 

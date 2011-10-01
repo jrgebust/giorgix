@@ -57,7 +57,7 @@ public:
 	void addMoveOptions(Move* move);
 	void removeMoveOptions(Move* move);
 	void clearMoveOptions();
-	list<Move *> getMoveOptions();
+	list<Move *>* getMoveOptions();
 
 	void displayMoveOptions();
 	void displayAttackedSquares();
