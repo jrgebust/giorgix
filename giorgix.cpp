@@ -41,7 +41,7 @@ int main() {
 
 	while (getline(cin, line)){
 		if(line.find("protover")==0) {
-			cout << "feature myname=\"Jorchess 2011.09.18\"" << endl;
+			cout << "feature myname=\"Giorgix 2011.09.18\"" << endl;
 			cout << "feature sigint=0" << endl;
 			cout << "feature usermove=1" << endl;
 			cout << "feature variants=\"normal\"" << endl;
@@ -102,6 +102,11 @@ int main() {
 			game->displayPastMoves();
 			game->displayMoveOptions();
 			game->getBoard()->calculateEval();
+		}
+		else if(line.find("quit")==0) { 
+			cout.flush();
+			fflush(stdout);
+			exit(0);
 		}
 		else {
 			
