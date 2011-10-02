@@ -19,11 +19,6 @@ GameState::GameState() {
 	setBoard(new Board());
 	getBoard()->setInitialPosition();
 	setTurn(COLOR_WHITE);
-	
-	for(int i = 0; i < MAX_WIDTH; i++) 
-		for(int j = 0; j < MAX_HEIGHT; j++) 
-			if(getBoard()->getSquare(i,j)->getPiece())
-				getBoard()->addPiece(getBoard()->getSquare(i,j)->getPiece());
 }
 
 GameState::GameState(Color turn) {
@@ -35,7 +30,6 @@ GameState::GameState(Color turn) {
 void GameState::copyObj(const GameState& gSource) {
 	/* TODO: is this algorithm better than copying each square and each piece? */
 
-	//cout << "copyObj!!!!!!!" << endl;
 	Board* sourceBoard = gSource.board; 	
 	GameState* origin = sourceBoard->getGameState(); 
 
@@ -180,7 +174,6 @@ void GameState::setBoard(Board* board) {
 		board->setGameState(this);
 }
 
-
 Color GameState::getTurn() {
 	return turn;
 }
@@ -216,8 +209,6 @@ list<Move*>* GameState::getMoveOptions() {
 void GameState::displayBoard() {
 	getBoard()->display();
 }
-
-
 
 void GameState::displayPastMoves() {
 	list<string>::iterator i;
@@ -259,6 +250,7 @@ bool GameState::isLegal(Move* move) {
 		Move* m = *i;
 		if (m->getString() == move->getString()) return true; 
 	}
+
 	return false;
 }
 
@@ -295,6 +287,7 @@ class Compare{
     bool operator()(Node* n1, Node* n2) { return n1->val >= n2->val; }
 };
 
+/* TODO: do not copy to set, use the same list to avoid doing a copy of the list */
 list<Move*> GameState::orderList(GameState* gameState, list<Move*> *moveOptions) {
 	list<Move*> result;
 	list<Move*>::iterator i;
@@ -319,12 +312,6 @@ list<Move*> GameState::orderList(GameState* gameState, list<Move*> *moveOptions)
 		list<Piece*>* myOldGuards = m->getOldSquare()->getAttackingPieces(m->getOldSquare()->getBoard()->getGameState()->getTurn());
 		
 		me->removeAttackedSquares(m->getNewSquare());
-
-		//cout << m->getString() << ":::" << endl;
-		//cout << "oldAttackingPieces "; m->getOldSquare()->displayAttackingPieces(m->getOldSquare()->getBoard()->getGameState()->getOppTurn());
-		//cout << "newAttackingPieces "; m->getNewSquare()->displayAttackingPieces(m->getNewSquare()->getBoard()->getGameState()->getOppTurn());
-		//cout << "myNewGuards "; m->getNewSquare()->displayAttackingPieces(m->getOldSquare()->getBoard()->getGameState()->getTurn());
-		//cout << "myOldGuards "; m->getOldSquare()->displayAttackingPieces(m->getOldSquare()->getBoard()->getGameState()->getTurn());
 
 		//give it importance... too good to be true so we need to check if this is real
 		//TODO: check en_passant
@@ -403,7 +390,6 @@ Piece* GameState::getPieceMinVal(list<Piece*>* pieces) {
 	}
 	return winner;
 }
-
 
 int GameState::getEval(GameState* gamestate, Move* m, int depth) {
 	GameState n = *gamestate;

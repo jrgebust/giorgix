@@ -70,6 +70,14 @@ void Move::setPiece(Piece* piece){
 	this->piece = piece;
 }
 
+Piece* Move::getCaptured(){
+	return captured;
+}
+
+void Move::setCaptured(Piece* piece){
+	captured = piece;
+}
+
 Square* Move::getOldSquare(){
 	return oldSquare;
 }
@@ -119,37 +127,48 @@ string Move::getString() {
 }
 
 Piece* Move::makeMove() {
-	Piece* p;
-	Piece* d = getNewSquare()->getPiece();
 
 	if(getOldSquare() == getNewSquare()) 
 		return NULL;
 
-	p = getOldSquare()->getPiece();
-	Board* b	 = getOldSquare()->getBoard();
+	Piece* p = getOldSquare()->getPiece();
+	Piece* captured = getNewSquare()->getPiece();
+	Board* b = getOldSquare()->getBoard();
+	int oldx = getOldSquare()->getX();
+	int oldy = getOldSquare()->getY();
+	int newx = getNewSquare()->getX();
+	int newy = getNewSquare()->getY();
 
 	if(p) {
 		//check en_passant capture
-		if((p->getType() == TYPE_PAWN) && 
-			(getNewSquare()->getY() != getOldSquare()->getY()) && 
-			(getNewSquare()->getX() != getOldSquare()->getX()) &&
-			!getNewSquare()->getPiece()) {
-			Piece* ep = getOldSquare()->getBoard()->getSquare(getNewSquare()->getX(), getOldSquare()->getY())->getPiece();
-			getOldSquare()->getBoard()->getSquare(getNewSquare()->getX(), getOldSquare()->getY())->setPiece(NULL);
+		if(p->getType() == TYPE_PAWN &&
+			newy != oldy &&
+			newx != oldx &&
+			!captured) {
+			// get piece captured and clear that square
+			Square* s_captured = b->getSquare(newx, oldy);
+			captured = s_captured->getPiece();
+			s_captured->setPiece(NULL);
+
+			//remove captured from piece list
+			b->removePiece(captured);
+
+			//remove me as attacking piece
+			s_captured->removeAttackingPiece(captured);
+			
+			// move my piece
 			getNewSquare()->setPiece(p);
 			getOldSquare()->setPiece(NULL);
-			if(d) {
-				d->clearAttackedSquares();
-				d->getSquare()->removeAttackingPiece(d);
-			}
-			p->clearAttackedSquares();	
-			return ep;
-		}
 
+			//clear the old attacked squares.and implicity remove myself as attacking piece from those squares
+			p->clearAttackedSquares();
+		}
 		//check promotion
-		if((p->getType() == TYPE_PAWN) &&
-			((getNewSquare()->getY() == (MAX_HEIGHT - 1) && p->getColor() == COLOR_WHITE) || 
-			(getNewSquare()->getY() == 0 && p->getColor() == COLOR_BLACK))) {
+		else if(p->getType() == TYPE_PAWN &&
+			((newy == (MAX_HEIGHT - 1) && p->getColor() == COLOR_WHITE) ||
+			(newy == 0 && p->getColor() == COLOR_BLACK))) {
+
+			// create new piece and assign it to the new square
 			switch(getPromotion()) {
 				case PROMOTION_BISHOP:			
 					getNewSquare()->setPiece(new Bishop(getNewSquare(), p->getColor()));
@@ -165,43 +184,87 @@ Piece* Move::makeMove() {
 					getNewSquare()->setPiece(new Queen(getNewSquare(), p->getColor()));
 					break;
 			}
-			getNewSquare()->removeAttackingPiece(p);			
-			getOldSquare()->getBoard()->removePiece(p);
-			delete p;
-			p = NULL;
-			
+
+			/* if captured, remove captured as attacking piece from corresponding square
+			 * and remove from board */
+			if(captured) {
+				captured->getSquare()->removeAttackingPiece(captured);
+				b->removePiece(captured);
+			}
+
+			//we will have nothing on old square
+			getOldSquare()->setPiece(NULL);
+
+			//clear the old attacked squares.and implicity remove myself as attacking piece from those squares
+			p->clearAttackedSquares();
+					
+			//remove this from piece list as we have a new one that replaced this
+			b->removePiece(p);
+
+			//update p with new promoted piece
+			p = getNewSquare()->getPiece();
 		}
-		else if(p->getType() == TYPE_KING && abs(getNewSquare()->getX()-getOldSquare()->getX()) == 2) {
+		//check castle
+		else if(p->getType() == TYPE_KING && abs(newx - oldx) == 2) {
+			//move the king to the new position
 			getNewSquare()->setPiece(p);
-			if((getNewSquare()->getX()-getOldSquare()->getX()) > 0) {
-				b->getSquare(getOldSquare()->getX()+1, getOldSquare()->getY())->setPiece(b->getSquare(MAX_WIDTH-1,getOldSquare()->getY())->getPiece());
-				b->getSquare(MAX_WIDTH-1,getOldSquare()->getY())->setPiece(NULL);
-				
+			getOldSquare()->setPiece(NULL);
+
+			//clear the old attacked squares.and implicity remove myself as attacking piece from those squares
+			p->clearAttackedSquares();
+			
+			if((newx - oldx) > 0) {
+				//get the new square for the corresponding rook
+				Square* newRookSquare = b->getSquare(oldx+1,oldy);
+				Square* oldRookSquare = b->getSquare(MAX_WIDTH-1, oldy);
+
+				//get the rook to move
+				Piece* rook = oldRookSquare->getPiece();
+
+				//move rook
+				newRookSquare->setPiece(rook);
+				oldRookSquare->setPiece(NULL);
+
+				//clear the old attacked squares.and implicity remove myself as attacking piece from those squares
+				rook->clearAttackedSquares();
 			}
 			else {
-				b->getSquare(getOldSquare()->getX()-1, getOldSquare()->getY())->setPiece(b->getSquare(0,getOldSquare()->getY())->getPiece());
-				b->getSquare(0,getOldSquare()->getY())->setPiece(NULL);
-				}
+				//get the new square for the corresponding rook
+				Square* newRookSquare = b->getSquare(oldx-1,oldy);
+				Square* oldRookSquare = b->getSquare(0, oldy);
+
+				//get the rook to move
+				Piece* rook = oldRookSquare->getPiece();
+				
+				//move rook
+				newRookSquare->setPiece(rook);
+				oldRookSquare->setPiece(NULL);
+
+				//clear the old attacked squares.and implicity remove myself as attacking piece from those squares
+				rook->clearAttackedSquares();
+			}
 		}
-		else {			
+		//a simple move or capture
+		else {
 			getNewSquare()->setPiece(p);
-		}
+			getOldSquare()->setPiece(NULL);
 
-		
-		getOldSquare()->setPiece(NULL);
+			/* if captured, remove captured as attacking piece from corresponding square
+			 * and remove from board */
+			if(captured) {
+				captured->getSquare()->removeAttackingPiece(captured);
+				b->removePiece(captured);
+			}
 
-		if(d) {
-			d->clearAttackedSquares();
-			d->getSquare()->removeAttackingPiece(d);
-		}
-
-		if(p)
+			//clear the old attacked squares.and implicity remove myself as attacking piece from those squares
 			p->clearAttackedSquares();
+		}
 
-		getNewSquare()->getPiece()->setHasMoved(true);
+		p->setHasMoved(true);
 		
-		return d;
+		return captured;
 	}
+	// wrong move as there should be a piece to move
 	else {
 		return NULL;
 	}

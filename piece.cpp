@@ -15,6 +15,7 @@ using namespace std;
 Piece::Piece(Color color, PieceType type) {
 	setColor(color);
 	setType(type);
+	setHasMoved(false);
 }
 
 Piece::Piece(Square* square, Color color, PieceType type) {

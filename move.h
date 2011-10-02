@@ -16,6 +16,7 @@ class Move {
 private:
 	Promotion promotion;
 	Piece* piece;
+	Piece* captured;
 	Square* oldSquare;
 	Square* newSquare;
 
@@ -30,6 +31,8 @@ public:
 	void setPromotion(Promotion promotion);
 	Piece* getPiece();
 	void setPiece(Piece* piece);
+	Piece* getCaptured();
+	void setCaptured(Piece* piece);
 	Square* getOldSquare();
 	void setOldSquare(Square* square);
 	Square* getNewSquare();
