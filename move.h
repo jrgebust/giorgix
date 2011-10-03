@@ -48,6 +48,7 @@ public:
 	Square* getNewSquare();
 	void setNewSquare(Square* square);
 	string getString();
+	bool operator < (Move*& m);
 };
 
 

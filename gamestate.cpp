@@ -4,6 +4,7 @@
 #include <cmath>
 #include <ctime>
 #include <set>
+#include <algorithm>
 #include "gamestate.h"
 #include "board.h"
 #include "piece.h"
@@ -16,7 +17,7 @@ int bestEval;
 //bool debugflag;
 
 GameState::GameState() {
-		setBoard(new Board());
+	setBoard(new Board());
 	getBoard()->setInitialPosition();
 	setTurn(COLOR_WHITE);
 }
@@ -284,32 +285,35 @@ class Node{
 
 class Compare{
 	public:
-    bool operator()(Node* n1, Node* n2) { return n1->val >= n2->val; }
+    bool operator()(Move* m1, Move* m2) { return m1->getEval() >= m2->getEval(); }
 };
 
-/* TODO: do not copy to set, use the same list to avoid doing a copy of the list */
-list<Move*> GameState::orderList(GameState* gameState, list<Move*>* moveOptions) {
-	list<Move*> result;
-	list<Move*>::iterator i;
+//bool greater<T> (T m1, T m2) { return T->getEval() >= T->getEval(); }
 
-	set<Node*,Compare> orderedSet;
-	set<Node*,Compare>::iterator si;
-	
+bool MyDataSortPredicate(Move *& m1, Move *& m2)
+{
+  return m1->getEval() > m2->getEval();
+}
+
+
+
+/* TODO: do not copy to set, use the same list to avoid doing a copy of the list */
+void GameState::orderList(list<Move*>* moveOptions) {
+	list<Move*>::iterator i;
+	int val;
+
 	for(i = moveOptions->begin(); i != moveOptions->end(); i++) {
 		Move* m = *i;
+		val = 0;
 		
 		Piece* me = m->getOldSquare()->getPiece();
 		Piece* captured = m->getNewSquare()->getPiece();
-		
+		GameState* g = m->getOldSquare()->getBoard()->getGameState();
 
-		int val=0;
-		Node *node = new Node();	
-		node->move = m;	
-
-		list<Piece*>* oldAttackingPieces = m->getOldSquare()->getAttackingPieces(m->getOldSquare()->getBoard()->getGameState()->getOppTurn());
-		list<Piece*>* newAttackingPieces = m->getNewSquare()->getAttackingPieces(m->getOldSquare()->getBoard()->getGameState()->getOppTurn());
-		list<Piece*>* myNewGuards = m->getNewSquare()->getAttackingPieces(m->getOldSquare()->getBoard()->getGameState()->getTurn());
-		list<Piece*>* myOldGuards = m->getOldSquare()->getAttackingPieces(m->getOldSquare()->getBoard()->getGameState()->getTurn());
+		list<Piece*>* oldAttackingPieces = m->getOldSquare()->getAttackingPieces(g->getOppTurn());
+		list<Piece*>* newAttackingPieces = m->getNewSquare()->getAttackingPieces(g->getOppTurn());
+		list<Piece*>* myOldGuards = m->getOldSquare()->getAttackingPieces(g->getTurn());
+		list<Piece*>* myNewGuards = m->getNewSquare()->getAttackingPieces(g->getTurn());
 		
 		me->removeAttackedSquares(m->getNewSquare());
 
@@ -343,6 +347,7 @@ list<Move*> GameState::orderList(GameState* gameState, list<Move*>* moveOptions)
 				val-= me->getAbsoluteValue() + minGuard->getAbsoluteValue() - minPiece->getAbsoluteValue();
 			}
 		}
+
 /*
 		GameState n = *gameState;
 		GameState* newState = &n;
@@ -360,23 +365,14 @@ list<Move*> GameState::orderList(GameState* gameState, list<Move*>* moveOptions)
 				val+= 1000; 
 		}*/
 
-		node->val = val;
-
-		orderedSet.insert(node);
+		me->addAttackedSquares(m->getNewSquare());
+		m->setEval(val);
 	}
-	
-	//cout << "sortedSet:" << endl;	
 
-	for(si = orderedSet.begin(); si != orderedSet.end(); si++) {
-		Node* n = *si;
-		//cout << n->move->getString() << " " << n->val << endl;
-		result.push_back(n->move);
-		delete n;
-	}
-	
-	return result;
+	moveOptions->sort(MyDataSortPredicate);
 }
 
+/* TODO: make it work with a sorted set so we don't have to search for it */
 Piece* GameState::getPieceMinVal(list<Piece*>* pieces) {
 	list<Piece*>::iterator i;
 	int min = MAX_EVAL;
@@ -441,10 +437,6 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	Move* move = NULL;
 
 	gameState->calculateOptions();
-	//cout << " options[" << depth << "]:" << endl;
-	//gameState->displayBoard();
-	//gameState->displayPastMoves();
-	//gameState->displayMoveOptions();
 
 	//base case
 	if(depth == 0 || (gameState->getBoard()->getCheckMate() || gameState->getBoard()->getDraw())) {
@@ -455,8 +447,8 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	}
 
 	//order the list to help the algorithm do better cut-offs
-	//sortedList = gameState->moveOptions;
-	sortedList = orderList(gameState, &(gameState->moveOptions));
+	sortedList = gameState->moveOptions;
+	orderList(&sortedList);
 	
 	//get into the alpha-beta base algo
 	if(gameState->getTurn() == COLOR_WHITE) {
@@ -465,7 +457,6 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			gameState->makeBlindMove(move);
 			MoveNode a = getAlphaBeta(gameState, depth-1, alpha, beta);
 			gameState->undoMove(move);
-			//gameState->calculateOptions();
 			if(a.eval > alpha) {
 				mn.move = move;
 				alpha = a.eval;
@@ -484,7 +475,6 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			gameState->makeBlindMove(move);
 			MoveNode a = getAlphaBeta(gameState,  depth-1, alpha, beta);
 			gameState->undoMove(move);
-			//gameState->calculateOptions();
 			if(a.eval < beta) {
 				mn.move = move;
 				beta = a.eval;
@@ -510,8 +500,9 @@ Move* GameState::makeBestMove() {
 
 	MoveNode mn;
 	mn = getAlphaBeta(this, depth, -(MAX_EVAL+1), MAX_EVAL+1);
+	//bestMove = new Move(getBoard(), mn.move->getString());
+	
 	bestMove = mn.move;
-
 	calculateOptions();
 
 	if(!bestMove)

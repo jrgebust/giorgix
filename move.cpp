@@ -15,6 +15,7 @@ Move::Move(Square* oldSquare, Square* newSquare) {
 	setConsumed(false);
 	setCaptured(NULL);
 	setPromoted(NULL);
+	setEval(0);
 }
 
 Move::Move(Square* oldSquare, Square* newSquare, Promotion promotion) {
@@ -24,6 +25,7 @@ Move::Move(Square* oldSquare, Square* newSquare, Promotion promotion) {
 	setConsumed(false);
 	setCaptured(NULL);
 	setPromoted(NULL);
+	setEval(0);
 }
 
 Move::Move(Board* board, string movestr) {
@@ -432,7 +434,11 @@ void Move::undoMove() {
 	setCaptured(NULL);
 }
 
-
+bool Move::operator < (Move*& m)
+{
+	cout << "comparing!!!" << endl;
+   return getEval() < m->getEval();
+}
 
 
 

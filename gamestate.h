@@ -57,7 +57,7 @@ public:
 	void removeMoveOptions(Move* move);
 	list<Move*>* getMoveOptions();
 	int getNumberOptions();
-	list<Move*> orderList(GameState* gameState, list<Move*>* moveOptions);
+	void orderList(list<Move*>* moveOptions);
 	Piece* getPieceMinVal(list<Piece*>* pieces);
 
 	int makeMove(Move* move);
