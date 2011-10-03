@@ -17,16 +17,17 @@ using namespace std;
 /******************
  * INTERFACE
  ******************/
+Move* moveplayed;
 
 int playMove(GameState* game, string move) {
 
-	Move *m = new Move(game->getBoard(), move);
+	moveplayed = new Move(game->getBoard(), move);
 	
-	if(game->makeMove(m)) {
-		delete m;
+	if(game->makeMove(moveplayed)) {
+		//delete m;
 		return -1;	
 	}
-	delete m;
+	//delete m;
 	return 0;
 }
 
@@ -81,7 +82,7 @@ int main() {
 				game->displayMoveOptions();
 				game->getBoard()->calculateEval();
 				cout << "#Eval=" << game->getBoard()->getEval() << endl;
-				cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;				
+				cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
 			}
 			else {
 				cout << "Illegal move!!!" << endl; 
@@ -107,6 +108,18 @@ int main() {
 			cout.flush();
 			fflush(stdout);
 			exit(0);
+		}
+		else if(line.find("undo")==0) {
+			game->undoMove(moveplayed);
+			game->calculateOptions();
+			game->displayBoard();
+			game->getBoard()->displayWhitePieces();
+			game->getBoard()->displayBlackPieces();
+			game->displayPastMoves();
+			game->displayMoveOptions();
+			game->getBoard()->calculateEval();
+			cout << "#Eval=" << game->getBoard()->getEval() << endl;
+			cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
 		}
 		else {
 			

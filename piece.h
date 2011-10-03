@@ -22,7 +22,7 @@ private:
 	Square* currentSquare;
 	list<Square *> attackedSquares;
 	list<Move *> moveOptions;
-	bool hasMoved;
+	int moves;
 
 public:
 
@@ -34,8 +34,8 @@ public:
 	void setColor(Color color);
 
 	Color getOppColor();
-	bool getHasMoved();
-	void setHasMoved(bool hasMoved);
+	int getMoves();
+	void setMoves(int moves);
 
 	PieceType getType();
 	void setType(PieceType type);

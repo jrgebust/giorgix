@@ -8,17 +8,22 @@
 
 using namespace std;
 
-
 Move::Move(Square* oldSquare, Square* newSquare) {
 	setOldSquare(oldSquare);
 	setNewSquare(newSquare);
 	setPromotion(PROMOTION_NONE);
+	setConsumed(false);
+	setCaptured(NULL);
+	setPromoted(NULL);
 }
 
 Move::Move(Square* oldSquare, Square* newSquare, Promotion promotion) {
 	setOldSquare(oldSquare);
 	setNewSquare(newSquare);
 	setPromotion(promotion);
+	setConsumed(false);
+	setCaptured(NULL);
+	setPromoted(NULL);
 }
 
 Move::Move(Board* board, string movestr) {
@@ -52,6 +57,9 @@ Move::Move(Board* board, string movestr) {
 		setOldSquare(board->getSquare(x1,y1));
 		setNewSquare(board->getSquare(x2,y2));
 	}
+	setConsumed(false);
+	setCaptured(NULL);
+	setPromoted(NULL);
 }
 
 Promotion Move::getPromotion() {
@@ -76,6 +84,30 @@ Piece* Move::getCaptured(){
 
 void Move::setCaptured(Piece* piece){
 	captured = piece;
+}
+
+Piece* Move::getPromoted(){
+	return promoted;
+}
+
+void Move::setPromoted(Piece* piece){
+	promoted = piece;
+}
+
+bool Move::getConsumed(){
+	return consumed;
+}
+
+void Move::setConsumed(bool consumed){
+	this->consumed = consumed;
+}
+
+int Move::getEval(){
+	return eval;
+}
+
+void Move::setEval(int eval){
+	this->eval = eval;
 }
 
 Square* Move::getOldSquare(){
@@ -131,6 +163,9 @@ Piece* Move::makeMove() {
 	if(getOldSquare() == getNewSquare()) 
 		return NULL;
 
+	if(getConsumed())
+		return NULL;
+
 	Piece* p = getOldSquare()->getPiece();
 	Piece* captured = getNewSquare()->getPiece();
 	Board* b = getOldSquare()->getBoard();
@@ -148,13 +183,16 @@ Piece* Move::makeMove() {
 			// get piece captured and clear that square
 			Square* s_captured = b->getSquare(newx, oldy);
 			captured = s_captured->getPiece();
+
+			//clear the old attacked squares.and implicity remove captured as attacking piece from those squares
+			captured->clearAttackedSquares();
+			
 			s_captured->setPiece(NULL);
 
 			//remove captured from piece list
 			b->removePiece(captured);
 
-			//remove me as attacking piece
-			s_captured->removeAttackingPiece(captured);
+
 			
 			// move my piece
 			getNewSquare()->setPiece(p);
@@ -185,10 +223,10 @@ Piece* Move::makeMove() {
 					break;
 			}
 
-			/* if captured, remove captured as attacking piece from corresponding square
+			/* if captured, remove captured as attacking piece from corresponding squares
 			 * and remove from board */
 			if(captured) {
-				captured->getSquare()->removeAttackingPiece(captured);
+				captured->clearAttackedSquares();
 				b->removePiece(captured);
 			}
 
@@ -200,6 +238,9 @@ Piece* Move::makeMove() {
 					
 			//remove this from piece list as we have a new one that replaced this
 			b->removePiece(p);
+
+			//save pawn as promoted
+			setPromoted(p);
 
 			//update p with new promoted piece
 			p = getNewSquare()->getPiece();
@@ -249,10 +290,10 @@ Piece* Move::makeMove() {
 			getNewSquare()->setPiece(p);
 			getOldSquare()->setPiece(NULL);
 
-			/* if captured, remove captured as attacking piece from corresponding square
+			/* if captured, remove captured as attacking piece from corresponding squares
 			 * and remove from board */
 			if(captured) {
-				captured->getSquare()->removeAttackingPiece(captured);
+				captured->clearAttackedSquares();
 				b->removePiece(captured);
 			}
 
@@ -260,14 +301,135 @@ Piece* Move::makeMove() {
 			p->clearAttackedSquares();
 		}
 
-		p->setHasMoved(true);
+		p->setMoves(p->getMoves()+1);
+
+		setCaptured(captured);
+
+		
+
+		setConsumed(true);
 		
 		return captured;
 	}
 	// wrong move as there should be a piece to move
 	else {
+		setCaptured(NULL);
 		return NULL;
 	}
+}
+
+// assume that move has been done already
+void Move::undoMove() {
+	if(getOldSquare() == getNewSquare())
+		return;
+
+	if(!getConsumed())
+		return;
+
+	Piece* p = getNewSquare()->getPiece();
+	Piece* captured = getCaptured();
+	Board* b = getOldSquare()->getBoard();
+	int oldx = getOldSquare()->getX();
+	int oldy = getOldSquare()->getY();
+	int newx = getNewSquare()->getX();
+	int newy = getNewSquare()->getY();
+
+	//move Piece
+	getOldSquare()->setPiece(p);
+
+	b->getGameState()->setSquareEnPassant(NULL);
+
+	if(p->getType() == TYPE_PAWN && getPromoted()) {
+		//promotion
+
+		//remove promoted piece from board
+		b->removePiece(p);
+
+		//restore captured if any
+		if(captured) {
+			getNewSquare()->setPiece(captured);
+			b->addPiece(captured);
+		}
+		else {
+			getNewSquare()->setPiece(NULL);
+		}
+
+		delete p;
+
+		//restore promoted pawn
+		getPromoted()->getSquare()->setPiece(getPromoted());
+		b->addPiece(getPromoted());
+
+		//update piece pointer with pawn
+		p = getPromoted();
+		
+	}
+	else if (p->getType() == TYPE_PAWN && captured && oldx != newx && oldy != newy && captured->getSquare()->getY() != newy) {
+		//en passant capture
+
+		//move back piece
+		getOldSquare()->setPiece(p);
+		getNewSquare()->setPiece(NULL);
+
+		//restore captured
+		captured->getSquare()->setPiece(captured);
+		b->addPiece(captured);
+
+		//setSquareEnPassant
+		b->getGameState()->setSquareEnPassant(getNewSquare());
+	}
+	else if (p->getType() == TYPE_KING && abs(newx - oldx) > 1){
+		//castle
+
+		//move the king to the new position
+		getOldSquare()->setPiece(p);
+		getNewSquare()->setPiece(NULL);
+		
+		if((newx - oldx) > 0) {
+			//get the new square for the corresponding rook
+			Square* newRookSquare = b->getSquare(oldx+1,oldy);
+			Square* oldRookSquare = b->getSquare(MAX_WIDTH-1, oldy);
+
+			//get the rook to move
+			Piece* rook = newRookSquare->getPiece();
+
+			//move rook
+			oldRookSquare->setPiece(rook);
+			newRookSquare->setPiece(NULL);
+		}
+		else {
+			//get the new square for the corresponding rook
+			Square* newRookSquare = b->getSquare(oldx-1,oldy);
+			Square* oldRookSquare = b->getSquare(0, oldy);
+
+			//get the rook to move
+			Piece* rook = newRookSquare->getPiece();
+
+			//move rook
+			oldRookSquare->setPiece(rook);
+			newRookSquare->setPiece(NULL);
+		}
+	}
+	else {
+		//any move
+
+		//move back piece
+		getOldSquare()->setPiece(p);
+
+		//restore captured if any
+		if(captured) {
+			getNewSquare()->setPiece(captured);
+			b->addPiece(captured);
+		}
+		else {
+			getNewSquare()->setPiece(NULL);
+		}
+	}
+
+	setConsumed(false);
+	p->setMoves(p->getMoves()-1);
+	setPromoted(NULL);
+	setCaptured(NULL);
 }
 
 

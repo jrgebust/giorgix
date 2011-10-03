@@ -61,6 +61,7 @@ public:
 	Piece* getPieceMinVal(list<Piece*>* pieces);
 
 	int makeMove(Move* move);
+	int undoMove(Move* move);
 	int makeBlindMove(Move* move);
 	Move* makeBestMove();
 

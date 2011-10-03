@@ -15,14 +15,14 @@ using namespace std;
 Piece::Piece(Color color, PieceType type) {
 	setColor(color);
 	setType(type);
-	setHasMoved(false);
+	setMoves(0);
 }
 
 Piece::Piece(Square* square, Color color, PieceType type) {
 	setSquare(square);
 	setColor(color);
 	setType(type);
-	setHasMoved(false);
+	setMoves(0);
 	getSquare()->getBoard()->addPiece(this);
 }
 
@@ -30,12 +30,12 @@ Piece::~Piece() {
 	
 }
 
-bool Piece::getHasMoved() {
-	return hasMoved; 
+int Piece::getMoves() {
+	return moves; 
 }
 
-void Piece::setHasMoved(bool hasMoved) {
-	this->hasMoved = hasMoved;
+void Piece::setMoves(int moves) {
+	this->moves = moves;
 }
 
 Color Piece::getColor() {
@@ -512,17 +512,17 @@ void King::calculate() {
 							}
 					}
 				}
-	if(!getHasMoved() && b->getSquare(0,y)->getPiece() && 
+	if(!getMoves() && b->getSquare(0,y)->getPiece() &&
 		b->getSquare(0,y)->getPiece()->getType() == TYPE_ROOK && 
-		!b->getSquare(0,y)->getPiece()->getHasMoved())
+		!b->getSquare(0,y)->getPiece()->getMoves())
 		if(!b->getSquare(x-1,y)->getPiece() && !b->getSquare(x-2,y)->getPiece() &&
 			b->getSquare(x-1,y)->getAttackingPieces(getOppColor())->size() == 0 &&
 			b->getSquare(x-2,y)->getAttackingPieces(getOppColor())->size() == 0)
 				addMoveOptions(new Move(getSquare(), b->getSquare(x-2,y)));
 
-	if(!getHasMoved() && b->getSquare(MAX_WIDTH-1,y)->getPiece() && 
+	if(!getMoves() && b->getSquare(MAX_WIDTH-1,y)->getPiece() &&
 		b->getSquare(MAX_WIDTH-1,y)->getPiece()->getType() == TYPE_ROOK && 
-		!b->getSquare(MAX_WIDTH-1,y)->getPiece()->getHasMoved())
+		!b->getSquare(MAX_WIDTH-1,y)->getPiece()->getMoves())
 		if(!b->getSquare(x+1,y)->getPiece() && !b->getSquare(x+2,y)->getPiece() &&
 			b->getSquare(x+1,y)->getAttackingPieces(getOppColor())->size() == 0 &&
 			b->getSquare(x+2,y)->getAttackingPieces(getOppColor())->size() == 0)

@@ -16,7 +16,7 @@ int bestEval;
 //bool debugflag;
 
 GameState::GameState() {
-	setBoard(new Board());
+		setBoard(new Board());
 	getBoard()->setInitialPosition();
 	setTurn(COLOR_WHITE);
 }
@@ -288,7 +288,7 @@ class Compare{
 };
 
 /* TODO: do not copy to set, use the same list to avoid doing a copy of the list */
-list<Move*> GameState::orderList(GameState* gameState, list<Move*> *moveOptions) {
+list<Move*> GameState::orderList(GameState* gameState, list<Move*>* moveOptions) {
 	list<Move*> result;
 	list<Move*>::iterator i;
 
@@ -438,11 +438,13 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	list<Move*> sortedList;
 	list<Move*>::iterator i;
 	MoveNode mn;
-	Move* soFar = NULL;
+	Move* move = NULL;
 
-	//first calculate move options for this board and enable checkmate vision
-	//gameState->calculateOptions();
-	//gameState->calculatePartialOptions();
+	gameState->calculateOptions();
+	//cout << " options[" << depth << "]:" << endl;
+	//gameState->displayBoard();
+	//gameState->displayPastMoves();
+	//gameState->displayMoveOptions();
 
 	//base case
 	if(depth == 0 || (gameState->getBoard()->getCheckMate() || gameState->getBoard()->getDraw())) {
@@ -455,62 +457,43 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	//order the list to help the algorithm do better cut-offs
 	//sortedList = gameState->moveOptions;
 	sortedList = orderList(gameState, &(gameState->moveOptions));
-
+	
 	//get into the alpha-beta base algo
 	if(gameState->getTurn() == COLOR_WHITE) {
 		for(i = sortedList.begin(); i != sortedList.end(); i++) {
-			GameState n = *gameState;
-			GameState *newState = &n;
-			soFar = *i;
-			Square* s1 = newState->getBoard()->getSquare(soFar->getOldSquare()->getX(),soFar->getOldSquare()->getY());
-			Square* s2 = newState->getBoard()->getSquare(soFar->getNewSquare()->getX(),soFar->getNewSquare()->getY());
-			Move* move = new Move(s1,s2);
-			//Move* move = new Move(newState->getBoard(), soFar->getString());
-			//Square* s1 = move->getOldSquare();
-			//Square* s2 = move->getNewSquare();
-			newState->makeBlindMove(move);
-			//newState->calculatePartialOptions(s1,s2);
-			newState->calculateOptions();
-			//newState->displayMoveOptions();
-			MoveNode a = getAlphaBeta(newState, depth-1, alpha, beta);
+			move = *i;
+			gameState->makeBlindMove(move);
+			MoveNode a = getAlphaBeta(gameState, depth-1, alpha, beta);
+			gameState->undoMove(move);
+			//gameState->calculateOptions();
 			if(a.eval > alpha) {
-				mn.move = soFar;
+				mn.move = move;
 				alpha = a.eval;
 			}
 			if(beta <= alpha)
 				break;
 		}
 		if(!mn.move) 
-			mn.move = soFar;
+			mn.move = move;
 		mn.eval = alpha;
 		return mn;
 	}
 	else {
-		for(i = sortedList.begin(); i != sortedList.end(); i++) {
-			GameState n = *gameState;
-			GameState *newState = &n;
-			soFar = *i;
-			Square* s1 = newState->getBoard()->getSquare(soFar->getOldSquare()->getX(),soFar->getOldSquare()->getY());
-			Square* s2 = newState->getBoard()->getSquare(soFar->getNewSquare()->getX(),soFar->getNewSquare()->getY());
-			Move* move = new Move(s1,s2);
-			//Move* move = new Move(newState->getBoard(), soFar->getString());
-			//Square* s1 = move->getOldSquare();
-			//Square* s2 = move->getNewSquare();
-			newState->makeBlindMove(move);
-			//newState->calculatePartialOptions(s1,s2);
-			newState->calculateOptions();
-			//cout << move->getString() << endl;
-			//newState->displayMoveOptions();
-			MoveNode a = getAlphaBeta(newState,  depth-1, alpha, beta);
+		for(i = sortedList.begin(); i != sortedList.end(); i++) {;
+			move = *i;
+			gameState->makeBlindMove(move);
+			MoveNode a = getAlphaBeta(gameState,  depth-1, alpha, beta);
+			gameState->undoMove(move);
+			//gameState->calculateOptions();
 			if(a.eval < beta) {
-				mn.move = soFar;
+				mn.move = move;
 				beta = a.eval;
 			}
 			if(beta <= alpha)	
 				break;
 		}
 		if(!mn.move) 
-			mn.move = soFar;
+			mn.move = move;
 		mn.eval = beta;
 		return mn;
 	}
@@ -521,9 +504,15 @@ Move* GameState::makeBestMove() {
 	list<Move*>::iterator i;
 	int depth = 4;
 
+	//GameState n = *this;
+	//GameState* testedGame = &n;
+	//testedGame->calculateOptions();
+
 	MoveNode mn;
-	mn = getAlphaBeta(this, depth, -(MAX_EVAL+1), MAX_EVAL+1);	
+	mn = getAlphaBeta(this, depth, -(MAX_EVAL+1), MAX_EVAL+1);
 	bestMove = mn.move;
+
+	calculateOptions();
 
 	if(!bestMove)
 		 bestMove = moveOptions.front();
@@ -559,11 +548,11 @@ int GameState::makeMove(Move* move) {
 	Piece* PieceToDelete = move->makeMove();
 
 	//delete piece from board
-	if(PieceToDelete) {
+	/*if(PieceToDelete) {
 		getBoard()->removePiece(PieceToDelete);
 		delete PieceToDelete;
 		PieceToDelete = NULL;
-	}
+	}*/
 	
 	//switch turn	
 	if(getTurn() == COLOR_WHITE) {
@@ -576,23 +565,43 @@ int GameState::makeMove(Move* move) {
 	return 0;
 }
 
+int GameState::undoMove(Move* move) {
+
+	//add move to history
+	//TODO: delete the front to save time
+	removePastMoves(move->getString());
+
+	//undo move
+	move->undoMove();
+
+	//switch turn	
+	if(getTurn() == COLOR_WHITE) {
+		setTurn(COLOR_BLACK);
+	}
+	else {
+		setTurn(COLOR_WHITE);
+	}
+	
+	return 0;
+}
+
 int GameState::makeBlindMove(Move* move) {
 
 	//add move to history
 	addPastMoves(move->getString());
 
 	//update other stuff like castle, en_passant, etc
-	//updateOtherStuff(move);
+	updateOtherStuff(move);
 
 	//make move
 	Piece* PieceToDelete = move->makeMove();
 
 	//delete piece from board
-	if(PieceToDelete) {
+	/*if(PieceToDelete) {
 		getBoard()->removePiece(PieceToDelete);
 		delete PieceToDelete;
 		PieceToDelete = NULL;
-	}
+	}*/
 	
 	//switch turn	
 	if(getTurn() == COLOR_WHITE) {

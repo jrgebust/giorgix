@@ -17,8 +17,11 @@ private:
 	Promotion promotion;
 	Piece* piece;
 	Piece* captured;
+	Piece* promoted;
+	bool consumed;
 	Square* oldSquare;
 	Square* newSquare;
+	int eval;
 
 public:
 	Move(Square* oldSquare, Square* newSquare);
@@ -26,6 +29,7 @@ public:
 	Move(Board* board, string movestr);
 
 	Piece* makeMove();
+	void undoMove();
 
 	Promotion getPromotion();
 	void setPromotion(Promotion promotion);
@@ -33,6 +37,12 @@ public:
 	void setPiece(Piece* piece);
 	Piece* getCaptured();
 	void setCaptured(Piece* piece);
+	Piece* getPromoted();
+	void setPromoted(Piece* piece);
+	bool getConsumed();
+	void setConsumed(bool consumed);
+	int getEval();
+	void setEval(int eval);
 	Square* getOldSquare();
 	void setOldSquare(Square* square);
 	Square* getNewSquare();
