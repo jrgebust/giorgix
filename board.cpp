@@ -116,14 +116,26 @@ void Board::calculateEval() {
 			//material	
 			centipawns+= p->getAbsoluteValue();
 			//space
-			centipawns+= p->getMoveOptions()->size();
+			centipawns+= p->getMoveOptions()->size() / 2;
+			//development
+			if(p->getType() != TYPE_PAWN && p->getType() != TYPE_KING && p->getType() != TYPE_ROOK)
+				if(p->getMoves() > 0) {
+					//cout << p->getLongString() << ":" << p->getMoves() << endl;
+					centipawns+= 20;
+				}
 		}
 		for(i = blackPieces.begin(); i != blackPieces.end(); i++) {
 			Piece *p = *i;
 			//material
 			centipawns-= p->getAbsoluteValue();
 			//space
-			centipawns-= p->getMoveOptions()->size();
+			centipawns-= p->getMoveOptions()->size() / 2;
+			//development
+			if(p->getType() != TYPE_PAWN && p->getType() != TYPE_KING && p->getType() != TYPE_ROOK)
+				if(p->getMoves() > 0) {
+					//cout << p->getLongString() << ":" << p->getMoves() << endl;
+					centipawns-= 20;
+				}		
 		}
 
 		setEval(centipawns);
@@ -221,4 +233,11 @@ void Board::setInitialPosition() {
 	getSquare(5, 7)->setPiece(new Bishop(getSquare(5, 7), COLOR_BLACK));
 	getSquare(6, 7)->setPiece(new Knight(getSquare(6, 7), COLOR_BLACK));
 	getSquare(7, 7)->setPiece(new Rook(getSquare(7, 7), COLOR_BLACK));
+
+	/*setKing(COLOR_WHITE, new King(getSquare(1, 1), COLOR_WHITE));
+	setKing(COLOR_BLACK, new King(getSquare(7, 7), COLOR_BLACK));
+	getSquare(4, 0)->setPiece(getKing(COLOR_WHITE));
+	getSquare(7, 0)->setPiece(new Rook(getSquare(7, 0), COLOR_WHITE));
+	getSquare(0, 7)->setPiece(getKing(COLOR_BLACK));
+	getSquare(4, 4)->setPiece(new Rook(getSquare(4, 4), COLOR_BLACK));*/
 }

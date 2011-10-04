@@ -209,7 +209,7 @@ void Pawn::calculate() {
 
 		if(b->getSquare(x+i,y+j) && 
 			((b->getSquare(x+i,y+j)->getPiece() && (b->getSquare(x+i,y+j)->getPiece()->getColor() != getColor())) ||
-			b->getSquare(x+i,y+j)->getEnPassant())) {
+			(b->getSquare(x+i,y+j)->getEnPassant() && b->getGameState()->getTurn() == getColor()))) {
 				if(((getColor()==COLOR_WHITE)&&(y+j) == (MAX_HEIGHT - 1)) ||
 				((getColor()==COLOR_BLACK) && ((y+j) == 0))) {
 					addMoveOptions(new Move(getSquare(), b->getSquare(x+i,y+j), PROMOTION_BISHOP));
