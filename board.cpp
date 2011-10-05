@@ -114,9 +114,9 @@ void Board::calculateEval() {
 		for(i = whitePieces.begin(); i != whitePieces.end(); i++) {
 			Piece *p = *i;
 			//material	
-			//centipawns+= p->getAbsoluteValue();
+			centipawns+= p->getAbsoluteValue();
 			//space
-			//centipawns+= p->getMoveOptions()->size() / 2;
+			centipawns+= p->getMoveOptions()->size() / 2;
 			//development
 			if(p->getType() != TYPE_PAWN && p->getType() != TYPE_KING && p->getType() != TYPE_ROOK)
 				if(p->getMoves() > 0) {
@@ -127,9 +127,9 @@ void Board::calculateEval() {
 		for(i = blackPieces.begin(); i != blackPieces.end(); i++) {
 			Piece *p = *i;
 			//material
-			//centipawns-= p->getAbsoluteValue();
+			centipawns-= p->getAbsoluteValue();
 			//space
-			//centipawns-= p->getMoveOptions()->size() / 2;
+			centipawns-= p->getMoveOptions()->size() / 2;
 			//development
 			if(p->getType() != TYPE_PAWN && p->getType() != TYPE_KING && p->getType() != TYPE_ROOK)
 				if(p->getMoves() > 0) {

@@ -283,25 +283,25 @@ int GameState::getNumberOptions() {
 	return moveOptions.size();
 }
 
-class Node{
+class Node {
 	public:
 		Move* move;
 		int val;
 };
 
-class Compare{
+class Compare {
 	public:
     bool operator()(Move* m1, Move* m2) { return m1->getEval() >= m2->getEval(); }
 };
 
-//bool greater<T> (T m1, T m2) { return T->getEval() >= T->getEval(); }
 
-bool MyDataSortPredicate(Move *& m1, Move *& m2)
-{
+bool MyDataSortPredicate(Move *& m1, Move *& m2) {
   return m1->getEval() > m2->getEval();
 }
 
-
+bool TopOptionsSortPredicate(Option*& o1, Option*& o2) {
+  return o1->eval < o2->eval;
+}
 
 /* TODO: do not copy to set, use the same list to avoid doing a copy of the list */
 void GameState::orderList(list<Move*>* moveOptions) {
@@ -436,7 +436,7 @@ int GameState::getEval(GameState* gamestate, Move* m, int depth) {
 	return 0;
 }
 
-MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int beta) {
+MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, list<Option*>* topOptions, int topdepth) {
 	list<Move*> sortedList;
 	list<Move*>::iterator i;
 	MoveNode mn;
@@ -450,7 +450,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		gameState->getBoard()->calculateEval();
 		mn.eval = gameState->getBoard()->getEval();
 		//cout << "eval: " << mn.eval << endl;
-		mn.move = NULL;
+		mn.move = NULL;;
 		return mn;
 	}
 
@@ -464,36 +464,74 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			move = *i;
 			//cout << "move:" << move->getString() << endl;
 			gameState->makeBlindMove(move);
-			MoveNode a = getAlphaBeta(gameState, depth-1, alpha, beta);
+			MoveNode a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth);
 			gameState->undoMove(move);
+			
 			if(a.eval > alpha) {
 				mn.move = move;
+				mn.moveString.clear();
+				if(a.move)
+					mn.moveString = a.moveString;
+				mn.moveString.push_front(move->getString());
 				alpha = a.eval;
 			}
-			if(beta <= alpha)
+			if(alpha >= beta)
 				break;
 		}
-		if(!mn.move) 
+		if(!mn.move) {
 			mn.move = move;
+		}
 		mn.eval = alpha;
 		return mn;
 	}
 	else {
-		for(i = sortedList.begin(); i != sortedList.end(); i++) {;
+		for(i = sortedList.begin(); i != sortedList.end(); i++) {
 			move = *i;
 			//cout << "move:" << move->getString() << endl;
 			gameState->makeBlindMove(move);
-			MoveNode a = getAlphaBeta(gameState,  depth-1, alpha, beta);
+			MoveNode a = getAlphaBeta(gameState,  (depth-1), alpha, beta, topOptions, topdepth);
 			gameState->undoMove(move);
+			
+			if(depth==topdepth) {
+				Option* o = new Option();
+				if(a.moveString.size() > 0)
+					o->path = a.moveString;
+				o->path.push_front(move->getString());
+				o->eval = a.eval;
+				topOptions->push_front(o);
+				/*if(topOptions->size() > 6) {
+					set<Option*,CompareOptions>::iterator i;
+					i = topOptions->end();
+					i--;
+					delete (*i);
+					topOptions->erase(i);
+				}*/
+				//o->path.clear();
+				//a.moveString.clear();
+				//path = new list<string>();
+				//cout << "evaluated " << move->getString() << " with " << a.eval << endl;
+				//cout << "evaluated " << move->getString() << " with " << a.eval << endl;
+			}
+			
 			if(a.eval < beta) {
 				mn.move = move;
+				mn.moveString.clear();
+				if(a.move)
+					mn.moveString = a.moveString;
+				/*list<string>::iterator si;
+				for(si = a.moveString.begin(); si != a.moveString.end(); si++) {
+					string s = *si;
+					mn.moveString.push_front(s);
+				}*/
+				mn.moveString.push_front(move->getString());
 				beta = a.eval;
 			}
 			if(beta <= alpha)	
 				break;
 		}
-		if(!mn.move) 
+		if(!mn.move) {
 			mn.move = move;
+		}
 		mn.eval = beta;
 		return mn;
 	}
@@ -507,8 +545,14 @@ Move* GameState::makeBestMove() {
 	GameState testGame = *this;
 	GameState* pTestGame = &testGame;
 
+	list<Option*> topOptions;
+	list<Option*>::iterator ti;
+	list<string>::iterator si;
+
 	MoveNode mn;
-	mn = getAlphaBeta(pTestGame, depth, -(MAX_EVAL+1), MAX_EVAL+1);
+	mn = getAlphaBeta(pTestGame, depth, -(MAX_EVAL+1), MAX_EVAL+1, &topOptions, depth);
+
+	topOptions.sort(TopOptionsSortPredicate);
 
 	for(i = moveOptions.begin(); i != moveOptions.end(); i++) {
 		Move* m = *i;
@@ -516,8 +560,33 @@ Move* GameState::makeBestMove() {
 			bestMove = m;
 	}
 
-	//bestMove = mn.move;
-	//calculateOptions();
+	Option* o;
+	list<string> path;
+	for(ti = topOptions.begin(); ti != topOptions.end(); ti++) {
+		o = *ti;
+		if(o->path.front() == mn.move->getString()) {
+			path = o->path;
+			break;
+		}
+	}
+	topOptions.remove(o);
+
+	o = new Option();
+	o->eval = mn.eval;
+	o->path = path;
+	topOptions.push_front(o);
+
+	int c = 0;
+	for(ti = topOptions.begin(); ti != topOptions.end() && c < 5; ti++) {
+		Option* o = *ti;
+		cout << o->eval << " [ ";
+		for(si = o->path.begin(); si != o->path.end(); si++) {
+			string s = *si;
+			cout << s << " ";
+		}
+		cout << "]" << endl;
+		c++;
+	}
 
 	if(!bestMove)
 		 bestMove = moveOptions.front();

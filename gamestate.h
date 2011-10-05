@@ -2,6 +2,7 @@
 #define GAMESTATE_H
 
 #include <list>
+#include <set>
 #include <string>
 #include "piece.h"
 
@@ -18,7 +19,14 @@ class Move;
 class MoveNode {
 public:
 	Move* move;
+	list<string> moveString;
 	int eval;	
+};
+
+class Option {
+public:
+	list<string> path;
+	int eval;
 };
 
 class GameState 
@@ -28,7 +36,7 @@ private:
 	Color turn;
 	//TODO: implement hashtable positions for checking repetitions
 	//Hashtable potitions;
-	list<string> pastMoves;
+	
 	list<Move *> moveOptions;
 
 	Square* squareEnPassant;
@@ -36,6 +44,7 @@ private:
 	void copyObj(const GameState& gSource);
 
 public:
+	list<string> pastMoves;
 	GameState();
 	GameState(Color turn);
 	GameState(const GameState& gSource);
@@ -79,7 +88,7 @@ public:
 	void updateOtherStuff(Move* move);
 
 	int getEval(GameState* gamestate, Move* m, int depth);
-	MoveNode getAlphaBeta(GameState* gameState, int depth, int alpha, int beta);
+	MoveNode getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, list<Option*>* topOptions, int topdepth);
 };
 
 #endif
