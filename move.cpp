@@ -62,6 +62,7 @@ Move::Move(Board* board, string movestr) {
 	setConsumed(false);
 	setCaptured(NULL);
 	setPromoted(NULL);
+	setEval(0);
 }
 
 Promotion Move::getPromotion() {
@@ -193,8 +194,6 @@ Piece* Move::makeMove() {
 
 			//remove captured from piece list
 			b->removePiece(captured);
-
-
 			
 			// move my piece
 			getNewSquare()->setPiece(p);
@@ -341,12 +340,12 @@ void Move::undoMove() {
 
 	b->getGameState()->setSquareEnPassant(NULL);
 
-	if(p->getType() == TYPE_PAWN && getPromoted()) {
+	if(getPromoted()) {
 		//promotion
 
 		//remove promoted piece from board
 		b->removePiece(p);
-
+		
 		//restore captured if any
 		if(captured) {
 			getNewSquare()->setPiece(captured);

@@ -135,7 +135,7 @@ void Board::calculateEval() {
 				if(p->getMoves() > 0) {
 					//cout << p->getLongString() << ":" << p->getMoves() << endl;
 					centipawns-= 20;
-				}		
+				}
 		}
 
 		setEval(centipawns);

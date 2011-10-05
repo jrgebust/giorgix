@@ -52,6 +52,7 @@ public:
 	
 	void addPastMoves(string move);
 	void removePastMoves(string move);
+	void removePastMoves();
 
 	void addMoveOptions(Move* move);
 	void removeMoveOptions(Move* move);

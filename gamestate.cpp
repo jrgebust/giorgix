@@ -70,6 +70,7 @@ void GameState::copyObj(const GameState& gSource) {
 				getBoard()->setKing(p->getColor(), s->getPiece());
 				break;
 		}
+		s->getPiece()->setMoves(p->getMoves());
 
 		/*attackedSquares = p->getAttackedSquares();
 		for(si = attackedSquares->begin(); si != attackedSquares->end(); si++) {
@@ -108,7 +109,7 @@ void GameState::copyObj(const GameState& gSource) {
 				getBoard()->setKing(p->getColor(), s->getPiece());
 				break;
 		}
-
+		s->getPiece()->setMoves(p->getMoves());
 		/*attackedSquares = p->getAttackedSquares();
 		for(si = attackedSquares->begin(); si != attackedSquares->end(); si++) {
 			Square *aSquare = *si;
@@ -142,12 +143,13 @@ void GameState::copyObj(const GameState& gSource) {
 	}
 */
 	//Board* sourceBoard = gSource.board;
+	squareEnPassant = NULL;
 	Square *sOrigin = gSource.squareEnPassant;
 	if(sOrigin) {
 		Square* s = getBoard()->getSquare(sOrigin->getX(), sOrigin->getY());
-		squareEnPassant = s;
+		setSquareEnPassant(s);
 	}
-	
+
 	getBoard()->setEval(origin->getBoard()->getEval());
 }
 
@@ -188,11 +190,15 @@ void GameState::setTurn(Color turn) {
 }
 
 void GameState::addPastMoves(string move) {
-	pastMoves.insert(pastMoves.end(), move);
+	pastMoves.push_back(move);
 }
 
 void GameState::removePastMoves(string move) {
 	pastMoves.remove(move);
+}
+
+void GameState::removePastMoves() {
+	pastMoves.pop_back();
 }
 
 void GameState::addMoveOptions(Move* move) {
@@ -440,8 +446,10 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 	//base case
 	if(depth == 0 || (gameState->getBoard()->getCheckMate() || gameState->getBoard()->getDraw())) {
+		//cout << "calculating eval: " << endl;
 		gameState->getBoard()->calculateEval();
 		mn.eval = gameState->getBoard()->getEval();
+		//cout << "eval: " << mn.eval << endl;
 		mn.move = NULL;
 		return mn;
 	}
@@ -454,6 +462,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	if(gameState->getTurn() == COLOR_WHITE) {
 		for(i = sortedList.begin(); i != sortedList.end(); i++) {
 			move = *i;
+			//cout << "move:" << move->getString() << endl;
 			gameState->makeBlindMove(move);
 			MoveNode a = getAlphaBeta(gameState, depth-1, alpha, beta);
 			gameState->undoMove(move);
@@ -472,6 +481,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	else {
 		for(i = sortedList.begin(); i != sortedList.end(); i++) {;
 			move = *i;
+			//cout << "move:" << move->getString() << endl;
 			gameState->makeBlindMove(move);
 			MoveNode a = getAlphaBeta(gameState,  depth-1, alpha, beta);
 			gameState->undoMove(move);
@@ -491,19 +501,23 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 Move* GameState::makeBestMove() {
 	Move* bestMove = NULL;	
-	list<Move*>::iterator i;
 	int depth = 4;
+	list<Move*>::iterator i;
 
-	//GameState n = *this;
-	//GameState* testedGame = &n;
-	//testedGame->calculateOptions();
+	GameState testGame = *this;
+	GameState* pTestGame = &testGame;
 
 	MoveNode mn;
-	mn = getAlphaBeta(this, depth, -(MAX_EVAL+1), MAX_EVAL+1);
-	//bestMove = new Move(getBoard(), mn.move->getString());
-	
-	bestMove = mn.move;
-	calculateOptions();
+	mn = getAlphaBeta(pTestGame, depth, -(MAX_EVAL+1), MAX_EVAL+1);
+
+	for(i = moveOptions.begin(); i != moveOptions.end(); i++) {
+		Move* m = *i;
+		if(m->getString() == mn.move->getString())
+			bestMove = m;
+	}
+
+	//bestMove = mn.move;
+	//calculateOptions();
 
 	if(!bestMove)
 		 bestMove = moveOptions.front();
@@ -524,7 +538,7 @@ int GameState::makeMove(Move* move) {
 
 	if(move->getOldSquare()->getPiece()->getColor() != getTurn())
 		return -1;
-	
+
 	//validate move
 	if(!isLegal(move))
 		return -1;
@@ -558,9 +572,8 @@ int GameState::makeMove(Move* move) {
 
 int GameState::undoMove(Move* move) {
 
-	//add move to history
-	//TODO: delete the front to save time
-	removePastMoves(move->getString());
+	//remove move(last) from history
+	removePastMoves();
 
 	//undo move
 	move->undoMove();
