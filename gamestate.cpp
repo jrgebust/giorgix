@@ -43,9 +43,8 @@ void GameState::copyObj(const GameState& gSource) {
 
 	list<Piece*>::reverse_iterator i;
 	list<Square*>::iterator si;
-	list<Square*>* attackedSquares;
 	list<Move*>::iterator mi;
-	list<Move*>* options;
+
 	for(i = whitePieces->rbegin(); i != whitePieces->rend(); i++) {
 		Piece* p = *i;
 		Square* s = getBoard()->getSquare(p->getSquare()->getX(), p->getSquare()->getY());
@@ -72,17 +71,6 @@ void GameState::copyObj(const GameState& gSource) {
 		}
 		s->getPiece()->setMoves(p->getMoves());
 
-		/*attackedSquares = p->getAttackedSquares();
-		for(si = attackedSquares->begin(); si != attackedSquares->end(); si++) {
- 			Square *aSquare = *si;
- 			s->getPiece()->addAttackedSquares(getBoard()->getSquare(aSquare->getX(),aSquare->getY()));
-		}
-
-		options = p->getMoveOptions();
-		for(mi = options->begin(); mi != options->end(); mi++) {
- 			Move *opMove = *mi;
- 			s->getPiece()->addMoveOptions(new Move(getBoard(), opMove->getString()));
-		}*/ 
 	}
 
 	for(i = blackPieces->rbegin(); i != blackPieces->rend(); i++) {
@@ -110,38 +98,8 @@ void GameState::copyObj(const GameState& gSource) {
 				break;
 		}
 		s->getPiece()->setMoves(p->getMoves());
-		/*attackedSquares = p->getAttackedSquares();
-		for(si = attackedSquares->begin(); si != attackedSquares->end(); si++) {
-			Square *aSquare = *si;
-			s->getPiece()->addAttackedSquares(getBoard()->getSquare(aSquare->getX(),aSquare->getY()));
-		}
-		options = p->getMoveOptions();
-		for(mi = options->begin(); mi != options->end(); mi++) {
-			Move *opMove = *mi;
-			s->getPiece()->addMoveOptions(new Move(getBoard(), opMove->getString()));
-		}*/ 
 	}
 
-	//pastMoves = gSource.pastMoves;
-	//moveOptions = gSource.moveOptions;
-	
-	/*
-	getBoard()->setInitialPosition();
-	setTurn(COLOR_WHITE);
-
-	for(int i = 0; i < MAX_WIDTH; i++) 
-		for(int j = 0; j < MAX_HEIGHT; j++) 
-			if(getBoard()->getSquare(i,j)->getPiece())
-				getBoard()->addPiece(getBoard()->getSquare(i,j)->getPiece());
-
-	list<string> history = gSource.pastMoves;
-	list<string>::iterator i;
-	for(i = history.begin(); i != history.end(); i++) {
-		string s = *i;
-		Move *m = new Move(getBoard(), s);
-		makeBlindMove(m);
-	}
-*/
 	//Board* sourceBoard = gSource.board;
 	squareEnPassant = NULL;
 	Square *sOrigin = gSource.squareEnPassant;
@@ -446,10 +404,8 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 	//base case
 	if(depth == 0 || (gameState->getBoard()->getCheckMate() || gameState->getBoard()->getDraw())) {
-		//cout << "calculating eval: " << endl;
 		gameState->getBoard()->calculateEval();
 		mn.eval = gameState->getBoard()->getEval();
-		//cout << "eval: " << mn.eval << endl;
 		mn.move = NULL;;
 		return mn;
 	}
@@ -462,11 +418,9 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	if(gameState->getTurn() == COLOR_WHITE) {
 		for(i = sortedList.begin(); i != sortedList.end(); i++) {
 			move = *i;
-			//cout << "move:" << move->getString() << endl;
 			gameState->makeBlindMove(move);
 			MoveNode a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth);
 			gameState->undoMove(move);
-			
 			if(a.eval > alpha) {
 				mn.move = move;
 				mn.moveString.clear();
@@ -478,9 +432,8 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			if(alpha >= beta)
 				break;
 		}
-		if(!mn.move) {
+		if(!mn.move)
 			mn.move = move;
-		}
 		mn.eval = alpha;
 		return mn;
 	}
@@ -499,18 +452,6 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				o->path.push_front(move->getString());
 				o->eval = a.eval;
 				topOptions->push_front(o);
-				/*if(topOptions->size() > 6) {
-					set<Option*,CompareOptions>::iterator i;
-					i = topOptions->end();
-					i--;
-					delete (*i);
-					topOptions->erase(i);
-				}*/
-				//o->path.clear();
-				//a.moveString.clear();
-				//path = new list<string>();
-				//cout << "evaluated " << move->getString() << " with " << a.eval << endl;
-				//cout << "evaluated " << move->getString() << " with " << a.eval << endl;
 			}
 			
 			if(a.eval < beta) {
@@ -518,20 +459,14 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				mn.moveString.clear();
 				if(a.move)
 					mn.moveString = a.moveString;
-				/*list<string>::iterator si;
-				for(si = a.moveString.begin(); si != a.moveString.end(); si++) {
-					string s = *si;
-					mn.moveString.push_front(s);
-				}*/
 				mn.moveString.push_front(move->getString());
 				beta = a.eval;
 			}
 			if(beta <= alpha)	
 				break;
 		}
-		if(!mn.move) {
+		if(!mn.move)
 			mn.move = move;
-		}
 		mn.eval = beta;
 		return mn;
 	}
@@ -619,14 +554,7 @@ int GameState::makeMove(Move* move) {
 	updateOtherStuff(move);
 
 	//make move
-	Piece* PieceToDelete = move->makeMove();
-
-	//delete piece from board
-	/*if(PieceToDelete) {
-		getBoard()->removePiece(PieceToDelete);
-		delete PieceToDelete;
-		PieceToDelete = NULL;
-	}*/
+	move->makeMove();
 	
 	//switch turn	
 	if(getTurn() == COLOR_WHITE) {
@@ -667,15 +595,8 @@ int GameState::makeBlindMove(Move* move) {
 	updateOtherStuff(move);
 
 	//make move
-	Piece* PieceToDelete = move->makeMove();
+	move->makeMove();
 
-	//delete piece from board
-	/*if(PieceToDelete) {
-		getBoard()->removePiece(PieceToDelete);
-		delete PieceToDelete;
-		PieceToDelete = NULL;
-	}*/
-	
 	//switch turn	
 	if(getTurn() == COLOR_WHITE) {
 		setTurn(COLOR_BLACK);

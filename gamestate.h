@@ -38,13 +38,13 @@ private:
 	//Hashtable potitions;
 	
 	list<Move *> moveOptions;
-
+	list<string> pastMoves;
 	Square* squareEnPassant;
 
 	void copyObj(const GameState& gSource);
 
 public:
-	list<string> pastMoves;
+
 	GameState();
 	GameState(Color turn);
 	GameState(const GameState& gSource);
