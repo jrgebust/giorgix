@@ -70,8 +70,13 @@ int main() {
 				cout << "#Eval=" << game->getBoard()->getEval() << endl;
 				cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
 				m = game->makeBestMove();
+				cout << "after makeBestMove!!!" << endl;
 				if(m) {
 					cout << "move " << m->getString() << endl;	
+				}
+				else {
+					cout << "checkmated!!!" << endl;
+					continue;
 				}
 				cout << "#calculate options" << endl;
 				game->calculateOptions();

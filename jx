@@ -1,1 +1,3 @@
-rm log; xboard -fcp "./piper ./giorgix log" ; ./trimlog && gedit log
+gnome-terminal --command="sockserver 5000" --title="GIORGIX SERVER" &
+rm log; xboard -fcp "./piper ./giorgix log" -debug -engineDebugOutput 1 -debugFile xboardlog; ./trimlog 
+#&& gedit log

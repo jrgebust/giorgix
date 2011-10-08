@@ -418,6 +418,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	if(gameState->getTurn() == COLOR_WHITE) {
 		for(i = sortedList.begin(); i != sortedList.end(); i++) {
 			move = *i;
+			//cout << "depth=" << depth << ", move:" << move->getString() << endl;
 			gameState->makeBlindMove(move);
 			MoveNode a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth);
 			gameState->undoMove(move);
@@ -440,7 +441,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	else {
 		for(i = sortedList.begin(); i != sortedList.end(); i++) {
 			move = *i;
-			//cout << "move:" << move->getString() << endl;
+			//cout << "depth=" << depth << ", move:" << move->getString() << endl;
 			gameState->makeBlindMove(move);
 			MoveNode a = getAlphaBeta(gameState,  (depth-1), alpha, beta, topOptions, topdepth);
 			gameState->undoMove(move);
@@ -462,7 +463,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				mn.moveString.push_front(move->getString());
 				beta = a.eval;
 			}
-			if(beta <= alpha)	
+			if(beta <= alpha)
 				break;
 		}
 		if(!mn.move)
@@ -476,13 +477,12 @@ Move* GameState::makeBestMove() {
 	Move* bestMove = NULL;	
 	int depth = 4;
 	list<Move*>::iterator i;
-
-	GameState testGame = *this;
-	GameState* pTestGame = &testGame;
-
 	list<Option*> topOptions;
 	list<Option*>::iterator ti;
 	list<string>::iterator si;
+	
+	GameState testGame = *this;
+	GameState* pTestGame = &testGame;
 
 	MoveNode mn;
 	mn = getAlphaBeta(pTestGame, depth, -(MAX_EVAL+1), MAX_EVAL+1, &topOptions, depth);
@@ -512,22 +512,21 @@ Move* GameState::makeBestMove() {
 	topOptions.push_front(o);
 
 	int c = 0;
-	for(ti = topOptions.begin(); ti != topOptions.end() && c < 5; ti++) {
+	for(ti = topOptions.begin(); ti != topOptions.end() /*&& c < 5*/; ti++) {
 		Option* o = *ti;
-		cout << o->eval << " [ ";
+		cout << "5 " << o->eval << " 0 0 ";
 		for(si = o->path.begin(); si != o->path.end(); si++) {
 			string s = *si;
 			cout << s << " ";
 		}
-		cout << "]" << endl;
+		cout << endl;
 		c++;
 	}
 
 	if(!bestMove)
-		 bestMove = moveOptions.front();
-	
-	if(bestMove) 
-		makeMove(bestMove);
+		 return NULL;
+
+	makeMove(bestMove);
 
 	return bestMove;
 }
@@ -712,7 +711,7 @@ void GameState::calculatePartialOptions(Square* s1, Square* s2) {
 					mOptions = moveOptions; //need to copy because we are iterating and we might remove an element
 					for(im=mOptions.begin(); im != mOptions.end(); im++) {
 						Move* m = *im;
-						if(m->getOldSquare()->getPiece()->getType() != TYPE_KING && enemy->getSquare() != m->getNewSquare()) {								
+						if(m->getOldSquare()->getPiece()->getType() != TYPE_KING && enemy->getSquare() != m->getNewSquare()) {						
 							removeMoveOptions(m);
 						}
 					}
@@ -746,7 +745,7 @@ void GameState::calculatePartialOptions(Square* s1, Square* s2) {
 								if(s == m->getNewSquare()) saved = true;
 							}
 						}
-						if(m->getOldSquare()->getPiece()->getType() != TYPE_KING && enemy->getSquare() != m->getNewSquare() && !saved) {								
+						if(m->getOldSquare()->getPiece()->getType() != TYPE_KING && enemy->getSquare() != m->getNewSquare() && !saved) {					
 							removeMoveOptions(m);
 						}
 					}
@@ -987,9 +986,9 @@ void GameState::calculateOptions() {
 			list<Piece *>* ap = p->getSquare()->getAttackingPieces(getOppTurn());		
 			if(!ap->empty()) {
 				list<Piece *>::iterator i;
-				bool foundOne = false;
 				for(i = ap->begin(); i != ap->end(); i++) {
-					Piece* op = *i;					
+					Piece* op = *i;
+					bool foundOne = false;					
 					switch(op->getType()) {
 						default:
 							break;
@@ -1048,10 +1047,12 @@ void GameState::calculateOptions() {
 									}
 								}
 							}
+						
+							
 							break;
 					}
 
-					if(foundOne && m->getNewSquare()->getPiece() != op) {
+					if(foundOne && (m->getNewSquare()->getPiece() && m->getNewSquare()->getPiece() != op)) {
 						removeMoveOptions(m);
 						break;
 					}
@@ -1060,9 +1061,6 @@ void GameState::calculateOptions() {
 			
 		}
 	}
-
-	/*if(moveOptions.size() == 0)
-		cout << "#CHECK MATE!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" << endl;	*/
 	
 }
 

@@ -115,13 +115,18 @@ void Board::calculateEval() {
 			Piece *p = *i;
 			//material	
 			centipawns+= p->getAbsoluteValue();
+			
 			//space
-			centipawns+= p->getMoveOptions()->size() / 2;
+			centipawns+= p->getMoveOptions()->size();
 			//development
 			if(p->getType() != TYPE_PAWN && p->getType() != TYPE_KING && p->getType() != TYPE_ROOK)
 				if(p->getMoves() > 0) {
 					//cout << p->getLongString() << ":" << p->getMoves() << endl;
-					centipawns+= 20;
+					centipawns+= 30;
+				}
+			if(p->getType() == TYPE_PAWN)
+				if(p->getMoves() > 0) {
+					centipawns+= 10;
 				}
 		}
 		for(i = blackPieces.begin(); i != blackPieces.end(); i++) {
@@ -129,12 +134,17 @@ void Board::calculateEval() {
 			//material
 			centipawns-= p->getAbsoluteValue();
 			//space
-			centipawns-= p->getMoveOptions()->size() / 2;
+			centipawns-= p->getMoveOptions()->size();
+			
 			//development
 			if(p->getType() != TYPE_PAWN && p->getType() != TYPE_KING && p->getType() != TYPE_ROOK)
 				if(p->getMoves() > 0) {
 					//cout << p->getLongString() << ":" << p->getMoves() << endl;
-					centipawns-= 20;
+					centipawns-= 30;
+				}
+			if(p->getType() == TYPE_PAWN)
+				if(p->getMoves() > 0) {
+					centipawns-= 10;
 				}
 		}
 
@@ -234,11 +244,13 @@ void Board::setInitialPosition() {
 	getSquare(6, 7)->setPiece(new Knight(getSquare(6, 7), COLOR_BLACK));
 	getSquare(7, 7)->setPiece(new Rook(getSquare(7, 7), COLOR_BLACK));
 
-/*
-	setKing(COLOR_WHITE, new King(getSquare(7, 1), COLOR_WHITE));
-	setKing(COLOR_BLACK, new King(getSquare(0, 0), COLOR_BLACK));
-	getSquare(7, 1)->setPiece(getKing(COLOR_WHITE));
-	getSquare(6, 2)->setPiece(new Bishop(getSquare(6, 2), COLOR_WHITE));
-	getSquare(0, 0)->setPiece(getKing(COLOR_BLACK));
-	getSquare(4, 4)->setPiece(new Bishop(getSquare(4, 4), COLOR_BLACK));*/
+
+	/*setKing(COLOR_WHITE, new King(getSquare(4, 0), COLOR_WHITE));
+	setKing(COLOR_BLACK, new King(getSquare(4, 7), COLOR_BLACK));
+	getSquare(4, 0)->setPiece(getKing(COLOR_WHITE));
+	getSquare(5, 1)->setPiece(new Pawn(getSquare(5, 1), COLOR_WHITE));
+	getSquare(7, 3)->setPiece(new Bishop(getSquare(7, 3), COLOR_WHITE));
+	getSquare(2, 4)->setPiece(new Bishop(getSquare(2, 4), COLOR_BLACK));
+	getSquare(4, 7)->setPiece(getKing(COLOR_BLACK));
+	getSquare(6, 5)->setPiece(new Queen(getSquare(6, 5), COLOR_BLACK));*/
 }
