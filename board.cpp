@@ -115,7 +115,7 @@ void Board::calculateEval() {
 			Piece *p = *i;
 			//material	
 			centipawns+= p->getAbsoluteValue();
-			
+
 			//space
 			centipawns+= p->getMoveOptions()->size();
 			//development
@@ -133,9 +133,10 @@ void Board::calculateEval() {
 			Piece *p = *i;
 			//material
 			centipawns-= p->getAbsoluteValue();
+
 			//space
 			centipawns-= p->getMoveOptions()->size();
-			
+
 			//development
 			if(p->getType() != TYPE_PAWN && p->getType() != TYPE_KING && p->getType() != TYPE_ROOK)
 				if(p->getMoves() > 0) {

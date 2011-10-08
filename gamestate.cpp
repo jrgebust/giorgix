@@ -400,13 +400,26 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	MoveNode mn;
 	Move* move = NULL;
 
-	gameState->calculateOptions();
+	gameState->calculateRawOptions();
+
+	Piece* king = gameState->getBoard()->getKing(gameState->getOppTurn());
+	list<Piece*>* attackingPieces = king->getSquare()->getAttackingPieces(gameState->getTurn());
+
+	/* Check illegal moves since we are doing Raw Options */
+	if(!attackingPieces->empty()) {
+		if(gameState->getOppTurn() == COLOR_WHITE)
+			mn.eval = -(MAX_EVAL+2);
+		else
+			mn.eval = MAX_EVAL+2;
+		mn.move = NULL;
+		return mn;
+	}
 
 	//base case
 	if(depth == 0 || (gameState->getBoard()->getCheckMate() || gameState->getBoard()->getDraw())) {
 		gameState->getBoard()->calculateEval();
 		mn.eval = gameState->getBoard()->getEval();
-		mn.move = NULL;;
+		mn.move = NULL;
 		return mn;
 	}
 
@@ -851,6 +864,29 @@ void GameState::calculatePartialOptions(Square* s1, Square* s2) {
 			}
 			
 		}
+	}
+}
+
+void GameState::calculateRawOptions() {
+	list<Piece *>::iterator ip;
+	list<Piece *>* lp;
+	Board* b = getBoard();
+	moveOptions.clear();
+
+	// calculate opponent possible moves first
+	lp = b->getPieces(getOppTurn());
+	for(ip=lp->begin(); ip != lp->end(); ip++) {
+		Piece *p = *ip;
+		p->calculate();
+	}
+
+	// Get own move options
+	lp = b->getPieces(getTurn());
+	for(ip=lp->begin(); ip != lp->end(); ip++) {
+		Piece *p = *ip;
+		p->calculate();
+		list<Move*> pieceMoveOptions = *(p->getMoveOptions());
+		moveOptions.splice(moveOptions.end(), pieceMoveOptions);
 	}
 }
 

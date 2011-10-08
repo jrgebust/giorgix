@@ -1,3 +1,6 @@
-gnome-terminal --command="sockserver 5000" --title="GIORGIX SERVER" &
-rm log; xboard -fcp "./piper ./giorgix log" -debug -engineDebugOutput 1 -debugFile xboardlog; ./trimlog 
+rand=`echo $RANDOM % 100 |bc`
+port=`echo 5000 + $rand|bc`
+xterm -geometry 132x50+562+0 -e sockserver $port -title "GIORGIX"  &
+rm log; xboard -geometry +0+0 -fcp "./piper ./giorgix log $port" -debug -engineDebugOutput 1 -debugFile xboardlog; ./trimlog 
+killall -r sockserver
 #&& gedit log

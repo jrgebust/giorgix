@@ -84,6 +84,7 @@ public:
 
 	bool isLegal(Move* move);
 	void calculateOptions();
+	void calculateRawOptions();
 	void calculatePartialOptions(Square* s1, Square* s2);
 	void updateOtherStuff(Move* move);
 
