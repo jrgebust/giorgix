@@ -274,15 +274,20 @@ void GameState::orderList(list<Move*>* moveOptions) {
 		Move* m = *i;
 		val = 0;
 		
+		//cout << "move: " << m->getString() << endl;
 		Piece* me = m->getOldSquare()->getPiece();
 		Piece* captured = m->getNewSquare()->getPiece();
 		GameState* g = m->getOldSquare()->getBoard()->getGameState();
+
+		//g->displayBoard();
+		//g->displayMoveOptions();
 
 		list<Piece*>* oldAttackingPieces = m->getOldSquare()->getAttackingPieces(g->getOppTurn());
 		list<Piece*>* newAttackingPieces = m->getNewSquare()->getAttackingPieces(g->getOppTurn());
 		list<Piece*>* myOldGuards = m->getOldSquare()->getAttackingPieces(g->getTurn());
 		list<Piece*>* myNewGuards = m->getNewSquare()->getAttackingPieces(g->getTurn());
-		
+
+		//cout << "piece: " <<  me->getLongString() << endl;
 		me->removeAttackedSquares(m->getNewSquare());
 
 		//give it importance... too good to be true so we need to check if this is real
@@ -416,7 +421,6 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	Piece* king = gameState->getBoard()->getKing(gameState->getOppTurn());
 	list<Piece*>* attackingPieces = king->getSquare()->getAttackingPieces(gameState->getTurn());
 
-
 	/* Check illegal moves since we are doing Raw Options */
 	if(!attackingPieces->empty()) {
 		if(gameState->getOppTurn() == COLOR_WHITE)
@@ -437,7 +441,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 	//order the list to help the algorithm do better cut-offs
 	sortedList = gameState->moveOptions;
-	//orderList(&sortedList);
+	orderList(&sortedList);
 	
 	//get into the alpha-beta base algo
 	if(gameState->getTurn() == COLOR_WHITE) {
@@ -461,7 +465,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				break;
 		}
 		if(!mn.move)
-			mn.move = move;
+			mn.move = sortedList.front();
 		mn.eval = alpha;
 		return mn;
 	}
@@ -494,7 +498,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				break;
 		}
 		if(!mn.move)
-			mn.move = move;
+			mn.move = sortedList.front();
 		mn.eval = beta;
 		return mn;
 	}
@@ -514,10 +518,11 @@ Move* GameState::makeBestMove() {
 	pTestGame->calculateOptions();
 	
 	MoveNode mn;
-	mn = getAlphaBeta(pTestGame, depth, -(MAX_EVAL+1), MAX_EVAL+1, &topOptions, depth);
+	mn = getAlphaBeta(pTestGame, depth, -(MAX_EVAL+3), MAX_EVAL+3, &topOptions, depth);
 
 	topOptions.sort(TopOptionsSortPredicate);
 
+	calculateOptions();
 	for(i = moveOptions.begin(); i != moveOptions.end(); i++) {
 		Move* m = *i;
 		if(m->getString() == mn.move->getString())
@@ -561,8 +566,6 @@ Move* GameState::makeBestMove() {
 }
 
 int GameState::makeMove(Move* move) {
-
-	cout << "makeMove: " << move->getString() << endl;
 
 	if(!move->getOldSquare())
 		return -1;

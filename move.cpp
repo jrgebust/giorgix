@@ -135,12 +135,12 @@ string Move::getString() {
 
 	char oldc = 'a' + getOldSquare()->getX();
 	char newc = 'a' + getNewSquare()->getX();
-	s_str << oldc << (getOldSquare()->getY()+1); 
+	s_str << oldc << (getOldSquare()->getY()+1);
 	s_str << newc << (getNewSquare()->getY()+1);
 	
 	if(getOldSquare()->getPiece() &&
-		(getOldSquare()->getPiece()->getType() == TYPE_PAWN) && 
-		(getPromotion() != PROMOTION_NONE)) {
+		getOldSquare()->getPiece()->getType() == TYPE_PAWN &&
+		getPromotion() != PROMOTION_NONE) {
 		switch(getPromotion()) {
 			case PROMOTION_BISHOP:
 				s_str << "b";
@@ -270,8 +270,7 @@ Piece* Move::makeMove() {
 				oldRookSquare->setPiece(NULL);
 
 				//clear the old attacked squares.and implicity remove myself as attacking piece from those squares
-				rook->clearAttackedSquares();
-				
+				//rook->clearAttackedSquares();
 			}
 			else {
 				//get the new square for the corresponding rook
@@ -287,7 +286,7 @@ Piece* Move::makeMove() {
 				oldRookSquare->setPiece(NULL);
 
 				//clear the old attacked squares.and implicity remove myself as attacking piece from those squares
-				rook->clearAttackedSquares();
+				//rook->clearAttackedSquares();
 			}
 		}
 		//a simple move or capture
@@ -309,8 +308,6 @@ Piece* Move::makeMove() {
 		p->setMoves(p->getMoves()+1);
 
 		setCaptured(captured);
-
-		
 
 		setConsumed(true);
 		
@@ -348,6 +345,7 @@ void Move::undoMove() {
 		//promotion
 
 		//remove promoted piece from board
+		p->clearAttackedSquares();
 		b->removePiece(p);
 		
 		//restore captured if any
@@ -401,6 +399,7 @@ void Move::undoMove() {
 			//move rook
 			oldRookSquare->setPiece(rook);
 			newRookSquare->setPiece(NULL);
+			rook->calculate();
 		}
 		else {
 			//get the new square for the corresponding rook
@@ -413,6 +412,7 @@ void Move::undoMove() {
 			//move rook
 			oldRookSquare->setPiece(rook);
 			newRookSquare->setPiece(NULL);
+			rook->calculate();
 		}
 	}
 	else {
