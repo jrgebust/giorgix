@@ -117,7 +117,7 @@ void Board::calculateEval() {
 			centipawns+= p->getAbsoluteValue();
 
 			//space
-			centipawns+= p->getMoveOptions()->size();
+			/*centipawns+= p->getMoveOptions()->size();
 			//development
 			if(p->getType() != TYPE_PAWN && p->getType() != TYPE_KING && p->getType() != TYPE_ROOK)
 				if(p->getMoves() > 0) {
@@ -127,7 +127,7 @@ void Board::calculateEval() {
 			if(p->getType() == TYPE_PAWN)
 				if(p->getMoves() > 0) {
 					centipawns+= 10;
-				}
+				}*/
 		}
 		for(i = blackPieces.begin(); i != blackPieces.end(); i++) {
 			Piece *p = *i;
@@ -135,7 +135,7 @@ void Board::calculateEval() {
 			centipawns-= p->getAbsoluteValue();
 
 			//space
-			centipawns-= p->getMoveOptions()->size();
+			/*centipawns-= p->getMoveOptions()->size();
 
 			//development
 			if(p->getType() != TYPE_PAWN && p->getType() != TYPE_KING && p->getType() != TYPE_ROOK)
@@ -146,7 +146,7 @@ void Board::calculateEval() {
 			if(p->getType() == TYPE_PAWN)
 				if(p->getMoves() > 0) {
 					centipawns-= 10;
-				}
+				}*/
 		}
 
 		setEval(centipawns);
@@ -155,7 +155,7 @@ void Board::calculateEval() {
 
 bool Board::getCheckMate() {
 	if(getGameState()->getNumberOptions() == 0) {
-		if(getKing(getGameState()->getTurn())->getSquare()->getAttackingPieces(getGameState()->getOppTurn())->size() > 0) {
+		if(!getKing(getGameState()->getTurn())->getSquare()->getAttackingPieces(getGameState()->getOppTurn())->empty()) {
 			return true;
 		}
 	}
@@ -164,7 +164,7 @@ bool Board::getCheckMate() {
 
 bool Board::getDraw() {
 	if(getGameState()->getNumberOptions() == 0) {
-		if(!getKing(getGameState()->getTurn())->getSquare()->getAttackingPieces(getGameState()->getOppTurn())->size() > 0) {
+		if(getKing(getGameState()->getTurn())->getSquare()->getAttackingPieces(getGameState()->getOppTurn())->empty()) {
 			return true;
 		}
 	}

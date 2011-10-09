@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <cstdio>
 #include <sstream>
+#include <signal.h>
 
 #include "board.h"
 #include "square.h"
@@ -11,6 +12,14 @@
 #include "move.h"
 
 using namespace std;
+
+void my_signal_handler(int sig)
+{
+    cout << "SEGFAULT!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" << endl;
+    signal(SIGSEGV, my_signal_handler); // reset the signal handler for SIGSEGV
+    abort();
+    //exit(0);
+}
 
 //extern bool debugflag;
 
@@ -36,6 +45,7 @@ int main() {
 
 	cout.flush();
 
+	signal(SIGSEGV, my_signal_handler);
 	//debugflag = false;
 
 	GameState* game = NULL;

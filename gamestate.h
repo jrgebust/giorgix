@@ -62,6 +62,7 @@ public:
 	void addPastMoves(string move);
 	void removePastMoves(string move);
 	void removePastMoves();
+	list<string>* getPastMoves();
 
 	void addMoveOptions(Move* move);
 	void removeMoveOptions(Move* move);
@@ -85,7 +86,7 @@ public:
 	bool isLegal(Move* move);
 	void calculateOptions();
 	void calculateRawOptions();
-	void calculatePartialOptions(Square* s1, Square* s2);
+	void calculatePartialOptions(Move* m);
 	void updateOtherStuff(Move* move);
 
 	int getEval(GameState* gamestate, Move* m, int depth);

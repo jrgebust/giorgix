@@ -159,6 +159,10 @@ void GameState::removePastMoves() {
 	pastMoves.pop_back();
 }
 
+list<string>* GameState::getPastMoves() {
+	return &pastMoves;
+}
+
 void GameState::addMoveOptions(Move* move) {
 	moveOptions.push_front(move);
 }
@@ -400,10 +404,18 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	MoveNode mn;
 	Move* move = NULL;
 
-	gameState->calculateRawOptions();
+	list<string>* past = gameState->getPastMoves();
+	if(past->empty()) {
+		gameState->calculateRawOptions();
+	}
+	else {
+		move = new Move(gameState->getBoard(), past->back());
+		gameState->calculatePartialOptions(move);
+	}
 
 	Piece* king = gameState->getBoard()->getKing(gameState->getOppTurn());
 	list<Piece*>* attackingPieces = king->getSquare()->getAttackingPieces(gameState->getTurn());
+
 
 	/* Check illegal moves since we are doing Raw Options */
 	if(!attackingPieces->empty()) {
@@ -425,7 +437,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 	//order the list to help the algorithm do better cut-offs
 	sortedList = gameState->moveOptions;
-	orderList(&sortedList);
+	//orderList(&sortedList);
 	
 	//get into the alpha-beta base algo
 	if(gameState->getTurn() == COLOR_WHITE) {
@@ -435,6 +447,8 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			gameState->makeBlindMove(move);
 			MoveNode a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth);
 			gameState->undoMove(move);
+			gameState->calculatePartialOptions(move);
+			
 			if(a.eval > alpha) {
 				mn.move = move;
 				mn.moveString.clear();
@@ -458,6 +472,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			gameState->makeBlindMove(move);
 			MoveNode a = getAlphaBeta(gameState,  (depth-1), alpha, beta, topOptions, topdepth);
 			gameState->undoMove(move);
+			gameState->calculatePartialOptions(move);
 			
 			if(depth==topdepth) {
 				Option* o = new Option();
@@ -467,7 +482,6 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				o->eval = a.eval;
 				topOptions->push_front(o);
 			}
-			
 			if(a.eval < beta) {
 				mn.move = move;
 				mn.moveString.clear();
@@ -497,6 +511,8 @@ Move* GameState::makeBestMove() {
 	GameState testGame = *this;
 	GameState* pTestGame = &testGame;
 
+	pTestGame->calculateOptions();
+	
 	MoveNode mn;
 	mn = getAlphaBeta(pTestGame, depth, -(MAX_EVAL+1), MAX_EVAL+1, &topOptions, depth);
 
@@ -545,6 +561,8 @@ Move* GameState::makeBestMove() {
 }
 
 int GameState::makeMove(Move* move) {
+
+	cout << "makeMove: " << move->getString() << endl;
 
 	if(!move->getOldSquare())
 		return -1;
@@ -620,249 +638,71 @@ int GameState::makeBlindMove(Move* move) {
 	return 0;
 }
 
-void GameState::calculatePartialOptions(Square* s1, Square* s2) {
-	Square* oldS = s1;
-	Square* newS = s2;
-	Piece* me = newS->getPiece();
+void GameState::calculatePartialOptions(Move* m) {
+	Square* oldS = m->getOldSquare();
+	Square* newS = m->getNewSquare();
+	Board* b = getBoard();
 	list<Piece*>::iterator i;
-	list<Piece*> pieces;
-	list<Piece *>::iterator ip;
-	list<Move *>::iterator im;
-	list<Square *>::iterator is;
-	list<Piece *>* lp = NULL;
-	list<Square *>* ls = NULL;
-	Piece* king = NULL;
+	list<Piece*> pieces, *own;
+	Piece* me;
 
-	me->calculate();
+	/* get own piece moved */
+	if(!oldS->getPiece())
+		me = newS->getPiece();
+	else
+		me = oldS->getPiece();
 	 
 	pieces = *oldS->getAttackingPieces(COLOR_WHITE);
 	for(i = pieces.begin(); i != pieces.end(); i++) {
 		Piece* p = *i;
-		if(p) {
-			p->calculate();
-		}
+		p->calculate();
 	}
 
-	//pieces = *oldS->getAttackingPieces(COLOR_BLACK);
+	pieces = *oldS->getAttackingPieces(COLOR_BLACK);
 	for(i = pieces.begin(); i != pieces.end(); i++) {
 		Piece* p = *i;
-		if(p) {
-			p->calculate();
-		}
+		p->calculate();
 	}
 
-	//pieces = *newS->getAttackingPieces(COLOR_WHITE);
+	pieces = *newS->getAttackingPieces(COLOR_WHITE);
 	for(i = pieces.begin(); i != pieces.end(); i++) {
 		Piece* p = *i;
-		if(p) {
-			p->calculate();
-		}
+		p->calculate();
 	}
 
-	//pieces = *newS->getAttackingPieces(COLOR_BLACK);
+	pieces = *newS->getAttackingPieces(COLOR_BLACK);
 	for(i = pieces.begin(); i != pieces.end(); i++) {
 		Piece* p = *i;
-		if(p) {
-			p->calculate();
-		}
+		p->calculate();
 	}
 
-	for(int j=1; j<3; j++) {
-		Piece* p;
-		Square *s;
-		s = getBoard()->getSquare(oldS->getX(), oldS->getY()+j);
-		if(s) {
-			p = s->getPiece();
-			if(p && p->getType() == TYPE_PAWN)
-				p->calculate();
-		}
-		s = getBoard()->getSquare(newS->getX(), newS->getY()+j);
-		if(s) {
-			p = s->getPiece();
-			if(p && p->getType() == TYPE_PAWN)
-				p->calculate();
-		}
-	}
+	me->calculate();
 
-	moveOptions.clear();
+	b->getKing(getOppTurn())->calculate();
 
-	// Get own move options
-	lp = getBoard()->getPieces(getTurn());
-	for(ip=lp->begin(); ip != lp->end(); ip++) {
-		Piece *p = *ip;
-		if(p->getType() == TYPE_KING) {			
-			king = p;
-		}			
-		//if(debugflag) { cout << "#" << p->getLongString(); p->displayMoveOptions(); }
-		//cout << "#" << p->getLongString(); p->displayMoveOptions();
-		list<Move *> l = *p->getMoveOptions();
-		moveOptions.splice(moveOptions.end(), l, l.begin(),l.end());
-	}
+	int oldx = oldS->getX();
+	int oldy = oldS->getY();
+	int newx = newS->getX();
+	int newy = newS->getY();
 
-	//displayMoveOptions();
+	/* calculate pawn moves on same file as old and new square */
+	for(int i = -2; i<3; i++)
+	if(b->getSquare(oldx, oldy+i) && b->getSquare(oldx, oldy+i)->getPiece() && b->getSquare(oldx, oldy+i)->getPiece()->getType() == TYPE_PAWN && i != 0)
+		b->getSquare(oldx, oldy+i)->getPiece()->calculate();
 
-	// Validate king check
-	list<Piece *>* ap = king->getSquare()->getAttackingPieces(getOppTurn());
-	if(ap->size() > 0) {
-		list<Move *> mOptions;
-		//cout << "#CHECK!!!!!!!!!!!!!!" << endl;
-		if(ap->size() >= 2) {
-			mOptions = moveOptions; //need to copy because we are iterating and we might remove an element
-			for(im=mOptions.begin(); im != mOptions.end(); im++) {
-				Move* m = *im;
-				if(m->getOldSquare()->getPiece()->getType() != TYPE_KING) {
-					removeMoveOptions(m);
-				}
-			}
-		}
-		else if(ap->size() == 1) {
-			Piece* enemy = ap->front();
-			switch(enemy->getType()) {
-				case TYPE_KING:
-				case TYPE_PAWN:
-				case TYPE_KNIGHT:
-					mOptions = moveOptions; //need to copy because we are iterating and we might remove an element
-					for(im=mOptions.begin(); im != mOptions.end(); im++) {
-						Move* m = *im;
-						if(m->getOldSquare()->getPiece()->getType() != TYPE_KING && enemy->getSquare() != m->getNewSquare()) {						
-							removeMoveOptions(m);
-						}
-					}
-					break;
-				case TYPE_BISHOP:
-				case TYPE_ROOK:
-				case TYPE_QUEEN:
-					ls = enemy->getAttackedSquares();
-					mOptions = moveOptions; //need to copy because we are iterating and we might remove an element
-					for(im=mOptions.begin(); im != mOptions.end(); im++) {
-						Move* m = *im;
-						bool saved = false;
-						for(is=ls->begin(); is != ls->end(); is++) {
-							Square* s = *is;
-							//bishop squares
-							if(((s->getX() < king->getSquare()->getX() && s->getX() > enemy->getSquare()->getX()) ||
-								(s->getX() > king->getSquare()->getX() && s->getX() < enemy->getSquare()->getX())) &&
-								((s->getY() < king->getSquare()->getY() && s->getY() > enemy->getSquare()->getY()) ||
-								(s->getY() > king->getSquare()->getY() && s->getY() < enemy->getSquare()->getY()))) {
-								if(s == m->getNewSquare()) saved = true;
-							}
-							//rook squares
-							if(((s->getX() < king->getSquare()->getX() && s->getX() > enemy->getSquare()->getX()) ||
-								(s->getX() > king->getSquare()->getX() && s->getX() < enemy->getSquare()->getX())) &&
-								(s->getY() == king->getSquare()->getY())) {
-								if(s == m->getNewSquare()) saved = true;
-							}
-							if(((s->getY() < king->getSquare()->getY() && s->getY() > enemy->getSquare()->getY()) ||
-								(s->getY() > king->getSquare()->getY() && s->getY() < enemy->getSquare()->getY())) &&
-								(s->getX() == king->getSquare()->getX())) {
-								if(s == m->getNewSquare()) saved = true;
-							}
-						}
-						if(m->getOldSquare()->getPiece()->getType() != TYPE_KING && enemy->getSquare() != m->getNewSquare() && !saved) {					
-							removeMoveOptions(m);
-						}
-					}
-					
-					// Check king corner case
-					// TODO: find a better way
-					mOptions = moveOptions;
-					if((enemy->getType() == TYPE_BISHOP) || (enemy->getType() == TYPE_QUEEN))
-						for(im=mOptions.begin(); im != mOptions.end(); im++) {
-							Move* m = *im;
-							if(m->getOldSquare()->getPiece()->getType() == TYPE_KING) {
-								if(abs(m->getNewSquare()->getX()-enemy->getSquare()->getX()) == abs(m->getNewSquare()->getY()-enemy->getSquare()->getY()))
-									if(m->getNewSquare() != enemy->getSquare())  {
-										removeMoveOptions(m);
-									}
-							}
-						}
-					if((enemy->getType() == TYPE_ROOK) || (enemy->getType() == TYPE_QUEEN))
-						for(im=mOptions.begin(); im != mOptions.end(); im++) {
-							Move* m = *im;
-							if(m->getOldSquare()->getPiece()->getType() == TYPE_KING) {
-								if((m->getNewSquare()->getX()==enemy->getSquare()->getX()) || m->getNewSquare()->getY()==enemy->getSquare()->getY())
-									if(m->getNewSquare() != enemy->getSquare()) {
-										removeMoveOptions(m);
-									}
-							}
-						}
-					break;
+	for(int i = -2; i<3; i++)
+	if(b->getSquare(newx, newy+i) && b->getSquare(newx, newy+i)->getPiece() && b->getSquare(newx, newy+i)->getPiece()->getType() == TYPE_PAWN && i != 0)
+		b->getSquare(newx, newy+i)->getPiece()->calculate();
 
-			}
-		}
-	}
-
-	// Validate not moving if allowing king check 
-	list<Move *> mOptions = moveOptions;
-	for(im=mOptions.begin(); im != mOptions.end(); im++) {
-		Move* m = *im;
-		Piece* p = m->getOldSquare()->getPiece();
-		if(p->getType() != TYPE_KING) {
-			list<Piece *>* ap = p->getSquare()->getAttackingPieces(getOppTurn());		
-			if(ap->size() > 0) {
-				list<Piece *>::iterator i;
-				bool foundOne = false;
-				for(i = ap->begin(); i != ap->end(); i++) {
-					Piece* op = *i;					
-					switch(op->getType()) {
-						default:
-							break;
-						case TYPE_BISHOP:
-						case TYPE_ROOK:
-						case TYPE_QUEEN:
-							int diffx = p->getSquare()->getX() - op->getSquare()->getX();
-							int diffy = p->getSquare()->getY() - op->getSquare()->getY();
-							int s1 = diffx > 0 ? 1 : -1;
-							int s2 = diffy > 0 ? 1 : -1;		
-							if((op->getType() == TYPE_BISHOP) || (op->getType() == TYPE_QUEEN && (diffx && diffy))) {
-								for(int i = 1; i < MAX_WIDTH; i++) {
-									Square* s = getBoard()->getSquare(p->getSquare()->getX()+(i*s1), p->getSquare()->getY()+(i*s2));
-									if(s) {
-										if(s == king->getSquare()) {
-												foundOne=true;
-												break;
-										}
-										else if(s->getPiece())
-												break;
-									}
-								}
-							}
-							if((op->getType() == TYPE_ROOK) || (op->getType() == TYPE_QUEEN && (diffx || diffy))) {
-								for(int i = 1; i < MAX_WIDTH; i++) {
-									if(diffx) {
-										Square* s = getBoard()->getSquare(p->getSquare()->getX()+(i*s1), p->getSquare()->getY());
-										if(s) {
-											if(s == king->getSquare()) {
-													foundOne=true;
-													break;
-											}
-											else if(s->getPiece())
-													break;
-										}
-									}
-									if(diffy) {
-										Square* s = getBoard()->getSquare(p->getSquare()->getX(), p->getSquare()->getY()+(i*s2));
-										if(s) {
-											if(s == king->getSquare()) {
-													foundOne=true;
-													break;
-											}
-											else if(s->getPiece())
-													break;
-										}
-									}
-								}
-							}
-							break;
-					}
-
-					if(foundOne && m->getNewSquare()->getPiece() != op) {
-						removeMoveOptions(m);
-						break;
-					}
-				}
-			}
-			
+	// Get own move options just in case it was a move (not undo) 
+	if (!oldS->getPiece()) {
+		moveOptions.clear();
+		
+		own = getBoard()->getPieces(getTurn());
+		for(i=own->begin(); i != own->end(); i++) {
+			Piece *p = *i;
+			list<Move*> pieceMoveOptions = *(p->getMoveOptions());
+			moveOptions.splice(moveOptions.end(), pieceMoveOptions);
 		}
 	}
 }
@@ -898,7 +738,7 @@ void GameState::calculateOptions() {
 	list<Piece *>* lp;
 	list<Square *>* ls;
 	Board* b = getBoard();
-	Piece* king = getBoard()->getKing(getTurn());
+	Piece* king = b->getKing(getTurn());
 	moveOptions.clear();
 
 	// calculate opponent possible moves first

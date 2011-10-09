@@ -94,10 +94,8 @@ int main(int argc, char *argv[]) {
 		GameState* newState = &gs;
 		newState->calculateOptions();
 		Move* m = new Move(newState->getBoard(), "h5g3");
-		Square* s1 = m->getOldSquare();
-		Square* s2 = m->getNewSquare();
 		newState->makeBlindMove(m);
-		game->calculatePartialOptions(s1, s2);
+		game->calculatePartialOptions(m);
 	}
 	t2 = clock();
 	double parcalctime = ((double)t2-(double)t1)/(CLOCKS_PER_SEC*100) - (fullcalctime + copyTime);

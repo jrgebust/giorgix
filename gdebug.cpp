@@ -4,6 +4,8 @@
 #include <cstdio>
 #include <sstream>
 #include <ctime>
+#include <signal.h>
+#include <execinfo.h>
 
 #include "board.h"
 #include "square.h"
@@ -12,6 +14,14 @@
 #include "move.h"
 
 using namespace std;
+
+void my_signal_handler(int sig)
+{
+    cout << "SEGFAULT!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" << endl;
+    signal(SIGSEGV, my_signal_handler); // reset the signal handler for SIGSEGV
+    abort();
+    //exit(0);
+}
 
 //extern bool debugflag;
 
@@ -34,15 +44,16 @@ int playMove(GameState* game, string move) {
 int main(int argc, char *argv[]) {
 	string line;
 
+	signal(SIGSEGV, my_signal_handler);
 	cout.flush();
-
+	
 	//debugflag = false;
 
 	GameState* game = NULL;
 
 	stringstream s_str;
 
-	s_str << "d2d4 e7e6 c2c4 d8h4 e2e4 f8b4 e1e2 h4e4 c1e3 b8c6 a2a3 b4a5 b2b4 a5b6 c4c5 g8e7 c5b6 a7b6 f2f3 e4f5 g2g4 f5b5 e2f2 b5d5 b1c3 d5d6 f1c4 e6e5 c3e4 d6g6 d4d5 c6b8 d5d6 e7g8";
+	s_str << "d2d4 c7c6 c2c4 d8a5 b1c3 a5b6 g1f3 b6b4 e2e4 g8f6 a2a3 b4a5 b2b4 a5h5";
 
 	game = new GameState();
 	game->calculateOptions();

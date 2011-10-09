@@ -183,6 +183,7 @@ Piece* Move::makeMove() {
 			newy != oldy &&
 			newx != oldx &&
 			!captured) {
+
 			// get piece captured and clear that square
 			Square* s_captured = b->getSquare(newx, oldy);
 			captured = s_captured->getPiece();
@@ -248,6 +249,7 @@ Piece* Move::makeMove() {
 		}
 		//check castle
 		else if(p->getType() == TYPE_KING && abs(newx - oldx) == 2) {
+
 			//move the king to the new position
 			getNewSquare()->setPiece(p);
 			getOldSquare()->setPiece(NULL);
@@ -262,18 +264,20 @@ Piece* Move::makeMove() {
 
 				//get the rook to move
 				Piece* rook = oldRookSquare->getPiece();
-
+				
 				//move rook
 				newRookSquare->setPiece(rook);
 				oldRookSquare->setPiece(NULL);
 
 				//clear the old attacked squares.and implicity remove myself as attacking piece from those squares
 				rook->clearAttackedSquares();
+				
 			}
 			else {
 				//get the new square for the corresponding rook
 				Square* newRookSquare = b->getSquare(oldx-1,oldy);
 				Square* oldRookSquare = b->getSquare(0, oldy);
+
 
 				//get the rook to move
 				Piece* rook = oldRookSquare->getPiece();
@@ -379,7 +383,7 @@ void Move::undoMove() {
 		//setSquareEnPassant
 		b->getGameState()->setSquareEnPassant(getNewSquare());
 	}
-	else if (p->getType() == TYPE_KING && abs(newx - oldx) > 1){
+	else if (p->getType() == TYPE_KING && (abs(newx - oldx) > 1)){
 		//castle
 
 		//move the king to the new position
@@ -426,6 +430,12 @@ void Move::undoMove() {
 			getNewSquare()->setPiece(NULL);
 		}
 	}
+
+	/* make sure the attacked squares are back */
+	if(p)
+		p->calculate();
+	if(captured)
+		captured->calculate();
 
 	setConsumed(false);
 	p->setMoves(p->getMoves()-1);
