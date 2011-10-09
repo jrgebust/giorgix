@@ -1,6 +1,7 @@
 #include <iostream>
 #include <iterator>
 #include <cstdlib>
+#include <cstdio>
 #include <cmath>
 #include <ctime>
 #include <set>
@@ -442,7 +443,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	//order the list to help the algorithm do better cut-offs
 	sortedList = gameState->moveOptions;
 	orderList(&sortedList);
-	
+
 	//get into the alpha-beta base algo
 	if(gameState->getTurn() == COLOR_WHITE) {
 		for(i = sortedList.begin(); i != sortedList.end(); i++) {
@@ -647,7 +648,7 @@ void GameState::calculatePartialOptions(Move* m) {
 	Board* b = getBoard();
 	list<Piece*>::iterator i;
 	list<Piece*> pieces, *own;
-	Piece* me;
+	Piece* me = NULL;
 
 	/* get own piece moved */
 	if(!oldS->getPiece())
@@ -681,21 +682,36 @@ void GameState::calculatePartialOptions(Move* m) {
 
 	me->calculate();
 
-	b->getKing(getOppTurn())->calculate();
-
 	int oldx = oldS->getX();
 	int oldy = oldS->getY();
 	int newx = newS->getX();
 	int newy = newS->getY();
 
+	/* check king castle movements */
+	Piece* king = NULL;
+	king = b->getKing(getTurn());
+		if(me != king) {
+			int kingx = king->getSquare()->getX();
+			int kingy = king->getSquare()->getY();
+			if((abs(oldx-kingx) == 2 || abs(newx-kingx) == 2) && (oldy == kingy || newy == kingy))
+				king->calculate();
+		}
+
+	king = b->getKing(getOppTurn());
+		if(me != king) {
+			int kingx = king->getSquare()->getX();
+			int kingy = king->getSquare()->getY();
+			if((abs(oldx-kingx) == 2 || abs(newx-kingx) == 2) && (oldy == kingy || newy == kingy))
+				king->calculate();
+		}
+
 	/* calculate pawn moves on same file as old and new square */
-	for(int i = -2; i<3; i++)
+	for(int i = -2; i<3; i++) {
 	if(b->getSquare(oldx, oldy+i) && b->getSquare(oldx, oldy+i)->getPiece() && b->getSquare(oldx, oldy+i)->getPiece()->getType() == TYPE_PAWN && i != 0)
 		b->getSquare(oldx, oldy+i)->getPiece()->calculate();
-
-	for(int i = -2; i<3; i++)
 	if(b->getSquare(newx, newy+i) && b->getSquare(newx, newy+i)->getPiece() && b->getSquare(newx, newy+i)->getPiece()->getType() == TYPE_PAWN && i != 0)
 		b->getSquare(newx, newy+i)->getPiece()->calculate();
+	}
 
 	// Get own move options just in case it was a move (not undo) 
 	if (!oldS->getPiece()) {
