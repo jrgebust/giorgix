@@ -419,61 +419,76 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		gameState->calculatePartialOptions(move);
 	}
 
+	move = NULL;
+	mn.move = NULL;
 	Piece* king = gameState->getBoard()->getKing(gameState->getOppTurn());
 	list<Piece*>* attackingPieces = king->getSquare()->getAttackingPieces(gameState->getTurn());
 
 	/* Check illegal moves since we are doing Raw Options */
 	if(!attackingPieces->empty()) {
-		if(gameState->getOppTurn() == COLOR_WHITE)
-			mn.eval = -(MAX_EVAL+2);
-		else
-			mn.eval = MAX_EVAL+2;
 		mn.move = NULL;
+		mn.valid = false;
 		return mn;
 	}
-
+	
 	//base case
-	if(depth == 0 || (gameState->getBoard()->getCheckMate() || gameState->getBoard()->getDraw())) {
+	if(depth == 0) {
 		gameState->getBoard()->calculateEval();
 		mn.eval = gameState->getBoard()->getEval();
 		mn.move = NULL;
+		mn.valid = true;
 		return mn;
 	}
 
 	//order the list to help the algorithm do better cut-offs
 	sortedList = gameState->moveOptions;
-	orderList(&sortedList);
+	//orderList(&sortedList);
 
 	//get into the alpha-beta base algo
 	if(gameState->getTurn() == COLOR_WHITE) {
+		bool anyvalid = false;
 		for(i = sortedList.begin(); i != sortedList.end(); i++) {
 			move = *i;
-			//cout << "depth=" << depth << ", move:" << move->getString() << endl;
 			gameState->makeBlindMove(move);
 			MoveNode a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth);
 			gameState->undoMove(move);
 			gameState->calculatePartialOptions(move);
-			
-			if(a.eval > alpha) {
+			if(a.valid) anyvalid = true;
+			if(a.eval > alpha && a.valid) {
+				//cout << "depth=" << depth << ", move:" << move->getString() << endl;
+				//gameState->displayPastMoves();
+				//gameState->displayMoveOptions();
+				//cout << "a.eval = " << a.eval << " > alpha = " << alpha << endl;
 				mn.move = move;
 				mn.moveString.clear();
 				if(a.move)
 					mn.moveString = a.moveString;
 				mn.moveString.push_front(move->getString());
 				alpha = a.eval;
-			}
-			if(alpha >= beta)
+
+				if(alpha >= beta)
 				break;
+			}
+
 		}
-		if(!mn.move)
-			mn.move = sortedList.front();
+		if(!anyvalid) {
+			gameState->calculateOptions();
+			if(gameState->getBoard()->getCheckMate() || gameState->getBoard()->getDraw()) {
+				gameState->getBoard()->calculateEval();
+				mn.eval = gameState->getBoard()->getEval();
+				mn.move = NULL;
+				mn.valid = true;
+				return mn;
+			}
+		}
 		mn.eval = alpha;
+		mn.valid = true;
 		return mn;
 	}
 	else {
+		bool anyvalid = false;
 		for(i = sortedList.begin(); i != sortedList.end(); i++) {
 			move = *i;
-			//cout << "depth=" << depth << ", move:" << move->getString() << endl;
 			gameState->makeBlindMove(move);
 			MoveNode a = getAlphaBeta(gameState,  (depth-1), alpha, beta, topOptions, topdepth);
 			gameState->undoMove(move);
@@ -481,26 +496,42 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			
 			if(depth==topdepth) {
 				Option* o = new Option();
-				if(a.moveString.size() > 0)
+				if(!a.moveString.empty())
 					o->path = a.moveString;
 				o->path.push_front(move->getString());
 				o->eval = a.eval;
 				topOptions->push_front(o);
 			}
-			if(a.eval < beta) {
+			if(a.valid) anyvalid = true;
+			if(a.eval < beta && a.valid) {
+				//cout << "depth=" << depth << ", move:" << move->getString() << endl;
+				//gameState->displayPastMoves();
+				//gameState->displayMoveOptions();
+				//cout << "a.eval = " << a.eval << " < beta = " << beta << endl;
 				mn.move = move;
 				mn.moveString.clear();
 				if(a.move)
 					mn.moveString = a.moveString;
 				mn.moveString.push_front(move->getString());
 				beta = a.eval;
-			}
-			if(beta <= alpha)
+
+				if(beta <= alpha)
 				break;
+			}
+
 		}
-		if(!mn.move)
-			mn.move = sortedList.front();
+		if(!anyvalid) {
+			gameState->calculateOptions();
+			if(gameState->getBoard()->getCheckMate() || gameState->getBoard()->getDraw()) {
+				gameState->getBoard()->calculateEval();
+				mn.eval = gameState->getBoard()->getEval();
+				mn.move = NULL;
+				mn.valid = true;
+				return mn;
+			}
+		}
 		mn.eval = beta;
+		mn.valid = true;
 		return mn;
 	}
 }
@@ -517,9 +548,12 @@ Move* GameState::makeBestMove() {
 	GameState* pTestGame = &testGame;
 
 	pTestGame->calculateOptions();
-	
+
+	if(pTestGame->moveOptions.empty())
+		return NULL;
+		
 	MoveNode mn;
-	mn = getAlphaBeta(pTestGame, depth, -(MAX_EVAL+3), MAX_EVAL+3, &topOptions, depth);
+	mn = getAlphaBeta(pTestGame, depth, -(MAX_EVAL+2), MAX_EVAL+2, &topOptions, depth);
 
 	topOptions.sort(TopOptionsSortPredicate);
 
@@ -558,8 +592,9 @@ Move* GameState::makeBestMove() {
 		c++;
 	}
 
-	if(!bestMove)
+	if(!bestMove) {
 		 return NULL;
+	}
 
 	makeMove(bestMove);
 
@@ -690,20 +725,20 @@ void GameState::calculatePartialOptions(Move* m) {
 	/* check king castle movements */
 	Piece* king = NULL;
 	king = b->getKing(getTurn());
-		if(me != king) {
-			int kingx = king->getSquare()->getX();
-			int kingy = king->getSquare()->getY();
-			if((abs(oldx-kingx) == 2 || abs(newx-kingx) == 2) && (oldy == kingy || newy == kingy))
-				king->calculate();
-		}
+	if(me != king) {
+		int kingx = king->getSquare()->getX();
+		int kingy = king->getSquare()->getY();
+		if((!king->getMoves() && (oldy == kingy || newy == kingy)) || !king->getSquare()->getAttackingPieces(getOppTurn())->empty())
+			king->calculate();
+	}
 
 	king = b->getKing(getOppTurn());
-		if(me != king) {
-			int kingx = king->getSquare()->getX();
-			int kingy = king->getSquare()->getY();
-			if((abs(oldx-kingx) == 2 || abs(newx-kingx) == 2) && (oldy == kingy || newy == kingy))
-				king->calculate();
-		}
+	if(me != king) {
+		int kingx = king->getSquare()->getX();
+		int kingy = king->getSquare()->getY();
+		if((!king->getMoves() && (oldy == kingy || newy == kingy)) || !king->getSquare()->getAttackingPieces(getTurn())->empty())
+			king->calculate();
+	}
 
 	/* calculate pawn moves on same file as old and new square */
 	for(int i = -2; i<3; i++) {

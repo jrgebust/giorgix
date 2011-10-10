@@ -20,7 +20,8 @@ class MoveNode {
 public:
 	Move* move;
 	list<string> moveString;
-	int eval;	
+	int eval;
+	bool valid;
 };
 
 class Option {
