@@ -410,16 +410,16 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	MoveNode mn;
 	Move* move = NULL;
 
-	list<string>* past = gameState->getPastMoves();
+	/*list<string>* past = gameState->getPastMoves();
 	if(past->empty()) {
 		gameState->calculateRawOptions();
 	}
 	else {
 		move = new Move(gameState->getBoard(), past->back());
 		gameState->calculatePartialOptions(move);
-	}
+	}*/
 
-	move = NULL;
+	//move = NULL;
 	mn.move = NULL;
 	Piece* king = gameState->getBoard()->getKing(gameState->getOppTurn());
 	list<Piece*>* attackingPieces = king->getSquare()->getAttackingPieces(gameState->getTurn());
@@ -450,6 +450,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		for(i = sortedList.begin(); i != sortedList.end(); i++) {
 			move = *i;
 			gameState->makeBlindMove(move);
+			gameState->calculatePartialOptions(move);
 			MoveNode a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth);
 			gameState->undoMove(move);
 			gameState->calculatePartialOptions(move);
@@ -490,6 +491,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		for(i = sortedList.begin(); i != sortedList.end(); i++) {
 			move = *i;
 			gameState->makeBlindMove(move);
+			gameState->calculatePartialOptions(move);
 			MoveNode a = getAlphaBeta(gameState,  (depth-1), alpha, beta, topOptions, topdepth);
 			gameState->undoMove(move);
 			gameState->calculatePartialOptions(move);
@@ -548,12 +550,12 @@ Move* GameState::makeBestMove() {
 	GameState* pTestGame = &testGame;
 
 	pTestGame->calculateOptions();
-
-	if(pTestGame->moveOptions.empty())
-		return NULL;
 		
 	MoveNode mn;
 	mn = getAlphaBeta(pTestGame, depth, -(MAX_EVAL+2), MAX_EVAL+2, &topOptions, depth);
+
+	if(!mn.move)
+		return NULL;
 
 	topOptions.sort(TopOptionsSortPredicate);
 
