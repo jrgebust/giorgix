@@ -442,7 +442,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 	//order the list to help the algorithm do better cut-offs
 	sortedList = gameState->moveOptions;
-	//orderList(&sortedList);
+	orderList(&sortedList);
 
 	//get into the alpha-beta base algo
 	if(gameState->getTurn() == COLOR_WHITE) {
