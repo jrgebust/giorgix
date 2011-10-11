@@ -69,7 +69,7 @@ public:
 	void removeMoveOptions(Move* move);
 	list<Move*>* getMoveOptions();
 	int getNumberOptions();
-	void orderList(list<Move*>* moveOptions);
+	void orderList();
 	Piece* getPieceMinVal(list<Piece*>* pieces);
 
 	int makeMove(Move* move);

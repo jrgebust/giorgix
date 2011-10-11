@@ -267,11 +267,11 @@ bool TopOptionsSortPredicate(Option*& o1, Option*& o2) {
 }
 
 /* TODO: do not copy to set, use the same list to avoid doing a copy of the list */
-void GameState::orderList(list<Move*>* moveOptions) {
+void GameState::orderList() {
 	list<Move*>::iterator i;
 	int val;
 
-	for(i = moveOptions->begin(); i != moveOptions->end(); i++) {
+	for(i = moveOptions.begin(); i != moveOptions.end(); i++) {
 		Move* m = *i;
 		val = 0;
 		
@@ -289,6 +289,7 @@ void GameState::orderList(list<Move*>* moveOptions) {
 		list<Piece*>* myNewGuards = m->getNewSquare()->getAttackingPieces(g->getTurn());
 
 		//cout << "piece: " <<  me->getLongString() << endl;
+		//cout << "move: " << m->getString() << endl;
 		me->removeAttackedSquares(m->getNewSquare());
 
 		//give it importance... too good to be true so we need to check if this is real
@@ -343,7 +344,7 @@ void GameState::orderList(list<Move*>* moveOptions) {
 		m->setEval(val);
 	}
 
-	moveOptions->sort(MyDataSortPredicate);
+	moveOptions.sort(MyDataSortPredicate);
 }
 
 /* TODO: make it work with a sorted set so we don't have to search for it */
@@ -441,8 +442,9 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	}
 
 	//order the list to help the algorithm do better cut-offs
+	//sortedList = gameState->moveOptions;
+	orderList();
 	sortedList = gameState->moveOptions;
-	orderList(&sortedList);
 
 	//get into the alpha-beta base algo
 	if(gameState->getTurn() == COLOR_WHITE) {
@@ -741,7 +743,7 @@ void GameState::calculatePartialOptions(Move* m) {
 		if((!king->getMoves() && (oldy == kingy || newy == kingy)) || !king->getSquare()->getAttackingPieces(getTurn())->empty())
 			king->calculate();
 	}
-
+	
 	/* calculate pawn moves on same file as old and new square */
 	for(int i = -2; i<3; i++) {
 	if(b->getSquare(oldx, oldy+i) && b->getSquare(oldx, oldy+i)->getPiece() && b->getSquare(oldx, oldy+i)->getPiece()->getType() == TYPE_PAWN && i != 0)

@@ -515,7 +515,7 @@ void King::calculate() {
 	if(!getMoves() && b->getSquare(0,y)->getPiece() &&
 		b->getSquare(0,y)->getPiece()->getType() == TYPE_ROOK && 
 		!b->getSquare(0,y)->getPiece()->getMoves()&& getSquare()->getAttackingPieces(getOppColor())->empty())
-		if(!b->getSquare(x-1,y)->getPiece() && !b->getSquare(x-2,y)->getPiece() &&
+		if(!b->getSquare(x-1,y)->getPiece() && !b->getSquare(x-2,y)->getPiece() && !b->getSquare(x-3,y)->getPiece() &&
 			b->getSquare(x-1,y)->getAttackingPieces(getOppColor())->size() == 0 &&
 			b->getSquare(x-2,y)->getAttackingPieces(getOppColor())->size() == 0)
 				addMoveOptions(new Move(getSquare(), b->getSquare(x-2,y)));
