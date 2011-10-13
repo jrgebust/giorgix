@@ -434,8 +434,8 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	
 	//base case
 	if(depth == 0) {
-		gameState->getBoard()->calculateEval();
-		mn.eval = gameState->getBoard()->getEval();
+		//gameState->getBoard()->calculateEval();
+		mn.eval = gameState->getBoard()->calculateEval();
 		mn.move = NULL;
 		mn.valid = true;
 		return mn;
@@ -477,8 +477,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		if(!anyvalid) {
 			gameState->calculateOptions();
 			if(gameState->getBoard()->getCheckMate() || gameState->getBoard()->getDraw()) {
-				gameState->getBoard()->calculateEval();
-				mn.eval = gameState->getBoard()->getEval();
+				mn.eval = gameState->getBoard()->calculateEval();
 				mn.move = NULL;
 				mn.valid = true;
 				return mn;
@@ -527,8 +526,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		if(!anyvalid) {
 			gameState->calculateOptions();
 			if(gameState->getBoard()->getCheckMate() || gameState->getBoard()->getDraw()) {
-				gameState->getBoard()->calculateEval();
-				mn.eval = gameState->getBoard()->getEval();
+				mn.eval = gameState->getBoard()->calculateEval();
 				mn.move = NULL;
 				mn.valid = true;
 				return mn;

@@ -15,8 +15,11 @@ using namespace std;
 
 void my_signal_handler(int sig)
 {
-    cout << "SEGFAULT!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" << endl;
-    signal(SIGSEGV, my_signal_handler); // reset the signal handler for SIGSEGV
+	if(sig == SIGSEGV)
+    	cout << "SEGFAULT!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" << endl;
+    if(sig == SIGABRT)
+   		cout << "SEGABORT!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" << endl;
+    signal(sig, my_signal_handler); // reset the signal handler for SIGSEGV
     abort();
     //exit(0);
 }
@@ -46,6 +49,7 @@ int main() {
 	cout.flush();
 
 	signal(SIGSEGV, my_signal_handler);
+	signal(SIGABRT, my_signal_handler);
 	//debugflag = false;
 
 	GameState* game = NULL;
@@ -76,8 +80,7 @@ int main() {
 				game->getBoard()->displayBlackPieces();			
 				game->displayPastMoves();
 				game->displayMoveOptions();
-				game->getBoard()->calculateEval();
-				cout << "#Eval=" << game->getBoard()->getEval() << endl;
+				cout << "#Eval=" << game->getBoard()->calculateEval() << endl;
 				cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
 				m = game->makeBestMove();
 				if(m) {
@@ -94,8 +97,7 @@ int main() {
 				game->getBoard()->displayBlackPieces();			
 				game->displayPastMoves();
 				game->displayMoveOptions();
-				game->getBoard()->calculateEval();
-				cout << "#Eval=" << game->getBoard()->getEval() << endl;
+				cout << "#Eval=" << game->getBoard()->calculateEval() << endl;
 				cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
 			}
 			else {
@@ -116,7 +118,6 @@ int main() {
 			game->getBoard()->displayBlackPieces();			
 			game->displayPastMoves();
 			game->displayMoveOptions();
-			game->getBoard()->calculateEval();
 		}
 		else if(line.find("quit")==0) { 
 			cout.flush();
@@ -131,7 +132,7 @@ int main() {
 			game->getBoard()->displayBlackPieces();
 			game->displayPastMoves();
 			game->displayMoveOptions();
-			game->getBoard()->calculateEval();
+			game->getBoard()->setEval(game->getBoard()->calculateEval());
 			cout << "#Eval=" << game->getBoard()->getEval() << endl;
 			cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
 		}
