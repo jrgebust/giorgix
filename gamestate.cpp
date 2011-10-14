@@ -15,6 +15,7 @@
 using namespace std;
 
 int bestEval;
+unsigned int GameState::bitstrings[1000];
 //bool debugflag;
 
 GameState::GameState() {
@@ -1037,5 +1038,73 @@ void GameState::calculateOptions() {
 	
 }
 
+void GameState::getRandomBitStrings() {
+		for (int i = 0; i < 1000; i++)
+			GameState::bitstrings[i] = rand();
+}
 
+unsigned int GameState::getHash() {
+	unsigned int hash = 0;
+	int pos;
+	for(int i=0;i<MAX_WIDTH;i++)
+		for(int j=0;j<MAX_HEIGHT;j++) {
+			pos = i*8+j;
+			Piece* p = getBoard()->getSquare(i,j)->getPiece();
+			if(p != NULL) {
+				if(p->getColor() == COLOR_BLACK)
+					pos+=6;
+				if(p->getType() == TYPE_PAWN)
+					pos+=1;
+				if(p->getType() == TYPE_BISHOP)
+					pos+=2;
+				if(p->getType() == TYPE_KNIGHT)
+					pos+=3;
+				if(p->getType() == TYPE_ROOK)
+					pos+=4;
+				if(p->getType() == TYPE_QUEEN)
+					pos+=5;
+				if(p->getType() == TYPE_KING)
+					pos+=6;
+			}
+			hash = hash ^ bitstrings[pos];
+		}
 
+	/* color to move */	
+	pos = (64 * 13);
+	if(getTurn() == COLOR_WHITE)
+		hash = hash ^ bitstrings[pos];
+	else
+		hash = hash ^ bitstrings[pos+1];
+
+	/* short castle for white */	
+	if(getBoard()->getSquare(0,0)->getPiece() && getBoard()->getSquare(0,0)->getPiece()->getType() == TYPE_ROOK && getBoard()->getSquare(4,0)->getPiece() && getBoard()->getSquare(4,0)->getPiece()->getType() == TYPE_KING && getBoard()->getSquare(0,0)->getPiece()->getMoves() == 0 && getBoard()->getSquare(4,0)->getPiece()->getMoves() == 0)
+		hash = hash ^ bitstrings[pos+2];
+	else 
+		hash = hash ^ bitstrings[pos+3];
+
+	/* short castle for black */
+	if(getBoard()->getSquare(0,7)->getPiece() && getBoard()->getSquare(0,7)->getPiece()->getType() == TYPE_ROOK && getBoard()->getSquare(4,7)->getPiece() && getBoard()->getSquare(4,7)->getPiece()->getType() == TYPE_KING && getBoard()->getSquare(0,7)->getPiece()->getMoves() == 0 && getBoard()->getSquare(4,7)->getPiece()->getMoves() == 0)
+		hash = hash ^ bitstrings[pos+4];
+	else 
+		hash = hash ^ bitstrings[pos+5];
+
+	/* long castle for white */
+	if(getBoard()->getSquare(7,0)->getPiece() && getBoard()->getSquare(7,0)->getPiece()->getType() == TYPE_ROOK && getBoard()->getSquare(4,0)->getPiece() && getBoard()->getSquare(4,0)->getPiece()->getType() == TYPE_KING && getBoard()->getSquare(7,0)->getPiece()->getMoves() == 0 && getBoard()->getSquare(4,0)->getPiece()->getMoves() == 0)
+		hash = hash ^ bitstrings[pos+6];
+	else 
+		hash = hash ^ bitstrings[pos+7];
+
+		/* long castle for black */
+	if(getBoard()->getSquare(7,7)->getPiece() && getBoard()->getSquare(7,7)->getPiece()->getType() == TYPE_ROOK && getBoard()->getSquare(4,7)->getPiece() && getBoard()->getSquare(4,7)->getPiece()->getType() == TYPE_KING && getBoard()->getSquare(7,7)->getPiece()->getMoves() == 0 && getBoard()->getSquare(4,7)->getPiece()->getMoves() == 0)
+		hash = hash ^ bitstrings[pos+8];
+	else 
+		hash = hash ^ bitstrings[pos+9];
+
+	/* square en passant */
+	if(!getSquareEnPassant())
+		hash = hash ^ bitstrings[pos+10];
+	else 
+		hash = hash ^ bitstrings[pos+11+getSquareEnPassant()->getX()];
+
+	return hash;
+}

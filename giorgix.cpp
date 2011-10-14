@@ -82,6 +82,7 @@ int main() {
 				game->displayMoveOptions();
 				game->getBoard()->calculateEval();
 				cout << "#Eval=" << game->getBoard()->getEval() << endl;
+				cout << "#Hash=" << game->getHash() << endl;
 				cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
 				m = game->makeBestMove();
 				if(m) {
@@ -100,6 +101,7 @@ int main() {
 				game->displayMoveOptions();
 				game->getBoard()->calculateEval();
 				cout << "#Eval=" << game->getBoard()->getEval() << endl;
+				cout << "#Hash=" << game->getHash() << endl;
 				cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
 			}
 			else {
@@ -120,6 +122,7 @@ int main() {
 			game->getBoard()->displayBlackPieces();			
 			game->displayPastMoves();
 			game->displayMoveOptions();
+			game->getRandomBitStrings();
 		}
 		else if(line.find("quit")==0) { 
 			cout.flush();

@@ -2,7 +2,7 @@ CC = g++
 CFLAGS = -Wall -g
 LDFLAGS = -lstdc++
 
-jorchess : gamestate.o board.o piece.o square.o wgiorgix.o giorgix.o gdebug.o gperf.o move.o
+giorgix : gamestate.o board.o piece.o square.o wgiorgix.o giorgix.o gdebug.o gperf.o move.o
 	${CC} ${CFLAGS} gamestate.o board.o piece.o square.o wgiorgix.o move.o ${LDFLAGS} -o wgiorgix
 	${CC} ${CFLAGS} gamestate.o board.o piece.o square.o giorgix.o move.o ${LDFLAGS} -o giorgix
 	${CC} ${CFLAGS} gamestate.o board.o piece.o square.o gdebug.o move.o ${LDFLAGS} -o gdebug

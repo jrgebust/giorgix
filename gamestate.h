@@ -15,7 +15,6 @@ class Piece;
 class Square;
 class Move;
 
-
 class MoveNode {
 public:
 	Move* move;
@@ -43,9 +42,9 @@ private:
 	Square* squareEnPassant;
 
 	void copyObj(const GameState& gSource);
-
+	
 public:
-
+	static unsigned int bitstrings[1000];
 	GameState();
 	GameState(Color turn);
 	GameState(const GameState& gSource);
@@ -92,6 +91,8 @@ public:
 
 	int getEval(GameState* gamestate, Move* m, int depth);
 	MoveNode getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, list<Option*>* topOptions, int topdepth, int* nodes);
+	unsigned int getHash();
+	static void getRandomBitStrings();
 };
 
 #endif
