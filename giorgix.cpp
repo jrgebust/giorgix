@@ -80,7 +80,8 @@ int main() {
 				game->getBoard()->displayBlackPieces();			
 				game->displayPastMoves();
 				game->displayMoveOptions();
-				cout << "#Eval=" << game->getBoard()->calculateEval() << endl;
+				game->getBoard()->calculateEval();
+				cout << "#Eval=" << game->getBoard()->getEval() << endl;
 				cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
 				m = game->makeBestMove();
 				if(m) {
@@ -97,7 +98,8 @@ int main() {
 				game->getBoard()->displayBlackPieces();			
 				game->displayPastMoves();
 				game->displayMoveOptions();
-				cout << "#Eval=" << game->getBoard()->calculateEval() << endl;
+				game->getBoard()->calculateEval();
+				cout << "#Eval=" << game->getBoard()->getEval() << endl;
 				cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
 			}
 			else {
@@ -132,7 +134,7 @@ int main() {
 			game->getBoard()->displayBlackPieces();
 			game->displayPastMoves();
 			game->displayMoveOptions();
-			game->getBoard()->setEval(game->getBoard()->calculateEval());
+			game->getBoard()->calculateEval();
 			cout << "#Eval=" << game->getBoard()->getEval() << endl;
 			cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
 		}

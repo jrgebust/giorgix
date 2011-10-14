@@ -413,18 +413,8 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	list<Move*>::iterator i;
 	MoveNode mn;
 	Move* move = NULL;
-
-	/*list<string>* past = gameState->getPastMoves();
-	if(past->empty()) {
-		gameState->calculateRawOptions();
-	}
-	else {
-		move = new Move(gameState->getBoard(), past->back());
-		gameState->calculatePartialOptions(move);
-	}*/
-
-	//move = NULL;
 	mn.move = NULL;
+	
 	Piece* king = gameState->getBoard()->getKing(gameState->getOppTurn());
 	list<Piece*>* attackingPieces = king->getSquare()->getAttackingPieces(gameState->getTurn());
 
@@ -437,8 +427,8 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	
 	//base case
 	if(depth == 0) {
-		//gameState->getBoard()->calculateEval();
-		mn.eval = gameState->getBoard()->calculateEval();
+		gameState->getBoard()->calculateEval();
+		mn.eval = gameState->getBoard()->getEval();
 		mn.move = NULL;
 		mn.valid = true;
 		return mn;
@@ -484,7 +474,8 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		if(!anyvalid) {
 			gameState->calculateOptions();
 			if(gameState->getBoard()->getCheckMate() || gameState->getBoard()->getDraw()) {
-				mn.eval = gameState->getBoard()->calculateEval();
+				gameState->getBoard()->calculateEval();
+				mn.eval = gameState->getBoard()->getEval();
 				mn.move = NULL;
 				mn.valid = true;
 				return mn;
@@ -533,7 +524,8 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		if(!anyvalid) {
 			gameState->calculateOptions();
 			if(gameState->getBoard()->getCheckMate() || gameState->getBoard()->getDraw()) {
-				mn.eval = gameState->getBoard()->calculateEval();
+				gameState->getBoard()->calculateEval();
+				mn.eval = gameState->getBoard()->getEval();
 				mn.move = NULL;
 				mn.valid = true;
 				return mn;
@@ -553,8 +545,6 @@ Move* GameState::makeBestMove() {
 	list<Option*>::iterator ti;
 	list<string>::iterator si;
 	
-
-
 	MoveNode mn;
 	string best;
 	
@@ -591,7 +581,7 @@ Move* GameState::makeBestMove() {
 	calculateOptions();
 	for(i = moveOptions.begin(); i != moveOptions.end(); i++) {
 		Move* m = *i;
-		if(m->getString() == mn.move->getString())
+		if(m->getString() == best)
 			bestMove = m;
 	}
 
@@ -599,7 +589,7 @@ Move* GameState::makeBestMove() {
 	list<string> path;
 	for(ti = topOptions.begin(); ti != topOptions.end(); ti++) {
 		o = *ti;
-		if(o->path.front() == mn.move->getString()) {
+		if(o->path.front() == best) {
 			path = o->path;
 			break;
 		}

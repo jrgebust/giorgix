@@ -309,13 +309,6 @@ Piece* Move::makeMove() {
 
 		setCaptured(captured);
 
-		if(captured) {
-			if(b->getGameState()->getTurn() == COLOR_WHITE)
-				b->setEval(b->getEval()+captured->getAbsoluteValue());
-			else
-				b->setEval(b->getEval()-captured->getAbsoluteValue());
-		}
-
 		setConsumed(true);
 		
 		return captured;
@@ -443,13 +436,6 @@ void Move::undoMove() {
 		p->calculate();
 	if(captured)
 		captured->calculate();
-
-	if(captured) {
-			if(b->getGameState()->getTurn() == COLOR_WHITE)
-				b->setEval(b->getEval()+captured->getAbsoluteValue());
-			else
-				b->setEval(b->getEval()-captured->getAbsoluteValue());
-	}
 
 	setConsumed(false);
 	p->setMoves(p->getMoves()-1);

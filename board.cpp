@@ -104,23 +104,23 @@ int Board::calculateEval() {
 	int centipawns = 0;
 	
 	if(getCheckMate()) {
-		//setEval(getGameState()->getTurn() == COLOR_WHITE ? -MAX_EVAL : MAX_EVAL);
-		return ((getGameState()->getTurn() == COLOR_WHITE) ? -MAX_EVAL : MAX_EVAL);
+		setEval(getGameState()->getTurn() == COLOR_WHITE ? -MAX_EVAL : MAX_EVAL);
+		return getEval();
 	}
 	else if(getDraw()) {
-		//setEval(0);
-		return 0;
+		setEval(0);
+		return getEval();
 	}
 	else {
-		/*for(i = whitePieces.begin(); i != whitePieces.end(); i++) {
+		for(i = whitePieces.begin(); i != whitePieces.end(); i++) {
 			Piece *p = *i;
 			//material	
-			//centipawns+= p->getAbsoluteValue();
+			centipawns+= p->getAbsoluteValue();
 
 			//space
 			//centipawns+= p->getMoveOptions()->size();
 			//development
- 			if(p->getType() != TYPE_PAWN && p->getType() != TYPE_KING && p->getType() != TYPE_ROOK) {
+ 			/*if(p->getType() != TYPE_PAWN && p->getType() != TYPE_KING && p->getType() != TYPE_ROOK) {
  				if(p->getMoves() > 0) {
 					//cout << p->getLongString() << ":" << p->getMoves() << endl;
 					centipawns= centipawns + 10;
@@ -129,18 +129,18 @@ int Board::calculateEval() {
 			if(p->getType() == TYPE_PAWN)
 				if(p->getMoves() > 0) {
 					centipawns= centipawns + 5;
-				}
+				}*/
 		}
 		for(i = blackPieces.begin(); i != blackPieces.end(); i++) {
 			Piece *p = *i;
 			//material
-			//centipawns-= p->getAbsoluteValue();
+			centipawns-= p->getAbsoluteValue();
 
 			//space
 			//centipawns-= p->getMoveOptions()->size();
 
 			//development
-			if(p->getType() != TYPE_PAWN && p->getType() != TYPE_KING && p->getType() != TYPE_ROOK) {
+			/*if(p->getType() != TYPE_PAWN && p->getType() != TYPE_KING && p->getType() != TYPE_ROOK) {
 				if(p->getMoves() > 0) {
 					//cout << p->getLongString() << ":" << p->getMoves() << endl;
 					centipawns= centipawns - 10;
@@ -149,9 +149,10 @@ int Board::calculateEval() {
 			if(p->getType() == TYPE_PAWN)
 				if(p->getMoves() > 0) {
 					centipawns= centipawns - 5;
-				}
-		}*/
-		return (getEval() + centipawns);
+				}*/
+		}
+		setEval(centipawns);
+		return getEval();
 	}
 }
 
