@@ -326,24 +326,20 @@ void GameState::orderList() {
 			}
 		}
 
-/*
-		GameState n = *gameState;
-		GameState* newState = &n;
-		
-		Move* move = new Move(newState->getBoard(), m->getString());
+		me->addAttackedSquares(m->getNewSquare());
 
-		newState->makeBlindMove(move);
-		//newState->calculateOptions();	
-		me->calculate();
+		/*makeBlindMove(m);
+		calculatePartialOptions(m);
 		list<Square*>::iterator sqi;
 		list<Square*>* aSquares = me->getAttackedSquares();
 		for(sqi = aSquares->begin(); sqi != aSquares->end(); sqi++) {
 			Square* s = *sqi;
-			if(newState->getBoard()->getKing(newState->getTurn()) == s->getPiece())
+			if(getBoard()->getKing(getTurn()) == s->getPiece())
 				val+= 1000; 
-		}*/
-
-		me->addAttackedSquares(m->getNewSquare());
+		}
+		undoMove(m);
+		calculatePartialOptions(m);*/
+		
 		m->setEval(val);
 	}
 
@@ -438,10 +434,9 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	}
 
 	//order the list to help the algorithm do better cut-offs
-	//sortedList = gameState->moveOptions;
 	gameState->orderList();
 	sortedList = gameState->moveOptions;
-
+	
 	//get into the alpha-beta base algo
 	if(gameState->getTurn() == COLOR_WHITE) {
 		bool anyvalid = false;
@@ -538,16 +533,19 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 Move* GameState::makeBestMove() {
 	Move* bestMove = NULL;	
-	int depth = 5;
+	int depth = 4;
 	list<Move*>::iterator i;
 	list<Option*> topOptions;
 	list<Option*>::iterator ti;
 	list<string>::iterator si;
 	int nodes;
 	int totalnodes = 0;
+	clock_t t1, t2;
 	
 	MoveNode mn;
 	string best;
+
+	double elapsed = 0;
 	
 	for(int d = 1; d <= depth; d++){
 
@@ -568,8 +566,14 @@ Move* GameState::makeBestMove() {
 				}
 			}
 		}
+
+		t1 = clock();
 		
 		mn = getAlphaBeta(pTestGame, d, -(MAX_EVAL+2), MAX_EVAL+2, &topOptions, d, &nodes);
+
+		t2 = clock();
+
+		elapsed+= ((double)t2-(double)t1)/(CLOCKS_PER_SEC);
 
 		if(!mn.move)
 			return NULL;
@@ -579,9 +583,7 @@ Move* GameState::makeBestMove() {
 
 		cout << "depth=" << d << ", move=" << best << ", nodes=" << nodes << endl;
 	}
-	cout << "options=" << moveOptions.size() << endl;
-	cout << "totalnodes=" << totalnodes << endl;
-
+	
 	topOptions.sort(TopOptionsSortPredicate);
 
 	calculateOptions();
@@ -616,6 +618,11 @@ Move* GameState::makeBestMove() {
 			cout << s << " ";
 		}
 	cout << "]" << endl;
+
+	cout << "options=" << moveOptions.size() << endl;
+	cout << "totalnodes=" << totalnodes << endl;
+	cout << "time elapsed=" << elapsed*1000 << "msecs" << endl;
+	cout << "knods/s=" << (int)(totalnodes)/(elapsed*1000) << endl;
 	
 	/*for(ti = topOptions.begin(); ti != topOptions.end(); ti++) {
 		Option* o = *ti;
