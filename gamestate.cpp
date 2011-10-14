@@ -274,6 +274,9 @@ void GameState::orderList() {
 	for(i = moveOptions.begin(); i != moveOptions.end(); i++) {
 		Move* m = *i;
 		val = 0;
+		if (m->getEval() >= 1000000) {
+			val = m->getEval();
+		}
 		
 		//cout << "move: " << m->getString() << endl;
 		Piece* me = m->getOldSquare()->getPiece();
@@ -443,8 +446,12 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 	//order the list to help the algorithm do better cut-offs
 	//sortedList = gameState->moveOptions;
-	orderList();
+	gameState->orderList();
 	sortedList = gameState->moveOptions;
+
+	if(depth == topdepth) {
+		gameState->displayMoveOptions();
+	}
 
 	//get into the alpha-beta base algo
 	if(gameState->getTurn() == COLOR_WHITE) {
@@ -546,16 +553,38 @@ Move* GameState::makeBestMove() {
 	list<Option*>::iterator ti;
 	list<string>::iterator si;
 	
-	GameState testGame = *this;
-	GameState* pTestGame = &testGame;
 
-	pTestGame->calculateOptions();
-		
+
 	MoveNode mn;
-	mn = getAlphaBeta(pTestGame, depth, -(MAX_EVAL+2), MAX_EVAL+2, &topOptions, depth);
+	string best;
+	
+	for(int d = 1; d <= depth; d++){
 
-	if(!mn.move)
-		return NULL;
+		GameState testGame = *this;
+		GameState* pTestGame = &testGame;
+
+		pTestGame->calculateOptions();
+		
+		topOptions.clear();
+
+		if(d>1) {
+			for(i = pTestGame->moveOptions.begin(); i != pTestGame->moveOptions.end(); i++) {
+				Move* m = *i;
+				if(m->getString() == best) {
+					m->setEval(10000000);
+				}
+			}
+		}
+		
+		mn = getAlphaBeta(pTestGame, d, -(MAX_EVAL+2), MAX_EVAL+2, &topOptions, d);
+
+		if(!mn.move)
+			return NULL;
+
+		best = mn.move->getString();
+
+		cout << "depth=" << d << ", move=" << best << endl;
+	}
 
 	topOptions.sort(TopOptionsSortPredicate);
 

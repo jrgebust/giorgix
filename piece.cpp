@@ -201,46 +201,51 @@ void Pawn::calculate() {
 	
 	int j = (getColor() == COLOR_WHITE) ? 1 : -1;
 
-	//capturing
-	for(int i = -1; i < 2; i+= 2) {
-		if(b->getSquare(x+i,y+j)) {
-			addAttackedSquares(b->getSquare(x+i,y+j));
+	try {
+		//capturing
+		for(int i = -1; i < 2; i+= 2) {
+			if(b->getSquare(x+i,y+j)) {
+				addAttackedSquares(b->getSquare(x+i,y+j));
+			}
+
+			if(b->getSquare(x+i,y+j) && 
+				((b->getSquare(x+i,y+j)->getPiece() && (b->getSquare(x+i,y+j)->getPiece()->getColor() != getColor())) ||
+				(b->getSquare(x+i,y+j)->getEnPassant() && b->getGameState()->getTurn() == getColor()))) {
+					if(((getColor()==COLOR_WHITE)&&(y+j) == (MAX_HEIGHT - 1)) ||
+					((getColor()==COLOR_BLACK) && ((y+j) == 0))) {
+						addMoveOptions(new Move(getSquare(), b->getSquare(x+i,y+j), PROMOTION_BISHOP));
+						addMoveOptions(new Move(getSquare(), b->getSquare(x+i,y+j), PROMOTION_KNIGHT));
+						addMoveOptions(new Move(getSquare(), b->getSquare(x+i,y+j), PROMOTION_ROOK));
+						addMoveOptions(new Move(getSquare(), b->getSquare(x+i,y+j), PROMOTION_QUEEN));
+					}
+					else {
+						addMoveOptions(new Move(getSquare(), b->getSquare(x+i,y+j)));
+					}
+			}
 		}
 
-		if(b->getSquare(x+i,y+j) && 
-			((b->getSquare(x+i,y+j)->getPiece() && (b->getSquare(x+i,y+j)->getPiece()->getColor() != getColor())) ||
-			(b->getSquare(x+i,y+j)->getEnPassant() && b->getGameState()->getTurn() == getColor()))) {
-				if(((getColor()==COLOR_WHITE)&&(y+j) == (MAX_HEIGHT - 1)) ||
-				((getColor()==COLOR_BLACK) && ((y+j) == 0))) {
-					addMoveOptions(new Move(getSquare(), b->getSquare(x+i,y+j), PROMOTION_BISHOP));
-					addMoveOptions(new Move(getSquare(), b->getSquare(x+i,y+j), PROMOTION_KNIGHT));
-					addMoveOptions(new Move(getSquare(), b->getSquare(x+i,y+j), PROMOTION_ROOK));
-					addMoveOptions(new Move(getSquare(), b->getSquare(x+i,y+j), PROMOTION_QUEEN));
-				}
-				else {
-					addMoveOptions(new Move(getSquare(), b->getSquare(x+i,y+j)));
-				}
+		//advancing
+		if ((b->getSquare(x,y+j)) && 
+			!b->getSquare(x,y+j)->getPiece()) {
+			if(((getColor()==COLOR_WHITE)&&(y+j) == (MAX_HEIGHT - 1)) ||
+					((getColor()==COLOR_BLACK) && ((y+j) == 0))) {
+				addMoveOptions(new Move(getSquare(), b->getSquare(x,y+j), PROMOTION_BISHOP));
+				addMoveOptions(new Move(getSquare(), b->getSquare(x,y+j), PROMOTION_KNIGHT));
+				addMoveOptions(new Move(getSquare(), b->getSquare(x,y+j), PROMOTION_ROOK));
+				addMoveOptions(new Move(getSquare(), b->getSquare(x,y+j), PROMOTION_QUEEN));
+			}
+			else if(((getColor() == COLOR_WHITE) && y >= 1) ||
+				((getColor() == COLOR_BLACK) && y <= 6)) {
+				addMoveOptions(new Move(getSquare(), b->getSquare(x,y+j)));
+			}
+			if((((getColor() == COLOR_WHITE) && y == 1) ||
+				((getColor() == COLOR_BLACK) && y == 6)) && (!b->getSquare(x,y+(2*j))->getPiece())) {
+				addMoveOptions(new Move(getSquare(), b->getSquare(x,y+(2*j))));
+			}
 		}
 	}
-
-	//advancing
-	if ((b->getSquare(x,y+j)) && 
-		!b->getSquare(x,y+j)->getPiece()) {
-		if(((getColor()==COLOR_WHITE)&&(y+j) == (MAX_HEIGHT - 1)) ||
-				((getColor()==COLOR_BLACK) && ((y+j) == 0))) {
-			addMoveOptions(new Move(getSquare(), b->getSquare(x,y+j), PROMOTION_BISHOP));
-			addMoveOptions(new Move(getSquare(), b->getSquare(x,y+j), PROMOTION_KNIGHT));
-			addMoveOptions(new Move(getSquare(), b->getSquare(x,y+j), PROMOTION_ROOK));
-			addMoveOptions(new Move(getSquare(), b->getSquare(x,y+j), PROMOTION_QUEEN));
-		}
-		else if(((getColor() == COLOR_WHITE) && y >= 1) ||
-			((getColor() == COLOR_BLACK) && y <= 6)) {
-			addMoveOptions(new Move(getSquare(), b->getSquare(x,y+j)));
-		}
-		if((((getColor() == COLOR_WHITE) && y == 1) ||
-			((getColor() == COLOR_BLACK) && y == 6)) && (!b->getSquare(x,y+(2*j))->getPiece())) {
-			addMoveOptions(new Move(getSquare(), b->getSquare(x,y+(2*j))));
-		}
+	catch (char * str) {
+		cout << "Exception raised: " << str << '\n';
 	}
 }
 
@@ -272,21 +277,26 @@ void Knight::calculate() {
 	clearMoveOptions();
 	clearAttackedSquares();
 
-	for(int i = -2; i < 3; i++) 
-		for(int j = -2; j < 3; j++)
-			if((abs(i) == 1 && abs(j) == 2) || (abs(i) == 2 && abs(j) == 1)) {
-				if(b->getSquare(x+i,y+j)) {
-					addAttackedSquares(b->getSquare(x+i,y+j));
-					if(b->getSquare(x+i,y+j)->getPiece() && 
-						(b->getSquare(x+i,y+j)->getPiece()->getColor() != getColor())) {
-						addMoveOptions(new Move(getSquare(), b->getSquare(x+i,y+j)));
-					}
-					else if(!b->getSquare(x+i,y+j)->getPiece()) {
-						addMoveOptions(new Move(getSquare(), b->getSquare(x+i,y+j)));
-					}
+	try {
+		for(int i = -2; i < 3; i++) 
+			for(int j = -2; j < 3; j++)
+				if((abs(i) == 1 && abs(j) == 2) || (abs(i) == 2 && abs(j) == 1)) {
+					if(b->getSquare(x+i,y+j)) {
+						addAttackedSquares(b->getSquare(x+i,y+j));
+						if(b->getSquare(x+i,y+j)->getPiece() && 
+							(b->getSquare(x+i,y+j)->getPiece()->getColor() != getColor())) {
+							addMoveOptions(new Move(getSquare(), b->getSquare(x+i,y+j)));
+						}
+						else if(!b->getSquare(x+i,y+j)->getPiece()) {
+							addMoveOptions(new Move(getSquare(), b->getSquare(x+i,y+j)));
+						}
 
+					}
 				}
-			}
+	}
+	catch (char * str) {
+		cout << "Exception raised: " << str << '\n';
+	}
 }
 
 void Knight::update(Move* m) {
@@ -317,25 +327,30 @@ void Bishop::calculate() {
 	clearMoveOptions();
 	clearAttackedSquares();
 
-	for(int s1 = -1; s1 < 2; s1+= 2) 
-		for(int s2 = -1; s2 < 2; s2+= 2) 
-			for(int i = 1; i < MAX_WIDTH; i++) 
-				if(b->getSquare(x+i*s1,y+i*s2)) {
-					if(b->getSquare(x+i*s1,y+i*s2)->getPiece() && 
-						(b->getSquare(x+i*s1,y+i*s2)->getPiece()->getColor() != getColor())) {
-						addAttackedSquares(b->getSquare(x+i*s1,y+i*s2));
-						addMoveOptions(new Move(getSquare(), b->getSquare(x+i*s1,y+i*s2)));
-						break;
+	try {
+		for(int s1 = -1; s1 < 2; s1+= 2) 
+			for(int s2 = -1; s2 < 2; s2+= 2) 
+				for(int i = 1; i < MAX_WIDTH; i++) 
+					if(b->getSquare(x+i*s1,y+i*s2)) {
+						if(b->getSquare(x+i*s1,y+i*s2)->getPiece() && 
+							(b->getSquare(x+i*s1,y+i*s2)->getPiece()->getColor() != getColor())) {
+							addAttackedSquares(b->getSquare(x+i*s1,y+i*s2));
+							addMoveOptions(new Move(getSquare(), b->getSquare(x+i*s1,y+i*s2)));
+							break;
+						}
+						else if(!b->getSquare(x+i*s1,y+i*s2)->getPiece()) {
+							addAttackedSquares(b->getSquare(x+i*s1,y+i*s2));
+							addMoveOptions(new Move(getSquare(), b->getSquare(x+i*s1,y+i*s2)));
+						}
+						else {
+							addAttackedSquares(b->getSquare(x+i*s1,y+i*s2));
+							break;
+						}
 					}
-					else if(!b->getSquare(x+i*s1,y+i*s2)->getPiece()) {
-						addAttackedSquares(b->getSquare(x+i*s1,y+i*s2));
-						addMoveOptions(new Move(getSquare(), b->getSquare(x+i*s1,y+i*s2)));
-					}
-					else {
-						addAttackedSquares(b->getSquare(x+i*s1,y+i*s2));
-						break;
-					}
-				}
+	}
+	catch (char * str) {
+		cout << "Exception raised: " << str << '\n';
+	}
 }
 
 void Bishop::update(Move* m) {
@@ -366,27 +381,32 @@ void Rook::calculate() {
 	clearMoveOptions();
 	clearAttackedSquares();
 
-	for(int s1 = -1; s1 < 2; s1++) 
-		for(int s2 = -1; s2 < 2; s2++) 
-			for(int i = 1; i < MAX_WIDTH; i++) 
-				if((s1 == 0 || s2 == 0) && (s1 != s2)) {
-					if(b->getSquare(x+i*s1,y+i*s2)) {
-						if(b->getSquare(x+i*s1,y+i*s2)->getPiece() && 
-							(b->getSquare(x+i*s1,y+i*s2)->getPiece()->getColor() != getColor())) {
-							addAttackedSquares(b->getSquare(x+i*s1,y+i*s2));
-							addMoveOptions(new Move(getSquare(), b->getSquare(x+i*s1,y+i*s2)));
-							break;
-						}
-						else if(!b->getSquare(x+i*s1,y+i*s2)->getPiece()) {
-							addAttackedSquares(b->getSquare(x+i*s1,y+i*s2));
-							addMoveOptions(new Move(getSquare(), b->getSquare(x+i*s1,y+i*s2)));
-						}
-						else {
-							addAttackedSquares(b->getSquare(x+i*s1,y+i*s2));
-							break;
+	try {
+		for(int s1 = -1; s1 < 2; s1++) 
+			for(int s2 = -1; s2 < 2; s2++) 
+				for(int i = 1; i < MAX_WIDTH; i++) 
+					if((s1 == 0 || s2 == 0) && (s1 != s2)) {
+						if(b->getSquare(x+i*s1,y+i*s2)) {
+							if(b->getSquare(x+i*s1,y+i*s2)->getPiece() && 
+								(b->getSquare(x+i*s1,y+i*s2)->getPiece()->getColor() != getColor())) {
+								addAttackedSquares(b->getSquare(x+i*s1,y+i*s2));
+								addMoveOptions(new Move(getSquare(), b->getSquare(x+i*s1,y+i*s2)));
+								break;
+							}
+							else if(!b->getSquare(x+i*s1,y+i*s2)->getPiece()) {
+								addAttackedSquares(b->getSquare(x+i*s1,y+i*s2));
+								addMoveOptions(new Move(getSquare(), b->getSquare(x+i*s1,y+i*s2)));
+							}
+							else {
+								addAttackedSquares(b->getSquare(x+i*s1,y+i*s2));
+								break;
+							}
 						}
 					}
-				}	
+	}
+	catch (char * str) {
+		cout << "Exception raised: " << str << '\n';
+	}
 }
 
 void Rook::update(Move* m) {
@@ -417,32 +437,11 @@ void Queen::calculate() {
 	clearMoveOptions();
 	clearAttackedSquares();
 
-	//bishop moves
-	for(int s1 = -1; s1 < 2; s1+= 2) 
-		for(int s2 = -1; s2 < 2; s2+= 2) 
-			for(int i = 1; i < MAX_WIDTH; i++) 
-				if(b->getSquare(x+i*s1,y+i*s2)) {
-					if(b->getSquare(x+i*s1,y+i*s2)->getPiece() && 
-						(b->getSquare(x+i*s1,y+i*s2)->getPiece()->getColor() != getColor())) {
-						addAttackedSquares(b->getSquare(x+i*s1,y+i*s2));
-						addMoveOptions(new Move(getSquare(), b->getSquare(x+i*s1,y+i*s2)));
-						break;
-					}
-					else if(!b->getSquare(x+i*s1,y+i*s2)->getPiece()) {
-						addAttackedSquares(b->getSquare(x+i*s1,y+i*s2));
-						addMoveOptions(new Move(getSquare(), b->getSquare(x+i*s1,y+i*s2)));
-					}
-					else {
-						addAttackedSquares(b->getSquare(x+i*s1,y+i*s2));
-						break;
-					}
-				}
-
-	//rook moves
-	for(int s1 = -1; s1 < 2; s1++) 
-		for(int s2 = -1; s2 < 2; s2++) 
-			for(int i = 1; i < MAX_WIDTH; i++) 
-				if((s1 == 0 || s2 == 0) && (s1 != s2)) {
+	try {
+		//bishop moves
+		for(int s1 = -1; s1 < 2; s1+= 2) 
+			for(int s2 = -1; s2 < 2; s2+= 2) 
+				for(int i = 1; i < MAX_WIDTH; i++) 
 					if(b->getSquare(x+i*s1,y+i*s2)) {
 						if(b->getSquare(x+i*s1,y+i*s2)->getPiece() && 
 							(b->getSquare(x+i*s1,y+i*s2)->getPiece()->getColor() != getColor())) {
@@ -459,7 +458,33 @@ void Queen::calculate() {
 							break;
 						}
 					}
-				}	
+
+		//rook moves
+		for(int s1 = -1; s1 < 2; s1++) 
+			for(int s2 = -1; s2 < 2; s2++) 
+				for(int i = 1; i < MAX_WIDTH; i++) 
+					if((s1 == 0 || s2 == 0) && (s1 != s2)) {
+						if(b->getSquare(x+i*s1,y+i*s2)) {
+							if(b->getSquare(x+i*s1,y+i*s2)->getPiece() && 
+								(b->getSquare(x+i*s1,y+i*s2)->getPiece()->getColor() != getColor())) {
+								addAttackedSquares(b->getSquare(x+i*s1,y+i*s2));
+								addMoveOptions(new Move(getSquare(), b->getSquare(x+i*s1,y+i*s2)));
+								break;
+							}
+							else if(!b->getSquare(x+i*s1,y+i*s2)->getPiece()) {
+								addAttackedSquares(b->getSquare(x+i*s1,y+i*s2));
+								addMoveOptions(new Move(getSquare(), b->getSquare(x+i*s1,y+i*s2)));
+							}
+							else {
+								addAttackedSquares(b->getSquare(x+i*s1,y+i*s2));
+								break;
+							}
+						}
+					}
+	}
+	catch (char * str) {
+		cout << "Exception raised: " << str << '\n';
+	}
 }
 
 void Queen::update(Move* m) {
@@ -491,42 +516,47 @@ void King::calculate() {
 
 	list<Piece *>::iterator i;
 
-	for(int i = -1; i < 2; i++) 
-		for(int j = -1; j < 2; j++) 
-			if(i != 0 || j != 0) {
-					if(b->getSquare(x+i,y+j)) {
-						list<Piece *>* l = b->getSquare(x+i,y+j)->getAttackingPieces(getOppColor());
-							if(b->getSquare(x+i,y+j)->getPiece() && 
-								(b->getSquare(x+i,y+j)->getPiece()->getColor() != getColor())) {
-								addAttackedSquares(b->getSquare(x+i,y+j));
-								if(l->size() == 0)
-									addMoveOptions(new Move(getSquare(), b->getSquare(x+i,y+j)));
-							}
-							else if(!b->getSquare(x+i,y+j)->getPiece()) {
-								addAttackedSquares(b->getSquare(x+i,y+j));
-								if(l->size() == 0) 
-									addMoveOptions(new Move(getSquare(), b->getSquare(x+i,y+j)));
-							}
-							else {
-								addAttackedSquares(b->getSquare(x+i,y+j));
-							}
+	try {
+		for(int i = -1; i < 2; i++) 
+			for(int j = -1; j < 2; j++) 
+				if(i != 0 || j != 0) {
+						if(b->getSquare(x+i,y+j)) {
+							list<Piece *>* l = b->getSquare(x+i,y+j)->getAttackingPieces(getOppColor());
+								if(b->getSquare(x+i,y+j)->getPiece() && 
+									(b->getSquare(x+i,y+j)->getPiece()->getColor() != getColor())) {
+									addAttackedSquares(b->getSquare(x+i,y+j));
+									if(l->size() == 0)
+										addMoveOptions(new Move(getSquare(), b->getSquare(x+i,y+j)));
+								}
+								else if(!b->getSquare(x+i,y+j)->getPiece()) {
+									addAttackedSquares(b->getSquare(x+i,y+j));
+									if(l->size() == 0) 
+										addMoveOptions(new Move(getSquare(), b->getSquare(x+i,y+j)));
+								}
+								else {
+									addAttackedSquares(b->getSquare(x+i,y+j));
+								}
+						}
 					}
-				}
-	if(!getMoves() && b->getSquare(0,y)->getPiece() &&
-		b->getSquare(0,y)->getPiece()->getType() == TYPE_ROOK && 
-		!b->getSquare(0,y)->getPiece()->getMoves()&& getSquare()->getAttackingPieces(getOppColor())->empty())
-		if(!b->getSquare(x-1,y)->getPiece() && !b->getSquare(x-2,y)->getPiece() && !b->getSquare(x-3,y)->getPiece() &&
-			b->getSquare(x-1,y)->getAttackingPieces(getOppColor())->size() == 0 &&
-			b->getSquare(x-2,y)->getAttackingPieces(getOppColor())->size() == 0)
-				addMoveOptions(new Move(getSquare(), b->getSquare(x-2,y)));
+		if(!getMoves() && b->getSquare(0,y)->getPiece() &&
+			b->getSquare(0,y)->getPiece()->getType() == TYPE_ROOK && 
+			!b->getSquare(0,y)->getPiece()->getMoves()&& getSquare()->getAttackingPieces(getOppColor())->empty())
+			if(!b->getSquare(x-1,y)->getPiece() && !b->getSquare(x-2,y)->getPiece() && !b->getSquare(x-3,y)->getPiece() &&
+				b->getSquare(x-1,y)->getAttackingPieces(getOppColor())->size() == 0 &&
+				b->getSquare(x-2,y)->getAttackingPieces(getOppColor())->size() == 0)
+					addMoveOptions(new Move(getSquare(), b->getSquare(x-2,y)));
 
-	if(!getMoves() && b->getSquare(MAX_WIDTH-1,y)->getPiece() &&
-		b->getSquare(MAX_WIDTH-1,y)->getPiece()->getType() == TYPE_ROOK && 
-		!b->getSquare(MAX_WIDTH-1,y)->getPiece()->getMoves() && getSquare()->getAttackingPieces(getOppColor())->empty())
-		if(!b->getSquare(x+1,y)->getPiece() && !b->getSquare(x+2,y)->getPiece() &&
-			b->getSquare(x+1,y)->getAttackingPieces(getOppColor())->size() == 0 &&
-			b->getSquare(x+2,y)->getAttackingPieces(getOppColor())->size() == 0)
-				addMoveOptions(new Move(getSquare(), b->getSquare(x+2,y)));
+		if(!getMoves() && b->getSquare(MAX_WIDTH-1,y)->getPiece() &&
+			b->getSquare(MAX_WIDTH-1,y)->getPiece()->getType() == TYPE_ROOK && 
+			!b->getSquare(MAX_WIDTH-1,y)->getPiece()->getMoves() && getSquare()->getAttackingPieces(getOppColor())->empty())
+			if(!b->getSquare(x+1,y)->getPiece() && !b->getSquare(x+2,y)->getPiece() &&
+				b->getSquare(x+1,y)->getAttackingPieces(getOppColor())->size() == 0 &&
+				b->getSquare(x+2,y)->getAttackingPieces(getOppColor())->size() == 0)
+					addMoveOptions(new Move(getSquare(), b->getSquare(x+2,y)));
+	}
+	catch (char * str) {
+		cout << "Exception raised: " << str << '\n';
+	}
 }
 
 void King::update(Move* m) {

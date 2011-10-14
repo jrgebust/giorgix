@@ -112,7 +112,7 @@ int Board::calculateEval() {
 		return 0;
 	}
 	else {
-		for(i = whitePieces.begin(); i != whitePieces.end(); i++) {
+		/*for(i = whitePieces.begin(); i != whitePieces.end(); i++) {
 			Piece *p = *i;
 			//material	
 			//centipawns+= p->getAbsoluteValue();
@@ -150,7 +150,7 @@ int Board::calculateEval() {
 				if(p->getMoves() > 0) {
 					centipawns= centipawns - 5;
 				}
-		}
+		}*/
 		return (getEval() + centipawns);
 	}
 }
