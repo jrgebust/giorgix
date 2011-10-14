@@ -408,7 +408,7 @@ int GameState::getEval(GameState* gamestate, Move* m, int depth) {
 	return 0;
 }
 
-MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, list<Option*>* topOptions, int topdepth) {
+MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, list<Option*>* topOptions, int topdepth, int* nodes) {
 	list<Move*> sortedList;
 	list<Move*>::iterator i;
 	MoveNode mn;
@@ -424,6 +424,9 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		mn.valid = false;
 		return mn;
 	}
+
+	/* increment node if it is valid */
+	(*nodes)++;
 	
 	//base case
 	if(depth == 0) {
@@ -439,10 +442,6 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	gameState->orderList();
 	sortedList = gameState->moveOptions;
 
-	if(depth == topdepth) {
-		gameState->displayMoveOptions();
-	}
-
 	//get into the alpha-beta base algo
 	if(gameState->getTurn() == COLOR_WHITE) {
 		bool anyvalid = false;
@@ -450,7 +449,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			move = *i;
 			gameState->makeBlindMove(move);
 			gameState->calculatePartialOptions(move);
-			MoveNode a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth);
+			MoveNode a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, nodes);
 			gameState->undoMove(move);
 			gameState->calculatePartialOptions(move);
 			if(a.valid) anyvalid = true;
@@ -491,7 +490,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			move = *i;
 			gameState->makeBlindMove(move);
 			gameState->calculatePartialOptions(move);
-			MoveNode a = getAlphaBeta(gameState,  (depth-1), alpha, beta, topOptions, topdepth);
+			MoveNode a = getAlphaBeta(gameState,  (depth-1), alpha, beta, topOptions, topdepth, nodes);
 			gameState->undoMove(move);
 			gameState->calculatePartialOptions(move);
 			
@@ -539,11 +538,13 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 Move* GameState::makeBestMove() {
 	Move* bestMove = NULL;	
-	int depth = 4;
+	int depth = 5;
 	list<Move*>::iterator i;
 	list<Option*> topOptions;
 	list<Option*>::iterator ti;
 	list<string>::iterator si;
+	int nodes;
+	int totalnodes = 0;
 	
 	MoveNode mn;
 	string best;
@@ -557,6 +558,8 @@ Move* GameState::makeBestMove() {
 		
 		topOptions.clear();
 
+		nodes = 0;
+		
 		if(d>1) {
 			for(i = pTestGame->moveOptions.begin(); i != pTestGame->moveOptions.end(); i++) {
 				Move* m = *i;
@@ -566,15 +569,18 @@ Move* GameState::makeBestMove() {
 			}
 		}
 		
-		mn = getAlphaBeta(pTestGame, d, -(MAX_EVAL+2), MAX_EVAL+2, &topOptions, d);
+		mn = getAlphaBeta(pTestGame, d, -(MAX_EVAL+2), MAX_EVAL+2, &topOptions, d, &nodes);
 
 		if(!mn.move)
 			return NULL;
 
 		best = mn.move->getString();
+		totalnodes+= nodes;
 
-		cout << "depth=" << d << ", move=" << best << endl;
+		cout << "depth=" << d << ", move=" << best << ", nodes=" << nodes << endl;
 	}
+	cout << "options=" << moveOptions.size() << endl;
+	cout << "totalnodes=" << totalnodes << endl;
 
 	topOptions.sort(TopOptionsSortPredicate);
 
@@ -602,7 +608,16 @@ Move* GameState::makeBestMove() {
 	topOptions.push_front(o);
 
 	int c = 0;
-	for(ti = topOptions.begin(); ti != topOptions.end() /*&& c < 5*/; ti++) {
+
+	cout << "PV = [ ";
+	list<string> spath = topOptions.front()->path;
+	for(si = spath.begin(); si != spath.end(); si++) {
+			string s = *si;
+			cout << s << " ";
+		}
+	cout << "]" << endl;
+	
+	/*for(ti = topOptions.begin(); ti != topOptions.end(); ti++) {
 		Option* o = *ti;
 		cout << "5 " << o->eval << " 0 0 ";
 		for(si = o->path.begin(); si != o->path.end(); si++) {
@@ -611,7 +626,7 @@ Move* GameState::makeBestMove() {
 		}
 		cout << endl;
 		c++;
-	}
+	}*/
 
 	if(!bestMove) {
 		 return NULL;

@@ -91,7 +91,7 @@ public:
 	void updateOtherStuff(Move* move);
 
 	int getEval(GameState* gamestate, Move* m, int depth);
-	MoveNode getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, list<Option*>* topOptions, int topdepth);
+	MoveNode getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, list<Option*>* topOptions, int topdepth, int* nodes);
 };
 
 #endif
