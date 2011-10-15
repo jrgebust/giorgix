@@ -443,11 +443,14 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		bool anyvalid = false;
 		for(i = sortedList.begin(); i != sortedList.end(); i++) {
 			move = *i;
+			gameState->getHash();
 			gameState->makeBlindMove(move);
 			gameState->calculatePartialOptions(move);
 			MoveNode a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, nodes);
 			gameState->undoMove(move);
 			gameState->calculatePartialOptions(move);
+			gameState->getHash();
+			
 			if(a.valid) anyvalid = true;
 			if(a.eval > alpha && a.valid) {
 				//cout << "depth=" << depth << ", move:" << move->getString() << endl;
@@ -484,11 +487,13 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		bool anyvalid = false;
 		for(i = sortedList.begin(); i != sortedList.end(); i++) {
 			move = *i;
+			gameState->getHash();
 			gameState->makeBlindMove(move);
 			gameState->calculatePartialOptions(move);
 			MoveNode a = getAlphaBeta(gameState,  (depth-1), alpha, beta, topOptions, topdepth, nodes);
 			gameState->undoMove(move);
 			gameState->calculatePartialOptions(move);
+			gameState->getHash();
 			
 			if(depth==topdepth) {
 				Option* o = new Option();
@@ -704,11 +709,11 @@ int GameState::makeBlindMove(Move* move) {
 	//add move to history
 	addPastMoves(move->getString());
 
-	//update other stuff like castle, en_passant, etc
-	updateOtherStuff(move);
-
 	//make move
 	move->makeMove();
+
+	//update other stuff like castle, en_passant, etc
+	updateOtherStuff(move);
 
 	//switch turn	
 	if(getTurn() == COLOR_WHITE) {
@@ -1039,6 +1044,8 @@ void GameState::calculateOptions() {
 }
 
 void GameState::getRandomBitStrings() {
+		srand(time(NULL));
+
 		for (int i = 0; i < 1000; i++)
 			GameState::bitstrings[i] = rand();
 }

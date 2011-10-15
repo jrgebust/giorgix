@@ -14,6 +14,7 @@ Move::Move(Square* oldSquare, Square* newSquare) {
 	setPromotion(PROMOTION_NONE);
 	setConsumed(false);
 	setCaptured(NULL);
+	setEnPassant(NULL);
 	setPromoted(NULL);
 	setEval(0);
 }
@@ -24,6 +25,7 @@ Move::Move(Square* oldSquare, Square* newSquare, Promotion promotion) {
 	setPromotion(promotion);
 	setConsumed(false);
 	setCaptured(NULL);
+	setEnPassant(NULL);
 	setPromoted(NULL);
 	setEval(0);
 }
@@ -87,6 +89,14 @@ Piece* Move::getCaptured(){
 
 void Move::setCaptured(Piece* piece){
 	captured = piece;
+}
+
+Square* Move::getEnPassant(){
+	return enPassant;
+}
+
+void Move::setEnPassant(Square* square){
+	enPassant = square;
 }
 
 Piece* Move::getPromoted(){
@@ -308,7 +318,7 @@ Piece* Move::makeMove() {
 		p->setMoves(p->getMoves()+1);
 
 		setCaptured(captured);
-
+		setEnPassant(b->getGameState()->getSquareEnPassant());
 		setConsumed(true);
 		
 		return captured;
@@ -379,7 +389,7 @@ void Move::undoMove() {
 		b->addPiece(captured);
 
 		//setSquareEnPassant
-		b->getGameState()->setSquareEnPassant(getNewSquare());
+		//b->getGameState()->setSquareEnPassant(getNewSquare());
 	}
 	else if (p->getType() == TYPE_KING && (abs(newx - oldx) > 1)){
 		//castle
@@ -441,6 +451,7 @@ void Move::undoMove() {
 	p->setMoves(p->getMoves()-1);
 	setPromoted(NULL);
 	setCaptured(NULL);
+	b->getGameState()->setSquareEnPassant(getEnPassant());
 }
 
 bool Move::operator < (Move*& m)

@@ -21,6 +21,7 @@ private:
 	bool consumed;
 	Square* oldSquare;
 	Square* newSquare;
+	Square* enPassant;
 	int eval;
 
 public:
@@ -37,6 +38,8 @@ public:
 	void setPiece(Piece* piece);
 	Piece* getCaptured();
 	void setCaptured(Piece* piece);
+	Square* getEnPassant();
+	void setEnPassant(Square* square);
 	Piece* getPromoted();
 	void setPromoted(Piece* piece);
 	bool getConsumed();
