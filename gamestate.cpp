@@ -5,6 +5,7 @@
 #include <cmath>
 #include <ctime>
 #include <set>
+#include <unordered_map>
 #include <algorithm>
 #include "gamestate.h"
 #include "board.h"
@@ -16,6 +17,8 @@ using namespace std;
 
 int bestEval;
 unsigned int GameState::bitstrings[1000];
+unordered_map <unsigned int,int> transtable;
+typedef pair <unsigned int, int> int_pair;
 //bool debugflag;
 
 GameState::GameState() {
@@ -405,10 +408,11 @@ int GameState::getEval(GameState* gamestate, Move* m, int depth) {
 	return 0;
 }
 
-MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, list<Option*>* topOptions, int topdepth, int* nodes) {
+MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, list<Option*>* topOptions, int topdepth, unordered_map<unsigned int,int>* transTable, int* nodes) {
 	list<Move*> sortedList;
 	list<Move*>::iterator i;
 	MoveNode mn;
+	unordered_map<unsigned int,int>::iterator hi;
 	Move* move = NULL;
 	mn.move = NULL;
 	
@@ -443,13 +447,27 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		bool anyvalid = false;
 		for(i = sortedList.begin(); i != sortedList.end(); i++) {
 			move = *i;
-			gameState->getHash();
+			//cout << "depth=" << depth << ", move:" << move->getString() << endl;
 			gameState->makeBlindMove(move);
 			gameState->calculatePartialOptions(move);
-			MoveNode a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, nodes);
+			
+			MoveNode a;
+			unsigned int hash = gameState->getHash();
+			hash = hash ^ bitstrings[900+(depth-1)];
+			hi = transTable->find(hash);
+			if(hi != transTable->end()) {
+				//cout << "found already!!" << endl;
+				a.eval = (*hi).second;
+				a.valid = true;
+			}
+			else {
+				//cout << "first one!!" << endl;
+				a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, nodes);
+				transTable->insert(int_pair(hash, a.eval));
+			}
+			//a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, nodes);
 			gameState->undoMove(move);
 			gameState->calculatePartialOptions(move);
-			gameState->getHash();
 			
 			if(a.valid) anyvalid = true;
 			if(a.eval > alpha && a.valid) {
@@ -487,13 +505,27 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		bool anyvalid = false;
 		for(i = sortedList.begin(); i != sortedList.end(); i++) {
 			move = *i;
-			gameState->getHash();
+			//cout << "depth=" << depth << ", move:" << move->getString() << endl;
 			gameState->makeBlindMove(move);
 			gameState->calculatePartialOptions(move);
-			MoveNode a = getAlphaBeta(gameState,  (depth-1), alpha, beta, topOptions, topdepth, nodes);
+			
+			MoveNode a;
+			unsigned int hash = gameState->getHash();
+			hash = hash ^ bitstrings[900+(depth-1)];
+			hi = transTable->find(hash);
+			if(hi != transTable->end()) {
+				//cout << "found already!!" << endl;
+				a.eval = (*hi).second;
+				a.valid = true;
+			}
+			else {
+				//cout << "first time!!" << endl;
+				a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, nodes);
+				transTable->insert(int_pair(hash, a.eval));
+			}
+			//a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, nodes);
 			gameState->undoMove(move);
 			gameState->calculatePartialOptions(move);
-			gameState->getHash();
 			
 			if(depth==topdepth) {
 				Option* o = new Option();
@@ -575,7 +607,7 @@ Move* GameState::makeBestMove() {
 
 		t1 = clock();
 		
-		mn = getAlphaBeta(pTestGame, d, -(MAX_EVAL+2), MAX_EVAL+2, &topOptions, d, &nodes);
+		mn = getAlphaBeta(pTestGame, d, -(MAX_EVAL+2), MAX_EVAL+2, &topOptions, d, &transtable, &nodes);
 
 		t2 = clock();
 
@@ -1046,8 +1078,23 @@ void GameState::calculateOptions() {
 void GameState::getRandomBitStrings() {
 		srand(time(NULL));
 
-		for (int i = 0; i < 1000; i++)
-			GameState::bitstrings[i] = rand();
+		if(bitstrings[0] != 0)
+			return;
+		int i = 0;
+		while (i < 1000) {
+			unsigned int r = rand();
+			bool found=false;
+			for(int j = 0; j < i; j++) {
+				if(bitstrings[j] == r) {
+					found = true;
+					break;
+				}
+			}
+			if(!found) {
+				bitstrings[i] = r;
+				i++;
+			}
+		}
 }
 
 unsigned int GameState::getHash() {

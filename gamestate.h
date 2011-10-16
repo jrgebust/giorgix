@@ -90,7 +90,7 @@ public:
 	void updateOtherStuff(Move* move);
 
 	int getEval(GameState* gamestate, Move* m, int depth);
-	MoveNode getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, list<Option*>* topOptions, int topdepth, int* nodes);
+	MoveNode getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, list<Option*>* topOptions, int topdepth, unordered_map<unsigned int,int>* transTable, int* nodes);
 	unsigned int getHash();
 	static void getRandomBitStrings();
 };
