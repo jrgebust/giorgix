@@ -461,5 +461,33 @@ bool Move::operator < (Move*& m)
 }
 
 
+unsigned int Move::getHash() {
+	unsigned int hash = 0;
+	int pos;
+	pos = (getOldSquare()->getX() * MAX_WIDTH + getOldSquare()->getY()) * 13;
+	Piece* p = getOldSquare()->getPiece();
+	if(p != NULL) {
+		if(p->getColor() == COLOR_BLACK)
+			pos+=6;
+		if(p->getType() == TYPE_PAWN)
+			pos+=1;
+		if(p->getType() == TYPE_BISHOP)
+			pos+=2;
+		if(p->getType() == TYPE_KNIGHT)
+			pos+=3;
+		if(p->getType() == TYPE_ROOK)
+			pos+=4;
+		if(p->getType() == TYPE_QUEEN)
+			pos+=5;
+		if(p->getType() == TYPE_KING)
+			pos+=6;
+	}
+	hash = hash ^ GameState::bitstrings[pos];
+	
+	pos = (getNewSquare()->getX() * MAX_WIDTH + getNewSquare()->getY()) * 13;
+	
+	hash = hash ^ GameState::bitstrings[pos];
 
+	return hash;
+}
 

@@ -52,6 +52,7 @@ public:
 	void setNewSquare(Square* square);
 	string getString();
 	bool operator < (Move*& m);
+	unsigned int getHash();
 };
 
 

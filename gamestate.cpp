@@ -22,6 +22,37 @@ unsigned int GameState::bitstrings[1000];
 unordered_map <unsigned int,int> transtable;
 typedef pair <unsigned int, int> int_pair;
 
+
+struct Stats{
+	int totalnodes;
+	int illegalnodes;
+	int leafnodes;
+	int terminalnodes;
+	int cutoffs;
+	int transpositions;
+
+	Stats();
+	void update(Stats &stats);
+};
+
+Stats::Stats() {
+	totalnodes = 0;
+	illegalnodes = 0;
+	leafnodes = 0;
+	terminalnodes = 0;
+	cutoffs = 0;
+	transpositions = 0;
+}
+
+void Stats::update(Stats &stats) {
+	totalnodes = stats.totalnodes;
+	illegalnodes = stats.illegalnodes;
+	leafnodes = stats.leafnodes;
+	terminalnodes = stats.terminalnodes;
+	cutoffs = stats.cutoffs;
+	transpositions = stats.transpositions;
+}
+
 //bool debugflag;
 
 GameState::GameState() {
@@ -275,15 +306,24 @@ bool TopOptionsSortPredicate(Option*& o1, Option*& o2) {
 }
 
 /* TODO: do not copy to set, use the same forward_list to avoid doing a copy of the forward_list */
-void GameState::orderList() {
+void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics) {
 	forward_list<Move*>::iterator i;
 	int val;
+	unordered_map<unsigned int,int>::iterator hi;
 
 	for(i = moveOptions.begin(); i != moveOptions.end(); i++) {
 		Move* m = *i;
 		val = 0;
 		if (m->getEval() >= 1000000) {
-			val = m->getEval();
+			//val = m->getEval();
+			continue;
+		}
+
+		unsigned int hash = m->getHash();
+		hi = hisheuristics->find(hash);
+		if(hi != hisheuristics->end()) {
+			val+= 1000 - hi->second*3/2;
+			//cout << "val=" << val << endl;
 		}
 		
 		//cout << "move: " << m->getString() << endl;
@@ -412,7 +452,7 @@ int GameState::getEval(GameState* gamestate, Move* m, int depth) {
 	return 0;
 }
 
-MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option*>* topOptions, int topdepth, unordered_map<unsigned int,int>* transTable, Stats* stats) {
+MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option*>* topOptions, int topdepth, unordered_map<unsigned int,int>* transTable, unordered_map<unsigned int,int>* hisheuristics, Stats* stats) {
 	forward_list<Move*> sortedList;
 	forward_list<Move*>::iterator i;
 	MoveNode mn;
@@ -446,7 +486,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	}
 
 	//order the forward_list to help the algorithm do better cut-offs
-	gameState->orderList();
+	gameState->orderList(hisheuristics);
 	sortedList = gameState->moveOptions;
 	
 	//get into the alpha-beta base algo
@@ -470,7 +510,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			}
 			else {
 				//cout << "first one!!" << endl;
-				a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, stats);
+				a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
 				transTable->insert(int_pair(hash, a.eval));
 			}
 			//a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, nodes);
@@ -492,6 +532,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 				if(alpha >= beta) {
 					stats->cutoffs++;
+					hisheuristics->insert(int_pair(move->getHash(), (alpha-beta)));
 					break;
 				}
 			}
@@ -532,7 +573,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			}
 			else {
 				//cout << "first time!!" << endl;
-				a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, stats);
+				a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
 				transTable->insert(int_pair(hash, a.eval));
 			}
 			//a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, nodes);
@@ -562,6 +603,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 				if(beta <= alpha) {
 					stats->cutoffs++;
+					hisheuristics->insert(int_pair(move->getHash(), (alpha-beta)));
 					break;
 				}
 			}
@@ -595,6 +637,7 @@ Move* GameState::makeBestMove() {
 	MoveNode mn;
 	string best;
 	clock_t t1, t2;
+	unordered_map <unsigned int,int> hisheuristics;
 	double elapsed = 0;
 	
 	for(int d = 1; d <= depth; d++){
@@ -619,7 +662,7 @@ Move* GameState::makeBestMove() {
 
 		t1 = clock();
 		
-		mn = getAlphaBeta(pTestGame, d, -(MAX_EVAL+2), MAX_EVAL+2, &topOptions, d, &transtable, &stats);
+		mn = getAlphaBeta(pTestGame, d, -(MAX_EVAL+2), MAX_EVAL+2, &topOptions, d, &transtable, &hisheuristics, &stats);
 
 		t2 = clock();
 
@@ -1130,7 +1173,7 @@ unsigned int GameState::getHash() {
 	int pos;
 	for(int i=0;i<MAX_WIDTH;i++)
 		for(int j=0;j<MAX_HEIGHT;j++) {
-			pos = i*8+j;
+			pos = (i*MAX_WIDTH+j)*13;
 			Piece* p = getBoard()->getSquare(i,j)->getPiece();
 			if(p != NULL) {
 				if(p->getColor() == COLOR_BLACK)
