@@ -15,12 +15,13 @@
 #include "square.h"
 #include "move.h"	
 
-	using namespace std;
+using namespace std;
 
 int bestEval;
 unsigned int GameState::bitstrings[1000];
 unordered_map <unsigned int,int> transtable;
 typedef pair <unsigned int, int> int_pair;
+
 //bool debugflag;
 
 GameState::GameState() {
@@ -411,33 +412,36 @@ int GameState::getEval(GameState* gamestate, Move* m, int depth) {
 	return 0;
 }
 
-MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option*>* topOptions, int topdepth, unordered_map<unsigned int,int>* transTable, int* nodes) {
+MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option*>* topOptions, int topdepth, unordered_map<unsigned int,int>* transTable, Stats* stats) {
 	forward_list<Move*> sortedList;
 	forward_list<Move*>::iterator i;
 	MoveNode mn;
 	unordered_map<unsigned int,int>::iterator hi;
 	Move* move = NULL;
 	mn.move = NULL;
-	
+
+	/* increment total node count */
+	stats->totalnodes++;
+
+	/* prepare king to see if it is an invalid move */
 	Piece* king = gameState->getBoard()->getKing(gameState->getOppTurn());
 	forward_list<Piece*>* attackingPieces = king->getSquare()->getAttackingPieces(gameState->getTurn());
-
+	
 	/* Check illegal moves since we are doing Raw Options */
 	if(!attackingPieces->empty()) {
 		mn.move = NULL;
 		mn.valid = false;
+		stats->illegalnodes++;
 		return mn;
 	}
 
-	/* increment node if it is valid */
-	(*nodes)++;
-	
 	//base case
 	if(depth == 0) {
 		gameState->getBoard()->calculateEval();
 		mn.eval = gameState->getBoard()->getEval();
 		mn.move = NULL;
 		mn.valid = true;
+		stats->leafnodes++;
 		return mn;
 	}
 
@@ -462,10 +466,11 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				//cout << "found already!!" << endl;
 				a.eval = (*hi).second;
 				a.valid = true;
+				stats->transpositions++;
 			}
 			else {
 				//cout << "first one!!" << endl;
-				a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, nodes);
+				a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, stats);
 				transTable->insert(int_pair(hash, a.eval));
 			}
 			//a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, nodes);
@@ -485,14 +490,17 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				mn.moveString.push_front(move->getString());
 				alpha = a.eval;
 
-				if(alpha >= beta)
-				break;
+				if(alpha >= beta) {
+					stats->cutoffs++;
+					break;
+				}
 			}
 
 		}
 		if(!anyvalid) {
 			gameState->calculateOptions();
 			if(gameState->getBoard()->getCheckMate() || gameState->getBoard()->getDraw()) {
+				stats->terminalnodes++;
 				gameState->getBoard()->calculateEval();
 				mn.eval = gameState->getBoard()->getEval();
 				mn.move = NULL;
@@ -520,10 +528,11 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				//cout << "found already!!" << endl;
 				a.eval = (*hi).second;
 				a.valid = true;
+				stats->transpositions++;
 			}
 			else {
 				//cout << "first time!!" << endl;
-				a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, nodes);
+				a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, stats);
 				transTable->insert(int_pair(hash, a.eval));
 			}
 			//a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, nodes);
@@ -551,14 +560,17 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				mn.moveString.push_front(move->getString());
 				beta = a.eval;
 
-				if(beta <= alpha)
-				break;
+				if(beta <= alpha) {
+					stats->cutoffs++;
+					break;
+				}
 			}
 
 		}
 		if(!anyvalid) {
 			gameState->calculateOptions();
 			if(gameState->getBoard()->getCheckMate() || gameState->getBoard()->getDraw()) {
+				stats->terminalnodes++;
 				gameState->getBoard()->calculateEval();
 				mn.eval = gameState->getBoard()->getEval();
 				mn.move = NULL;
@@ -574,18 +586,15 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 Move* GameState::makeBestMove() {
 	Move* bestMove = NULL;	
-	int depth = 4;
+	int depth = 5;
 	forward_list<Move*>::iterator i;
 	forward_list<Option*> topOptions;
 	forward_list<Option*>::iterator ti;
 	forward_list<string>::iterator si;
-	int nodes;
-	int totalnodes = 0;
-	clock_t t1, t2;
-	
+	Stats totalstats;
 	MoveNode mn;
 	string best;
-
+	clock_t t1, t2;
 	double elapsed = 0;
 	
 	for(int d = 1; d <= depth; d++){
@@ -597,7 +606,7 @@ Move* GameState::makeBestMove() {
 		
 		topOptions.clear();
 
-		nodes = 0;
+		Stats stats;
 		
 		if(d>1) {
 			for(i = pTestGame->moveOptions.begin(); i != pTestGame->moveOptions.end(); i++) {
@@ -610,7 +619,7 @@ Move* GameState::makeBestMove() {
 
 		t1 = clock();
 		
-		mn = getAlphaBeta(pTestGame, d, -(MAX_EVAL+2), MAX_EVAL+2, &topOptions, d, &transtable, &nodes);
+		mn = getAlphaBeta(pTestGame, d, -(MAX_EVAL+2), MAX_EVAL+2, &topOptions, d, &transtable, &stats);
 
 		t2 = clock();
 
@@ -620,9 +629,9 @@ Move* GameState::makeBestMove() {
 			return NULL;
 
 		best = mn.move->getString();
-		totalnodes+= nodes;
+		totalstats.update(stats);
 
-		cout << "depth=" << d << ", move=" << best << ", nodes=" << nodes << endl;
+		cout << "depth=" << d << ", move=" << best << ", nodes=" << stats.totalnodes << endl;
 	}
 	
 	topOptions.sort(TopOptionsSortPredicate);
@@ -650,8 +659,6 @@ Move* GameState::makeBestMove() {
 	o->path = path;
 	topOptions.push_front(o);
 
-	int c = 0;
-
 	cout << "PV = [ ";
 	forward_list<string> spath = topOptions.front()->path;
 	for(si = spath.begin(); si != spath.end(); si++) {
@@ -661,11 +668,18 @@ Move* GameState::makeBestMove() {
 	cout << "]" << endl;
 
 	//cout << "options=" << moveOptions.size() << endl;
-	cout << "totalnodes=" << totalnodes << endl;
+	cout << "total nodes=" << totalstats.totalnodes << endl;
+	cout << "illegal nodes=" << totalstats.illegalnodes << endl;
+	cout << "terminal nodes=" << totalstats.terminalnodes << endl;
+	cout << "leaf nodes=" << totalstats.leafnodes << endl;
+	cout << "cut-offs=" << totalstats.cutoffs << endl;
+	cout << "transpositions=" << totalstats.transpositions << endl;
 	cout << "time elapsed=" << elapsed*1000 << "msecs" << endl;
-	cout << "knods/s=" << (int)(totalnodes)/(elapsed*1000) << endl;
+	cout << "knods/s=" << (int)(totalstats.totalnodes)/(elapsed*1000) << endl;
 	
-	/*for(ti = topOptions.begin(); ti != topOptions.end(); ti++) {
+	/*
+	int c = 0;
+	for(ti = topOptions.begin(); ti != topOptions.end(); ti++) {
 		Option* o = *ti;
 		cout << "5 " << o->eval << " 0 0 ";
 		for(si = o->path.begin(); si != o->path.end(); si++) {
