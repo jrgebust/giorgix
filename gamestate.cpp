@@ -628,7 +628,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 Move* GameState::makeBestMove() {
 	Move* bestMove = NULL;	
-	int depth = 5;
+	int depth = 4;
 	forward_list<Move*>::iterator i;
 	forward_list<Option*> topOptions;
 	forward_list<Option*>::iterator ti;

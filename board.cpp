@@ -120,7 +120,7 @@ int Board::calculateEval() {
 			//space
 			//centipawns+= p->getMoveOptions()->size();
 			//development
- 			/*if(p->getType() != TYPE_PAWN && p->getType() != TYPE_KING && p->getType() != TYPE_ROOK) {
+ 			if(p->getType() != TYPE_PAWN && p->getType() != TYPE_KING && p->getType() != TYPE_ROOK) {
  				if(p->getMoves() > 0) {
 					//cout << p->getLongString() << ":" << p->getMoves() << endl;
 					centipawns= centipawns + 10;
@@ -129,7 +129,7 @@ int Board::calculateEval() {
 			if(p->getType() == TYPE_PAWN)
 				if(p->getMoves() > 0) {
 					centipawns= centipawns + 5;
-				}*/
+				}
 		}
 		for(i = blackPieces.begin(); i != blackPieces.end(); i++) {
 			Piece *p = *i;
@@ -140,7 +140,7 @@ int Board::calculateEval() {
 			//centipawns-= p->getMoveOptions()->size();
 
 			//development
-			/*if(p->getType() != TYPE_PAWN && p->getType() != TYPE_KING && p->getType() != TYPE_ROOK) {
+			if(p->getType() != TYPE_PAWN && p->getType() != TYPE_KING && p->getType() != TYPE_ROOK) {
 				if(p->getMoves() > 0) {
 					//cout << p->getLongString() << ":" << p->getMoves() << endl;
 					centipawns= centipawns - 10;
@@ -149,7 +149,7 @@ int Board::calculateEval() {
 			if(p->getType() == TYPE_PAWN)
 				if(p->getMoves() > 0) {
 					centipawns= centipawns - 5;
-				}*/
+				}
 		}
 		setEval(centipawns);
 		return getEval();

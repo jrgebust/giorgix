@@ -98,11 +98,20 @@ int main() {
 				game->getBoard()->displayWhitePieces();
 				game->getBoard()->displayBlackPieces();			
 				game->displayPastMoves();
-				game->displayMoveOptions();
-				game->getBoard()->calculateEval();
-				cout << "#Eval=" << game->getBoard()->getEval() << endl;
-				cout << "#Hash=" << game->getHash() << endl;
-				cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
+				if(game->getMoveOptions()->empty()) {
+					if(game->getBoard()->getCheckMate()) {
+						cout << "checkmated!!!" << endl;
+					}
+					else
+						cout << "draw!!!" << endl;
+				}
+				else {
+					game->displayMoveOptions();
+					game->getBoard()->calculateEval();
+					cout << "#Eval=" << game->getBoard()->getEval() << endl;
+					cout << "#Hash=" << game->getHash() << endl;
+					cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
+				}
 			}
 			else {
 				cout << "Illegal move!!!" << endl; 
