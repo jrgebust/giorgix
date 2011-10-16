@@ -203,7 +203,7 @@ Piece* Move::makeMove() {
 			
 			s_captured->setPiece(NULL);
 
-			//remove captured from piece list
+			//remove captured from piece forward_list
 			b->removePiece(captured);
 			
 			// move my piece
@@ -248,7 +248,7 @@ Piece* Move::makeMove() {
 			//clear the old attacked squares.and implicity remove myself as attacking piece from those squares
 			p->clearAttackedSquares();
 					
-			//remove this from piece list as we have a new one that replaced this
+			//remove this from piece forward_list as we have a new one that replaced this
 			b->removePiece(p);
 
 			//save pawn as promoted

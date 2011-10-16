@@ -17,8 +17,8 @@ class Board
 {
 private:
 	Square* square[MAX_WIDTH][MAX_HEIGHT];
-	list<Piece *> whitePieces;
-	list<Piece *> blackPieces;
+	forward_list<Piece *> whitePieces;
+	forward_list<Piece *> blackPieces;
 	GameState* gameState;	
 	int eval;
 	Piece* whiteKing;
@@ -35,7 +35,7 @@ public:
 	Piece* getKing(Color color);
 	void setKing(Color color, Piece* king);
 
-	list<Piece *>* getPieces(Color color);
+	forward_list<Piece *>* getPieces(Color color);
 
 	GameState* getGameState();
 	void setGameState(GameState* gameState);

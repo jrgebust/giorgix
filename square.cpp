@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include <cstdio>
 #include <sstream>
-#include <list>
+#include <forward_list>
 #include "square.h"
 
 using namespace std;
@@ -100,7 +100,7 @@ void Square::removeAttackingPiece(Piece* piece) {
 		attackingBlackPieces.remove(piece);
 }
 
-list<Piece *>* Square::getAttackingPieces(Color color) {
+forward_list<Piece *>* Square::getAttackingPieces(Color color) {
 	if(color == COLOR_WHITE)
 		return &attackingWhitePieces;
 	if(color == COLOR_BLACK)
@@ -110,7 +110,7 @@ list<Piece *>* Square::getAttackingPieces(Color color) {
 
 void Square::displayAttackingPieces(Color color) {
 	if(color == COLOR_WHITE) {
-		list<Piece *>::iterator i;
+		forward_list<Piece *>::iterator i;
 		cout << "#AttackingWhitePieces=[ ";
 		for(i=attackingWhitePieces.begin(); i != attackingWhitePieces.end(); i++) {
 			Piece *p = *i;
@@ -119,7 +119,7 @@ void Square::displayAttackingPieces(Color color) {
 		cout << "]" << endl;
 	}
 	if(color == COLOR_BLACK) {
-		list<Piece *>::iterator i;
+		forward_list<Piece *>::iterator i;
 		cout << "#AttackingBlackPieces=[ ";
 		for(i=attackingBlackPieces.begin(); i != attackingBlackPieces.end(); i++) {
 			Piece *p = *i;

@@ -1,10 +1,12 @@
 #ifndef GAMESTATE_H
 #define GAMESTATE_H
 
+#include <forward_list>
 #include <list>
 #include <set>
 #include <string>
 #include "piece.h"
+#include <unordered_map>
 
 #define MAX_EVAL 100000000
 
@@ -18,14 +20,14 @@ class Move;
 class MoveNode {
 public:
 	Move* move;
-	list<string> moveString;
+	forward_list<string> moveString;
 	int eval;
 	bool valid;
 };
 
 class Option {
 public:
-	list<string> path;
+	forward_list<string> path;
 	int eval;
 };
 
@@ -37,7 +39,7 @@ private:
 	//TODO: implement hashtable positions for checking repetitions
 	//Hashtable potitions;
 	
-	list<Move *> moveOptions;
+	forward_list<Move *> moveOptions;
 	list<string> pastMoves;
 	Square* squareEnPassant;
 
@@ -66,10 +68,10 @@ public:
 
 	void addMoveOptions(Move* move);
 	void removeMoveOptions(Move* move);
-	list<Move*>* getMoveOptions();
+	forward_list<Move*>* getMoveOptions();
 	int getNumberOptions();
 	void orderList();
-	Piece* getPieceMinVal(list<Piece*>* pieces);
+	Piece* getPieceMinVal(forward_list<Piece*>* pieces);
 
 	int makeMove(Move* move);
 	int undoMove(Move* move);
@@ -90,7 +92,7 @@ public:
 	void updateOtherStuff(Move* move);
 
 	int getEval(GameState* gamestate, Move* m, int depth);
-	MoveNode getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, list<Option*>* topOptions, int topdepth, unordered_map<unsigned int,int>* transTable, int* nodes);
+	MoveNode getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option*>* topOptions, int topdepth, unordered_map<unsigned int,int>* transTable, int* nodes);
 	unsigned int getHash();
 	static void getRandomBitStrings();
 };

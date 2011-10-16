@@ -2,7 +2,7 @@
 #define PIECE_H
 
 #include <string>
-#include <list>
+#include <forward_list>
 
 using namespace std;
 
@@ -20,8 +20,8 @@ private:
 	int absoluteValue;
 	int positionalValue;
 	Square* currentSquare;
-	list<Square *> attackedSquares;
-	list<Move *> moveOptions;
+	forward_list<Square *> attackedSquares;
+	forward_list<Move *> moveOptions;
 	int moves;
 
 public:
@@ -52,12 +52,12 @@ public:
 	void addAttackedSquares(Square* square);
 	void removeAttackedSquares(Square* square);
 	void clearAttackedSquares();
-	list<Square *>* getAttackedSquares();
+	forward_list<Square *>* getAttackedSquares();
 
 	void addMoveOptions(Move* move);
 	void removeMoveOptions(Move* move);
 	void clearMoveOptions();
-	list<Move *>* getMoveOptions();
+	forward_list<Move *>* getMoveOptions();
 
 	void displayMoveOptions();
 	void displayAttackedSquares();

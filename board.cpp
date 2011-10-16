@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include <cstdio>
 #include <sstream>
-#include <list>
+#include <forward_list>
 #include "board.h"
 #include "square.h"
 #include "piece.h"
@@ -41,7 +41,7 @@ void Board::removePiece(Piece* piece) {
 }
 
 void Board::displayWhitePieces() {
-	list<Piece *>::iterator i;
+	forward_list<Piece *>::iterator i;
 	cout << "#WhitePieces=[ ";
 	for(i=whitePieces.begin(); i != whitePieces.end(); i++) {
 		Piece *p = *i;
@@ -51,7 +51,7 @@ void Board::displayWhitePieces() {
 }
 
 void Board::displayBlackPieces() {
-	list<Piece *>::iterator i;
+	forward_list<Piece *>::iterator i;
 	cout << "#BlackPieces=[ ";
 	for(i=blackPieces.begin(); i != blackPieces.end(); i++) {
 		Piece *p = *i;
@@ -60,7 +60,7 @@ void Board::displayBlackPieces() {
 	cout << "]" << endl; 
 }
 
-list<Piece *>* Board::getPieces(Color color) {
+forward_list<Piece *>* Board::getPieces(Color color) {
 	if(color == COLOR_WHITE)
 		return &whitePieces;
 	if(color == COLOR_BLACK)
@@ -100,7 +100,7 @@ void Board::setEval(int eval) {
 }
 
 int Board::calculateEval() {
-	list<Piece *>::iterator i;	
+	forward_list<Piece *>::iterator i;
 	int centipawns = 0;
 	
 	if(getCheckMate()) {
@@ -157,7 +157,7 @@ int Board::calculateEval() {
 }
 
 bool Board::getCheckMate() {
-	if(getGameState()->getNumberOptions() == 0) {
+	if(getGameState()->getMoveOptions()->empty()) {
 		if(!getKing(getGameState()->getTurn())->getSquare()->getAttackingPieces(getGameState()->getOppTurn())->empty()) {
 			return true;
 		}
@@ -166,7 +166,7 @@ bool Board::getCheckMate() {
 }
 
 bool Board::getDraw() {
-	if(getGameState()->getNumberOptions() == 0) {
+	if(getGameState()->getMoveOptions()->empty()) {
 		if(getKing(getGameState()->getTurn())->getSquare()->getAttackingPieces(getGameState()->getOppTurn())->empty()) {
 			return true;
 		}
