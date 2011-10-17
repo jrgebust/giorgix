@@ -96,6 +96,7 @@ public:
 	MoveNode getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option*>* topOptions, int topdepth, unordered_map<unsigned int,int>* transTable, unordered_map<unsigned int,int>* hisheuristics, Stats* stats);
 	unsigned int getHash();
 	static void getRandomBitStrings();
+	int getQuiesce(GameState* gameState, int alpha, int beta);
 };
 
 #endif
