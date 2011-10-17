@@ -264,16 +264,16 @@ bool GameState::isLegal(Move* move) {
 
 void GameState::updateOtherStuff(Move* move) {
 
-	if(move->getOldSquare()->getPiece() && move->getOldSquare()->getPiece()->getType() == TYPE_PAWN) {
+	if(move->getNewSquare()->getPiece() && move->getNewSquare()->getPiece()->getType() == TYPE_PAWN) {
 		int oldy = move->getOldSquare()->getY();
 		int newy =  move->getNewSquare()->getY();
 		
 		if(abs((oldy - newy)) == 2) {
 			int x =  move->getOldSquare()->getX();
-			Color color = move->getOldSquare()->getPiece()->getColor();
+			Color color = move->getNewSquare()->getPiece()->getColor();
 			setSquareEnPassant(getBoard()->getSquare(
 				x,
-				color == COLOR_WHITE ? (oldy + 1) : (oldy - 1))); 
+				color == COLOR_WHITE ? (oldy + 1) : (oldy - 1)));
 			return;
 		}
 	}
@@ -518,9 +518,9 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			//cout << "depth=" << depth << ", move:" << move->getString() << endl;
 			gameState->makeBlindMove(move);
 			gameState->calculatePartialOptions(move);
-			
+
 			MoveNode a;
-			unsigned int hash = gameState->getHash();
+			/*unsigned int hash = gameState->getHash();
 			hash = hash ^ bitstrings[900+(depth-1)];
 			hi = transTable->find(hash);
 			if(hi != transTable->end()) {
@@ -533,8 +533,8 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				//cout << "first one!!" << endl;
 				a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
 				transTable->insert(int_pair(hash, a.eval));
-			}
-			//a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
+			}*/
+			a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
 			gameState->undoMove(move);
 			gameState->calculatePartialOptions(move);
 			
@@ -583,7 +583,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			gameState->calculatePartialOptions(move);
 			
 			MoveNode a;
-			unsigned int hash = gameState->getHash();
+			/*unsigned int hash = gameState->getHash();
 			hash = hash ^ bitstrings[900+(depth-1)];
 			hi = transTable->find(hash);
 			if(hi != transTable->end()) {
@@ -596,8 +596,8 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				//cout << "first time!!" << endl;
 				a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
 				transTable->insert(int_pair(hash, a.eval));
-			}
-			//a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
+			}*/
+			a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
 			gameState->undoMove(move);
 			gameState->calculatePartialOptions(move);
 			
@@ -848,11 +848,11 @@ int GameState::makeMove(Move* move) {
 	//add move to history
 	addPastMoves(move->getString());
 
-	//update other stuff like castle, en_passant, etc
-	updateOtherStuff(move);
-
 	//make move
 	move->makeMove();
+
+	//update other stuff like castle, en_passant, etc
+	updateOtherStuff(move);
 	
 	//switch turn	
 	if(getTurn() == COLOR_WHITE) {
@@ -919,6 +919,48 @@ void GameState::calculatePartialOptions(Move* m) {
 		me = newS->getPiece();
 	else
 		me = oldS->getPiece();
+
+	if(b->getGameState()->getSquareEnPassant()) {
+		pieces = *b->getGameState()->getSquareEnPassant()->getAttackingPieces(COLOR_WHITE);
+		for(i = pieces.begin(); i != pieces.end(); i++) {
+			Piece* p = *i;
+			if(p->getType() == TYPE_PAWN)
+				p->calculate();
+		}
+
+		pieces = *b->getGameState()->getSquareEnPassant()->getAttackingPieces(COLOR_BLACK);
+		for(i = pieces.begin(); i != pieces.end(); i++) {
+			Piece* p = *i;
+			if(p->getType() == TYPE_PAWN)
+				p->calculate();
+		}
+	}
+
+	if(m->getEnPassant()) {
+		pieces = *m->getEnPassant()->getAttackingPieces(COLOR_WHITE);
+		for(i = pieces.begin(); i != pieces.end(); i++) {
+			Piece* p = *i;
+			if(p->getType() == TYPE_PAWN)
+				p->calculate();
+		}
+
+		pieces = *m->getEnPassant()->getAttackingPieces(COLOR_BLACK);
+		for(i = pieces.begin(); i != pieces.end(); i++) {
+			Piece* p = *i;
+			if(p->getType() == TYPE_PAWN)
+				p->calculate();
+		}
+	}
+
+	if(me->getType() == TYPE_PAWN && abs(newS->getY() - oldS->getY()) == 2) {
+		if(b->getSquare(oldS->getX()-1, newS->getY()) && b->getSquare(oldS->getX()-1, newS->getY())->getPiece() && b->getSquare(oldS->getX()-1, newS->getY()) && b->getSquare(oldS->getX()-1, newS->getY())->getPiece()->getType() == TYPE_PAWN) {
+			b->getSquare(oldS->getX()-1, newS->getY())->getPiece()->calculate();
+		}
+			
+		if(b->getSquare(oldS->getX()+1, newS->getY()) && b->getSquare(oldS->getX()+1, newS->getY())->getPiece() && b->getSquare(oldS->getX()+1, newS->getY()) && b->getSquare(oldS->getX()+1, newS->getY())->getPiece()->getType() == TYPE_PAWN) {
+			b->getSquare(oldS->getX()+1, newS->getY())->getPiece()->calculate();
+		}
+	}
 	 
 	pieces = *oldS->getAttackingPieces(COLOR_WHITE);
 	for(i = pieces.begin(); i != pieces.end(); i++) {

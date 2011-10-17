@@ -53,7 +53,7 @@ int main(int argc, char *argv[]) {
 
 	stringstream s_str;
 
-	s_str << "d2d4 e7e6 c2c4 d8h4 g1f3 f8b4 b1d2 h4h6 a2a3 b4a5 b2b4 a5b6 c4c5 b6c5 d4c5 h6f6 a1b1 g8e7 c1b2 f6h6 e2e4 b7b6 f1e2 c8b7 e1g1 b6c5 b4c5 b7a6 e2a6 b8a6 d1c2 f7f6 c2c4 a6b8 e4e5 a7a6";
+	s_str << "d2d4 e7e6 c2c4 f8b4 b1d2 g8e7 d1b3 b4a5 b3b5 c7c6 b5b3 e8g8 g1f3 f8e8 e2e4 e8f8 f1d3 d8b6 b3c2 a5b4 e1g1 b6c7 a2a3 b4a5 b2b4 a5b6 c4c5 b6a5 b4a5 c7a5 d2c4 a5c7 g2g3 b7b5 c5b6 a7b6 c1f4 e6e5 f4e5 c7d8 f1b1 b6b5 c4d6 c8a6 e5f4 e7g6 e4e5 d8c7 h2h4 c7a7 h4h5 g6f4 g3f4 h7h6";
 
 	game = new GameState();
 	game->calculateOptions();
