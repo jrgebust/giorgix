@@ -534,7 +534,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
 				transTable->insert(int_pair(hash, a.eval));
 			}
-			//a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, nodes);
+			//a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
 			gameState->undoMove(move);
 			gameState->calculatePartialOptions(move);
 			
@@ -597,7 +597,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
 				transTable->insert(int_pair(hash, a.eval));
 			}
-			//a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, nodes);
+			//a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
 			gameState->undoMove(move);
 			gameState->calculatePartialOptions(move);
 			
