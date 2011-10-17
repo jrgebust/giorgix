@@ -112,45 +112,79 @@ int Board::calculateEval() {
 		return getEval();
 	}
 	else {
+
+		if(getGameState()->getShortCastle(COLOR_WHITE)) {
+			centipawns+=31;
+		}
+		if(getGameState()->getLongCastle(COLOR_WHITE)) {
+			centipawns+=30;
+		}
+
+		if(getGameState()->getShortCastle(COLOR_BLACK)) {
+			centipawns-=31;
+		}
+		if(getGameState()->getLongCastle(COLOR_BLACK)) {
+			centipawns-=30;
+		}
+
+		Piece* king = NULL;
+		int kingx, kingy;
+
+		king = getKing(COLOR_WHITE);
+		kingx = king->getSquare()->getX();
+		kingy = king->getSquare()->getY();
+
+		if(king->getMoves() > 0) {
+		
+			if(getSquare(kingx,kingy+1) && getSquare(kingx,kingy+1)->getPiece() && getSquare(kingx,kingy+1)->getPiece()->getType() == TYPE_PAWN)
+				centipawns+= 30;
+			if(getSquare(kingx-1,kingy+1) && getSquare(kingx-1,kingy+1)->getPiece() && getSquare(kingx-1,kingy+1)->getPiece()->getType() == TYPE_PAWN)
+				centipawns+= 25;
+			if(getSquare(kingx+1,kingy+1) && getSquare(kingx+1,kingy+1)->getPiece() && getSquare(kingx+1,kingy+1)->getPiece()->getType() == TYPE_PAWN)
+				centipawns+= 25;
+		}
+	
+		king = getKing(COLOR_BLACK);
+		kingx = king->getSquare()->getX();
+		kingy = king->getSquare()->getY();
+
+		if(king->getMoves() > 0) {
+		
+			if(getSquare(kingx,kingy-1) && getSquare(kingx,kingy-1)->getPiece() && getSquare(kingx,kingy-1)->getPiece()->getType() == TYPE_PAWN)
+				centipawns-= 30;
+			if(getSquare(kingx-1,kingy-1) && getSquare(kingx-1,kingy-1)->getPiece() && getSquare(kingx-1,kingy-1)->getPiece()->getType() == TYPE_PAWN)
+				centipawns-= 25;
+			if(getSquare(kingx+1,kingy-1) && getSquare(kingx+1,kingy-1)->getPiece() && getSquare(kingx+1,kingy-1)->getPiece()->getType() == TYPE_PAWN)
+				centipawns-= 25;
+		}
+		
+		int bishops=0;
+		
 		for(i = whitePieces.begin(); i != whitePieces.end(); i++) {
 			Piece *p = *i;
 			//material	
 			centipawns+= p->getAbsoluteValue();
 
-			//space
-			//centipawns+= p->getMoveOptions()->size();
-			//development
- 			/*if(p->getType() != TYPE_PAWN && p->getType() != TYPE_KING && p->getType() != TYPE_ROOK) {
- 				if(p->getMoves() > 0) {
-					//cout << p->getLongString() << ":" << p->getMoves() << endl;
-					centipawns= centipawns + 10;
-				}
-			}
-			if(p->getType() == TYPE_PAWN)
-				if(p->getMoves() > 0) {
-					centipawns= centipawns + 5;
-				}*/
+			if(p->getType() == TYPE_BISHOP)
+				bishops++;
 		}
+		if(bishops == 2)
+			centipawns+=20;
+
+		bishops = 0;
+		
 		for(i = blackPieces.begin(); i != blackPieces.end(); i++) {
 			Piece *p = *i;
 			//material
 			centipawns-= p->getAbsoluteValue();
 
-			//space
-			//centipawns-= p->getMoveOptions()->size();
-
-			//development
-			/*if(p->getType() != TYPE_PAWN && p->getType() != TYPE_KING && p->getType() != TYPE_ROOK) {
-				if(p->getMoves() > 0) {
-					//cout << p->getLongString() << ":" << p->getMoves() << endl;
-					centipawns= centipawns - 10;
-				}
-			}
-			if(p->getType() == TYPE_PAWN)
-				if(p->getMoves() > 0) {
-					centipawns= centipawns - 5;
-				}*/
+			if(p->getType() == TYPE_BISHOP)
+				bishops++;
 		}
+		
+		if(bishops == 2)
+			centipawns-=20;
+			
 		setEval(centipawns);
 		return getEval();
 	}

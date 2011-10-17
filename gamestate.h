@@ -97,6 +97,8 @@ public:
 	unsigned int getHash();
 	static void getRandomBitStrings();
 	int getQuiesce(GameState* gameState, int alpha, int beta);
+	bool getShortCastle(Color color);
+	bool getLongCastle(Color color);
 };
 
 #endif

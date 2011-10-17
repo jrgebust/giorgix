@@ -1290,25 +1290,25 @@ unsigned int GameState::getHash() {
 		hash = hash ^ bitstrings[pos+1];
 
 	/* short castle for white */	
-	if(getBoard()->getSquare(0,0)->getPiece() && getBoard()->getSquare(0,0)->getPiece()->getType() == TYPE_ROOK && getBoard()->getSquare(4,0)->getPiece() && getBoard()->getSquare(4,0)->getPiece()->getType() == TYPE_KING && getBoard()->getSquare(0,0)->getPiece()->getMoves() == 0 && getBoard()->getSquare(4,0)->getPiece()->getMoves() == 0)
+	if(getShortCastle(COLOR_WHITE))
 		hash = hash ^ bitstrings[pos+2];
 	else 
 		hash = hash ^ bitstrings[pos+3];
 
 	/* short castle for black */
-	if(getBoard()->getSquare(0,7)->getPiece() && getBoard()->getSquare(0,7)->getPiece()->getType() == TYPE_ROOK && getBoard()->getSquare(4,7)->getPiece() && getBoard()->getSquare(4,7)->getPiece()->getType() == TYPE_KING && getBoard()->getSquare(0,7)->getPiece()->getMoves() == 0 && getBoard()->getSquare(4,7)->getPiece()->getMoves() == 0)
+	if(getShortCastle(COLOR_BLACK))
 		hash = hash ^ bitstrings[pos+4];
 	else 
 		hash = hash ^ bitstrings[pos+5];
 
 	/* long castle for white */
-	if(getBoard()->getSquare(7,0)->getPiece() && getBoard()->getSquare(7,0)->getPiece()->getType() == TYPE_ROOK && getBoard()->getSquare(4,0)->getPiece() && getBoard()->getSquare(4,0)->getPiece()->getType() == TYPE_KING && getBoard()->getSquare(7,0)->getPiece()->getMoves() == 0 && getBoard()->getSquare(4,0)->getPiece()->getMoves() == 0)
+	if(getLongCastle(COLOR_WHITE))
 		hash = hash ^ bitstrings[pos+6];
 	else 
 		hash = hash ^ bitstrings[pos+7];
 
 		/* long castle for black */
-	if(getBoard()->getSquare(7,7)->getPiece() && getBoard()->getSquare(7,7)->getPiece()->getType() == TYPE_ROOK && getBoard()->getSquare(4,7)->getPiece() && getBoard()->getSquare(4,7)->getPiece()->getType() == TYPE_KING && getBoard()->getSquare(7,7)->getPiece()->getMoves() == 0 && getBoard()->getSquare(4,7)->getPiece()->getMoves() == 0)
+	if(getLongCastle(COLOR_BLACK))
 		hash = hash ^ bitstrings[pos+8];
 	else 
 		hash = hash ^ bitstrings[pos+9];
@@ -1320,4 +1320,31 @@ unsigned int GameState::getHash() {
 		hash = hash ^ bitstrings[pos+11+getSquareEnPassant()->getX()];
 
 	return hash;
+}
+
+
+bool GameState::getShortCastle(Color color) {
+	Piece* king = getBoard()->getKing(color);
+	Piece* rook = getBoard()->getSquare(7,((color == COLOR_WHITE) ? 0 : 7))->getPiece();
+
+	if(!rook || rook->getType() != TYPE_ROOK)
+		return false;
+	
+	if(king->getMoves() == 0 && rook->getMoves() == 0)
+		return true;
+
+	return false;
+}
+
+bool GameState::getLongCastle(Color color) {
+	Piece* king = getBoard()->getKing(color);
+	Piece* rook = getBoard()->getSquare(0,((color == COLOR_WHITE) ? 0 : 7))->getPiece();
+
+	if(!rook || rook->getType() != TYPE_ROOK)
+		return false;
+	
+	if(king->getMoves() == 0 && rook->getMoves() == 0)
+		return true;
+
+	return false;
 }
