@@ -319,11 +319,13 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics) {
 			continue;
 		}
 
-		unsigned int hash = m->getHash();
-		hi = hisheuristics->find(hash);
-		if(hi != hisheuristics->end()) {
-			val+= 1000 - hi->second*3/2;
-			//cout << "val=" << val << endl;
+		if(hisheuristics) {
+			unsigned int hash = m->getHash();
+			hi = hisheuristics->find(hash);
+			if(hi != hisheuristics->end()) {
+				val+= 1000 - hi->second*3/2;
+				//cout << "val=" << val << endl;
+			}
 		}
 		
 		//cout << "move: " << m->getString() << endl;
@@ -651,17 +653,26 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta) {
 	forward_list<Move*> sortedList;
 	forward_list<Move*>::iterator i;
 	Move* move = NULL;
-
+	static int c = 0 ;
 	//cout << "quiesce!" << endl;
 
-	if(gameState->getTurn() == COLOR_BLACK) {
+	
+// 	if(c==1000)
+// 		exit(0);
+
+ 	if(gameState->getTurn() == COLOR_WHITE) {
 		gameState->getBoard()->calculateEval();
 		int stand_pat = gameState->getBoard()->getEval();
+		
 		if(stand_pat >= beta)
 			return beta;
 		if(stand_pat > alpha)
 			alpha = stand_pat;
-		
+
+		c++;
+		//gameState->displayPastMoves();
+
+		gameState->orderList(NULL);
 		sortedList = gameState->moveOptions;
 		
 		for(i = sortedList.begin(); i != sortedList.end(); i++) {
@@ -690,9 +701,12 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta) {
 			return alpha;
 		if(stand_pat < beta)
 			beta = stand_pat;
-		
+
+		c++;
+		//gameState->displayPastMoves();
+		gameState->orderList(NULL);
 		sortedList = gameState->moveOptions;
-	
+
 		for(i = sortedList.begin(); i != sortedList.end(); i++) {
 			move = *i;
 			if(move->getNewSquare()->getPiece() || (move->getOldSquare()->getPiece()->getType() == TYPE_PAWN && gameState->getSquareEnPassant() == move->getNewSquare())) {
@@ -716,7 +730,7 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta) {
 
 Move* GameState::makeBestMove() {
 	Move* bestMove = NULL;	
-	int depth = 4;
+	int depth = 5;
 	forward_list<Move*>::iterator i;
 	forward_list<Option*> topOptions;
 	forward_list<Option*>::iterator ti;
