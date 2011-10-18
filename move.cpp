@@ -482,11 +482,11 @@ unsigned int Move::getHash() {
 		if(p->getType() == TYPE_KING)
 			pos+=6;
 	}
-	hash = hash ^ GameState::bitstrings[pos];
+	hash = hash ^ GameState::keybitstrings[pos];
 	
 	pos = (getNewSquare()->getX() * MAX_WIDTH + getNewSquare()->getY()) * 13;
 	
-	hash = hash ^ GameState::bitstrings[pos];
+	hash = hash ^ GameState::keybitstrings[pos];
 
 	return hash;
 }

@@ -53,9 +53,10 @@ int main(int argc, char *argv[]) {
 
 	stringstream s_str;
 
-	s_str << "d2d4 e7e6 c2c4 f8b4 b1d2 g8e7 d1b3 b4a5 b3b5 c7c6 b5b3 e8g8 g1f3 f8e8 e2e4 e8f8 f1d3 d8b6 b3c2 a5b4 e1g1 b6c7 a2a3 b4a5 b2b4 a5b6 c4c5 b6a5 b4a5 c7a5 d2c4 a5c7 g2g3 b7b5 c5b6 a7b6 c1f4 e6e5 f4e5 c7d8 f1b1 b6b5 c4d6 c8a6 e5f4 e7g6 e4e5 d8c7 h2h4 c7a7 h4h5 g6f4 g3f4 h7h6";
+	s_str << "d2d4 g8f6 c2c4 f6e4 b1d2 e4d2 c1d2 b8a6 g1f3 a6b8 a1c1 b8c6 d4d5 c6b8 e2e4 b8a6 f1d3 a6c5 d3b1 e7e6 e1g1 f8e7 b2b4 c5a6 a2a3 e8g8 d2c3 e6d5 e4d5 e7f6 c3f6 d8f6 d1d4 f6d4 f3d4 f8e8 f1e1 e8e1";
 
 	game = new GameState();
+	game->getRandomBitStrings();
 	game->calculateOptions();
 	game->displayBoard();
 	game->getBoard()->displayWhitePieces();

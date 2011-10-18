@@ -32,6 +32,8 @@ public:
 	int eval;
 };
 
+struct transTableEntry;
+
 class GameState 
 {
 private:
@@ -47,7 +49,8 @@ private:
 	void copyObj(const GameState& gSource);
 	
 public:
-	static unsigned int bitstrings[1000];
+	static unsigned int keybitstrings[1000];
+	static unsigned int lockbitstrings[1000];
 	GameState();
 	GameState(Color turn);
 	GameState(const GameState& gSource);
@@ -93,12 +96,12 @@ public:
 	void updateOtherStuff(Move* move);
 
 	int getEval(GameState* gamestate, Move* m, int depth);
-	MoveNode getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option*>* topOptions, int topdepth, unordered_map<unsigned int,int>* transTable, unordered_map<unsigned int,int>* hisheuristics, Stats* stats);
+	MoveNode getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option*>* topOptions, int topdepth, unordered_map<unsigned int,transTableEntry>* transTable, unordered_map<unsigned int,int>* hisheuristics, Stats* stats);
 	unsigned int getHash();
+	unsigned int getLock();
 	static void getRandomBitStrings();
 	int getQuiesce(GameState* gameState, int alpha, int beta);
 	bool getShortCastle(Color color);
 	bool getLongCastle(Color color);
 };
-
 #endif

@@ -17,11 +17,18 @@
 
 using namespace std;
 
-int bestEval;
-unsigned int GameState::bitstrings[1000];
-unordered_map <unsigned int,int> transtable;
-typedef pair <unsigned int, int> int_pair;
+struct transTableEntry {
+	unsigned int lock;
+	int eval;
+	bool valid;
+};
 
+int bestEval;
+unsigned int GameState::keybitstrings[1000];
+unsigned int GameState::lockbitstrings[1000];
+unordered_map <unsigned int,transTableEntry> transtable;
+typedef pair <unsigned int, int> int_pair;
+typedef pair <unsigned int, transTableEntry> tentry_pair;
 
 struct Stats{
 	int totalnodes;
@@ -454,11 +461,11 @@ int GameState::getEval(GameState* gamestate, Move* m, int depth) {
 	return 0;
 }
 
-MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option*>* topOptions, int topdepth, unordered_map<unsigned int,int>* transTable, unordered_map<unsigned int,int>* hisheuristics, Stats* stats) {
+MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option*>* topOptions, int topdepth, unordered_map<unsigned int,transTableEntry>* transTable, unordered_map<unsigned int,int>* hisheuristics, Stats* stats) {
 	forward_list<Move*> sortedList;
 	forward_list<Move*>::iterator i;
 	MoveNode mn;
-	unordered_map<unsigned int,int>::iterator hi;
+	unordered_map<unsigned int,transTableEntry>::iterator hi;
 	Move* move = NULL;
 	mn.move = NULL;
 	static int c= 0;
@@ -522,21 +529,29 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			gameState->calculatePartialOptions(move);
 
 			MoveNode a;
-			/*unsigned int hash = gameState->getHash();
-			hash = hash ^ bitstrings[900+(depth-1)];
+			unsigned int hash = gameState->getHash();
+			hash = hash ^ keybitstrings[900+(depth-1)];
+			unsigned int lock = gameState->getLock();
+			lock = lock ^ lockbitstrings[900+(depth-1)];
 			hi = transTable->find(hash);
-			if(hi != transTable->end()) {
-				//cout << "found already!!" << endl;
-				a.eval = (*hi).second;
-				a.valid = true;
+			if(hi != transTable->end() && ((*hi).second).lock == lock) {
+				a.eval = ((*hi).second).eval;
+				//cout << "found already!!" << "hash=" << hash << " lock=" << lock << " eval=" << a.eval << endl;
+				a.valid = ((*hi).second).valid;
 				stats->transpositions++;
 			}
 			else {
-				//cout << "first one!!" << endl;
+				//cout << "first one!!" << "hash=" << hash << " lock=" << lock << endl;
 				a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
-				transTable->insert(int_pair(hash, a.eval));
-			}*/
-			a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
+				//cout << "eval=" << a.eval << endl;
+				transTableEntry entry;
+				entry.eval = a.eval;
+				entry.lock = lock;
+				entry.valid = a.valid;
+				transTable->insert(tentry_pair(hash, entry));
+			}
+			//a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
+			
 			gameState->undoMove(move);
 			gameState->calculatePartialOptions(move);
 			
@@ -585,21 +600,29 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			gameState->calculatePartialOptions(move);
 			
 			MoveNode a;
-			/*unsigned int hash = gameState->getHash();
-			hash = hash ^ bitstrings[900+(depth-1)];
+unsigned int hash = gameState->getHash();
+			hash = hash ^ keybitstrings[900+(depth-1)];
+			unsigned int lock = gameState->getLock();
+			lock = lock ^ lockbitstrings[900+(depth-1)];
 			hi = transTable->find(hash);
-			if(hi != transTable->end()) {
-				//cout << "found already!!" << endl;
-				a.eval = (*hi).second;
-				a.valid = true;
+			if(hi != transTable->end() && ((*hi).second).lock == lock) {
+				a.eval = ((*hi).second).eval;
+				//cout << "found already!!" << "hash=" << hash << " lock=" << lock << " eval=" << a.eval << endl;
+				a.valid = ((*hi).second).valid;
 				stats->transpositions++;
 			}
 			else {
-				//cout << "first time!!" << endl;
+				//cout << "first one!!" << "hash=" << hash << " lock=" << lock << endl;
 				a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
-				transTable->insert(int_pair(hash, a.eval));
-			}*/
-			a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
+				//cout << "eval=" << a.eval << endl;
+				transTableEntry entry;
+				entry.eval = a.eval;
+				entry.lock = lock;
+				entry.valid = a.valid;
+				transTable->insert(tentry_pair(hash, entry));
+			}
+			//a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
+
 			gameState->undoMove(move);
 			gameState->calculatePartialOptions(move);
 			
@@ -653,12 +676,6 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta) {
 	forward_list<Move*> sortedList;
 	forward_list<Move*>::iterator i;
 	Move* move = NULL;
-	static int c = 0 ;
-	//cout << "quiesce!" << endl;
-
-	
-// 	if(c==1000)
-// 		exit(0);
 
  	if(gameState->getTurn() == COLOR_WHITE) {
 		gameState->getBoard()->calculateEval();
@@ -668,9 +685,6 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta) {
 			return beta;
 		if(stand_pat > alpha)
 			alpha = stand_pat;
-
-		c++;
-		//gameState->displayPastMoves();
 
 		gameState->orderList(NULL);
 		sortedList = gameState->moveOptions;
@@ -702,8 +716,6 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta) {
 		if(stand_pat < beta)
 			beta = stand_pat;
 
-		c++;
-		//gameState->displayPastMoves();
 		gameState->orderList(NULL);
 		sortedList = gameState->moveOptions;
 
@@ -1293,20 +1305,38 @@ void GameState::calculateOptions() {
 void GameState::getRandomBitStrings() {
 		srand(time(NULL));
 
-		if(bitstrings[0] != 0)
+		if(GameState::keybitstrings[0] != 0)
 			return;
 		int i = 0;
 		while (i < 1000) {
 			unsigned int r = rand();
 			bool found=false;
 			for(int j = 0; j < i; j++) {
-				if(bitstrings[j] == r) {
+				if(GameState::keybitstrings[j] == r) {
 					found = true;
 					break;
 				}
 			}
 			if(!found) {
-				bitstrings[i] = r;
+				GameState::keybitstrings[i] = r;
+				i++;
+			}
+		}
+
+		if(GameState::lockbitstrings[0] != 0)
+			return;
+		i = 0;
+		while (i < 1000) {
+			unsigned int r = rand();
+			bool found=false;
+			for(int j = 0; j < i; j++) {
+				if(GameState::lockbitstrings[j] == r) {
+					found = true;
+					break;
+				}
+			}
+			if(!found) {
+				GameState::lockbitstrings[i] = r;
 				i++;
 			}
 		}
@@ -1335,49 +1365,115 @@ unsigned int GameState::getHash() {
 				if(p->getType() == TYPE_KING)
 					pos+=6;
 			}
-			hash = hash ^ bitstrings[pos];
+			hash = hash ^ keybitstrings[pos];
 		}
 
 	/* color to move */	
 	pos = (64 * 13);
 	if(getTurn() == COLOR_WHITE)
-		hash = hash ^ bitstrings[pos];
+		hash = hash ^ keybitstrings[pos];
 	else
-		hash = hash ^ bitstrings[pos+1];
+		hash = hash ^ keybitstrings[pos+1];
 
 	/* short castle for white */	
 	if(getShortCastle(COLOR_WHITE))
-		hash = hash ^ bitstrings[pos+2];
+		hash = hash ^ keybitstrings[pos+2];
 	else 
-		hash = hash ^ bitstrings[pos+3];
+		hash = hash ^ keybitstrings[pos+3];
 
 	/* short castle for black */
 	if(getShortCastle(COLOR_BLACK))
-		hash = hash ^ bitstrings[pos+4];
+		hash = hash ^ keybitstrings[pos+4];
 	else 
-		hash = hash ^ bitstrings[pos+5];
+		hash = hash ^ keybitstrings[pos+5];
 
 	/* long castle for white */
 	if(getLongCastle(COLOR_WHITE))
-		hash = hash ^ bitstrings[pos+6];
+		hash = hash ^ keybitstrings[pos+6];
 	else 
-		hash = hash ^ bitstrings[pos+7];
+		hash = hash ^ keybitstrings[pos+7];
 
 		/* long castle for black */
 	if(getLongCastle(COLOR_BLACK))
-		hash = hash ^ bitstrings[pos+8];
+		hash = hash ^ keybitstrings[pos+8];
 	else 
-		hash = hash ^ bitstrings[pos+9];
+		hash = hash ^ keybitstrings[pos+9];
 
 	/* square en passant */
 	if(!getSquareEnPassant())
-		hash = hash ^ bitstrings[pos+10];
+		hash = hash ^ keybitstrings[pos+10];
 	else 
-		hash = hash ^ bitstrings[pos+11+getSquareEnPassant()->getX()];
+		hash = hash ^ keybitstrings[pos+11+getSquareEnPassant()->getX()];
 
 	return hash;
 }
 
+
+unsigned int GameState::getLock() {
+	unsigned int hash = 0;
+	int pos;
+	for(int i=0;i<MAX_WIDTH;i++)
+		for(int j=0;j<MAX_HEIGHT;j++) {
+			pos = (i*MAX_WIDTH+j)*13;
+			Piece* p = getBoard()->getSquare(i,j)->getPiece();
+			if(p != NULL) {
+				if(p->getColor() == COLOR_BLACK)
+					pos+=6;
+				if(p->getType() == TYPE_PAWN)
+					pos+=1;
+				if(p->getType() == TYPE_BISHOP)
+					pos+=2;
+				if(p->getType() == TYPE_KNIGHT)
+					pos+=3;
+				if(p->getType() == TYPE_ROOK)
+					pos+=4;
+				if(p->getType() == TYPE_QUEEN)
+					pos+=5;
+				if(p->getType() == TYPE_KING)
+					pos+=6;
+			}
+			hash = hash ^ lockbitstrings[pos];
+		}
+
+	/* color to move */	
+	pos = (64 * 13);
+	if(getTurn() == COLOR_WHITE)
+		hash = hash ^ lockbitstrings[pos];
+	else
+		hash = hash ^ lockbitstrings[pos+1];
+
+	/* short castle for white */	
+	if(getShortCastle(COLOR_WHITE))
+		hash = hash ^ lockbitstrings[pos+2];
+	else 
+		hash = hash ^ lockbitstrings[pos+3];
+
+	/* short castle for black */
+	if(getShortCastle(COLOR_BLACK))
+		hash = hash ^ lockbitstrings[pos+4];
+	else 
+		hash = hash ^ lockbitstrings[pos+5];
+
+	/* long castle for white */
+	if(getLongCastle(COLOR_WHITE))
+		hash = hash ^ lockbitstrings[pos+6];
+	else 
+		hash = hash ^ lockbitstrings[pos+7];
+
+		/* long castle for black */
+	if(getLongCastle(COLOR_BLACK))
+		hash = hash ^ lockbitstrings[pos+8];
+	else 
+		hash = hash ^ lockbitstrings[pos+9];
+
+	/* square en passant */
+	if(!getSquareEnPassant())
+		hash = hash ^ lockbitstrings[pos+10];
+	else 
+		hash = hash ^ lockbitstrings[pos+11+getSquareEnPassant()->getX()];
+
+	return hash;
+}
 
 bool GameState::getShortCastle(Color color) {
 	Piece* king = getBoard()->getKing(color);
