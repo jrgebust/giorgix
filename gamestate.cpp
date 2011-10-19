@@ -509,7 +509,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			gameState->calculatePartialOptions(move);
 
 			MoveNode a;
-			/*unsigned int hash = gameState->getHash();
+			unsigned int hash = gameState->getHash();
 			hash = hash ^ keybitstrings[900+(depth-1)];
 			unsigned int lock = gameState->getLock();
 			lock = lock ^ lockbitstrings[900+(depth-1)];
@@ -530,9 +530,8 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				entry.lock = lock;
 				entry.valid = a.valid;
 				transTable->insert(tentry_pair(hash, entry));
-			}*/
-			//if(depth == topdepth) cout << ", eval=" << a.eval << endl;
-			a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
+			}
+			//a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
 
 			//cout << "before undo" << endl;
 			gameState->undoMove(move);
@@ -607,7 +606,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			gameState->calculatePartialOptions(move);
 			
 			MoveNode a;
-			/*unsigned int hash = gameState->getHash();
+                        unsigned int hash = gameState->getHash();
 			hash = hash ^ keybitstrings[900+(depth-1)];
 			unsigned int lock = gameState->getLock();
 			lock = lock ^ lockbitstrings[900+(depth-1)];
@@ -628,9 +627,8 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				entry.lock = lock;
 				entry.valid = a.valid;
 				transTable->insert(tentry_pair(hash, entry));
-			}*/
-			//if(depth==topdepth) cout << ", eval=" << a.eval << endl;
-			a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
+			}
+			//a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
 
 			//cout << "before undo" << endl;
 			gameState->undoMove(move);
