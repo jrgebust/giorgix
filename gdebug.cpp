@@ -53,7 +53,7 @@ int main(int argc, char *argv[]) {
 
 	stringstream s_str;
 
-	s_str << "g2g3 g8f6 f1g2 f6g4 g1f3 b8a6 h2h3 g4h6 e1g1 a6b4 c2c3 b4d5 e2e4 d5f6 e4e5 f6g8 d2d4 g7g6 f1e1 h6f5 b1d2 f8h6 d2e4 h6c1 a1c1 g8h6 d1d3 f5g7 g3g4 g7e6 e4g5 e6f4 d3e4 f4g2 g1g2 d7d6 e5d6 d8d6 f3e5 f7f6 e5g6 h7g6 e4g6 e8d8 g6g7 d6c6 g2g1 h8e8 g7h6 f6g5 h6g5 c6f3";
+	s_str << "g2g3 g8f6 f1g2 f6g4 g1f3 b8a6 h2h3 g4h6 e1g1 a6b4 c2c3 b4d5 e2e4 d5f6 f1e1 f6h5 d2d4 h6g8 e4e5 g7g6 b1d2 f8h6 d2e4 h6c1 d1c1 h5g7 c1e3 g7f5 e3d3 g8h6 g3g4 f5g7 a1d1 g7e6 d4d5 e6f4 d3d2 g6g5 e4g5 f4g2 g1g2 h6g8 d2d3 h7h6 g5e4 h6h5 g4h5 h8h5 e4g3 h5h8 d3f5 d7d6 f5g5 c8h3 g2g1 e8f8 e5e6 f7f6 g5f4 f8g7 f3h4 h8h7 g1h2 h3e6 d5e6 g7f8 h2g2 h7g7 h4f5 g7g6 e1h1 d8e8 f4h6 g8h6 f5h6 e8a4 d1d4 a4a2 d4b4 a2e6 h1h3 c7c5 b4h4 e6b3 h6f5 b3d5";
 
 	game = new GameState();
 	game->getRandomBitStrings();

@@ -509,7 +509,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			gameState->calculatePartialOptions(move);
 
 			MoveNode a;
-			unsigned int hash = gameState->getHash();
+			/*unsigned int hash = gameState->getHash();
 			hash = hash ^ keybitstrings[900+(depth-1)];
 			unsigned int lock = gameState->getLock();
 			lock = lock ^ lockbitstrings[900+(depth-1)];
@@ -530,9 +530,9 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				entry.lock = lock;
 				entry.valid = a.valid;
 				transTable->insert(tentry_pair(hash, entry));
-			}
+			}*/
 			//if(depth == topdepth) cout << ", eval=" << a.eval << endl;
-			//a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
+			a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
 
 			//cout << "before undo" << endl;
 			gameState->undoMove(move);
@@ -545,13 +545,14 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				if(depth == 0) {
 					bool quiet = true;
 					
-					if(topdepth == 4) {
+					/*if(topdepth == 4) {
 						mn.eval = getQuiesce(gameState, alpha, beta);
 					}
 					else {
 						gameState->getBoard()->calculateEval();
 						mn.eval = gameState->getBoard()->getEval();
-					}
+					}*/
+					mn.eval = getQuiesce(gameState, alpha, beta);
 					mn.move = NULL;
 					mn.valid = true;
 					stats->leafnodes++;
@@ -606,7 +607,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			gameState->calculatePartialOptions(move);
 			
 			MoveNode a;
-			unsigned int hash = gameState->getHash();
+			/*unsigned int hash = gameState->getHash();
 			hash = hash ^ keybitstrings[900+(depth-1)];
 			unsigned int lock = gameState->getLock();
 			lock = lock ^ lockbitstrings[900+(depth-1)];
@@ -627,9 +628,9 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				entry.lock = lock;
 				entry.valid = a.valid;
 				transTable->insert(tentry_pair(hash, entry));
-			}
+			}*/
 			//if(depth==topdepth) cout << ", eval=" << a.eval << endl;
-			//a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
+			a = getAlphaBeta(gameState, (depth-1), alpha, beta, topOptions, topdepth, transTable, hisheuristics, stats);
 
 			//cout << "before undo" << endl;
 			gameState->undoMove(move);
@@ -649,14 +650,15 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				//base case
 				if(depth == 0) {
 					bool quiet = true;
-					
-					if(topdepth == 4) {
+				
+					/*if(topdepth == 4) {
 						mn.eval = getQuiesce(gameState, alpha, beta);
 					}
 					else {
 						gameState->getBoard()->calculateEval();
 						mn.eval = gameState->getBoard()->getEval();
-					}
+					}*/
+					mn.eval = getQuiesce(gameState, alpha, beta);
 					mn.move = NULL;
 					mn.valid = true;
 					stats->leafnodes++;
@@ -707,6 +709,8 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta) {
 	forward_list<Move*> sortedList;
 	forward_list<Move*>::iterator i;
 	Move* move = NULL;
+
+	gameState->displayPastMoves();
 
  	if(gameState->getTurn() == COLOR_WHITE) {
 		gameState->getBoard()->calculateEval();
@@ -1145,7 +1149,6 @@ void GameState::calculateOptions() {
 	for(ip = ap->begin(); ip != ap->end(); ip++) {
 		attacking++;
 	}
-
 
 	if(attacking >= 2) {
 		//moveOptions.splice_after(moveOptions.end(), kingOptions);
