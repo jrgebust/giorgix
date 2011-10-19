@@ -283,12 +283,10 @@ void Board::setInitialPosition() {
 	getSquare(7, 7)->setPiece(new Rook(getSquare(7, 7), COLOR_BLACK));
 
 
-	/*setKing(COLOR_WHITE, new King(getSquare(4, 0), COLOR_WHITE));
-	setKing(COLOR_BLACK, new King(getSquare(4, 7), COLOR_BLACK));
-	getSquare(4, 0)->setPiece(getKing(COLOR_WHITE));
-	getSquare(5, 1)->setPiece(new Pawn(getSquare(5, 1), COLOR_WHITE));
-	getSquare(7, 3)->setPiece(new Bishop(getSquare(7, 3), COLOR_WHITE));
-	getSquare(2, 4)->setPiece(new Bishop(getSquare(2, 4), COLOR_BLACK));
-	getSquare(4, 7)->setPiece(getKing(COLOR_BLACK));
-	getSquare(6, 5)->setPiece(new Queen(getSquare(6, 5), COLOR_BLACK));*/
+/*	setKing(COLOR_WHITE, new King(getSquare(0, 0), COLOR_WHITE));
+	setKing(COLOR_BLACK, new King(getSquare(7, 7), COLOR_BLACK));
+	getSquare(0, 0)->setPiece(getKing(COLOR_WHITE));
+	getSquare(7, 7)->setPiece(getKing(COLOR_BLACK));
+	getSquare(1, 3)->setPiece(new Queen(getSquare(1, 3), COLOR_BLACK));
+	getSquare(2, 5)->setPiece(new Queen(getSquare(2, 5), COLOR_BLACK));*/
 }

@@ -53,7 +53,7 @@ int main(int argc, char *argv[]) {
 
 	stringstream s_str;
 
-	s_str << "d2d4 g8f6 c2c4 f6e4 b1d2 e4d2 c1d2 b8a6 g1f3 a6b8 a1c1 b8c6 d4d5 c6b8 e2e4 b8a6 f1d3 a6c5 d3b1 e7e6 e1g1 f8e7 b2b4 c5a6 a2a3 e8g8 d2c3 e6d5 e4d5 e7f6 c3f6 d8f6 d1d4 f6d4 f3d4 f8e8 f1e1 e8e1";
+	s_str << "g2g3 g8f6 f1g2 f6g4 g1f3 b8a6 h2h3 g4h6 e1g1 a6b4 c2c3 b4d5 e2e4 d5f6 e4e5 f6g8 d2d4 g7g6 f1e1 h6f5 b1d2 f8h6 d2e4 h6c1 a1c1 g8h6 d1d3 f5g7 g3g4 g7e6 e4g5 e6f4 d3e4 f4g2 g1g2 d7d6 e5d6 d8d6 f3e5 f7f6 e5g6 h7g6 e4g6 e8d8 g6g7 d6c6 g2g1 h8e8 g7h6 f6g5 h6g5 c6f3";
 
 	game = new GameState();
 	game->getRandomBitStrings();
@@ -79,20 +79,6 @@ int main(int argc, char *argv[]) {
 		}
 	}
 
-	/*GameState gs = *game;
-	GameState* newgamestate = &gs;
-
-	cout << "New Game State!!!!!!!!!!!" << endl;
-	//newgamestate->calculateOptions();
-	newgamestate->displayBoard();
-	newgamestate->getBoard()->displayWhitePieces();
-	newgamestate->getBoard()->displayBlackPieces();			
-	newgamestate->displayPastMoves();
-	newgamestate->displayMoveOptions();
-	newgamestate->getBoard()->calculateEval();
-	cout << "#Eval=" << newgamestate->getBoard()->getEval() << endl;
-	cout << ((newgamestate->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
-*/
 	while (getline(cin, line)){
 		if(line.find("protover")==0) {
 			cout << "feature myname=\"Jorchess 2011.09.18\"" << endl;
