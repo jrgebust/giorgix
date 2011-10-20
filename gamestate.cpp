@@ -514,17 +514,18 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		}
 		
 		if(!anyvalid) {
-			if(gameState->getBoard()->getCheckMate() || gameState->getBoard()->getDraw()) {
-				stats->terminalnodes++;
-				gameState->getBoard()->calculateEval();
-				node.eval = gameState->getBoard()->getEval();
-				if(gameState->getBoard()->getCheckMate()) {
-					node.eval+= ((gameState->getOppTurn() == COLOR_WHITE) ? depth : -depth);
-				}
-				node.move = NULL;
-				node.valid = true;
-				return node;
+			/* validate terminal node (checkmate or draw) */
+			Piece* king = gameState->getBoard()->getKing(gameState->getTurn());
+			if(!king->getSquare()->getAttackingPieces(gameState->getOppTurn())->empty()) {
+				node.eval = gameState->getTurn() == COLOR_WHITE ? -(MAX_EVAL+depth) : (MAX_EVAL+depth);
 			}
+			else {
+				node.eval = 0;
+			}
+			stats->terminalnodes++;
+			node.move = NULL;
+			node.valid = true;
+			return node;
 		}
 	
 		node.eval = alpha;
@@ -597,17 +598,18 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		}
 		
 		if(!anyvalid) {
-			if(gameState->getBoard()->getCheckMate() || gameState->getBoard()->getDraw()) {
-				stats->terminalnodes++;
-				gameState->getBoard()->calculateEval();
-				node.eval = gameState->getBoard()->getEval();
-				if(gameState->getBoard()->getCheckMate()) {
-					node.eval+= ((gameState->getOppTurn() == COLOR_WHITE) ? depth : -depth);
-				}
-				node.move = NULL;
-				node.valid = true;
-				return node;
+			/* validate terminal node (checkmate or draw) */
+			Piece* king = gameState->getBoard()->getKing(gameState->getTurn());
+			if(!king->getSquare()->getAttackingPieces(gameState->getOppTurn())->empty()) {
+				node.eval = gameState->getTurn() == COLOR_WHITE ? -(MAX_EVAL+depth) : (MAX_EVAL+depth);
 			}
+			else {
+				node.eval = 0;
+			}
+			stats->terminalnodes++;
+			node.move = NULL;
+			node.valid = true;
+			return node;
 		}
 		
 		node.eval = beta;
