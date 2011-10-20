@@ -95,7 +95,6 @@ public:
 	void calculatePartialOptions(Move* m);
 	void updateOtherStuff(Move* move);
 
-	int getEval(GameState* gamestate, Move* m, int depth);
 	MoveNode getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option*>* topOptions, int topdepth, unordered_map<unsigned int,transTableEntry>* transTable, unordered_map<unsigned int,int>* hisheuristics, Stats* stats);
 	unsigned int getHash();
 	unsigned int getLock();
