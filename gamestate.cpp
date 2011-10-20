@@ -77,12 +77,14 @@ GameState::GameState() {
 	setBoard(new Board());
 	getBoard()->setInitialPosition();
 	setTurn(COLOR_WHITE);
+	squareEnPassant = NULL;
 }
 
 GameState::GameState(Color turn) {
 	setBoard(new Board());
 	getBoard()->setInitialPosition();
 	setTurn(turn);
+	squareEnPassant = NULL;
 }
 
 void GameState::copyObj(const GameState& gSource) {
