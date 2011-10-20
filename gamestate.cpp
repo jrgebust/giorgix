@@ -708,8 +708,6 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta) {
 	forward_list<Move*>::iterator i;
 	Move* move = NULL;
 
-	gameState->displayPastMoves();
-
  	if(gameState->getTurn() == COLOR_WHITE) {
 		gameState->getBoard()->calculateEval();
 		int stand_pat = gameState->getBoard()->getEval();
@@ -1083,17 +1081,17 @@ void GameState::calculatePartialOptions(Move* m) {
 	}
 
 	// Get own move options just in case it was a move (not undo) 
-	if (!oldS->getPiece()) {
-		moveOptions.clear();
-		
-		own = getBoard()->getPieces(getTurn());
-		for(i=own->begin(); i != own->end(); i++) {
-			Piece *p = *i;
-			forward_list<Move*> pieceMoveOptions = *(p->getMoveOptions());
-			//moveOptions.splice_after(moveOptions.end(), pieceMoveOptions);
-			moveOptions.merge(pieceMoveOptions);
-		}
+	//if (!oldS->getPiece()) {
+	moveOptions.clear();
+
+	own = getBoard()->getPieces(getTurn());
+	for(i=own->begin(); i != own->end(); i++) {
+		Piece *p = *i;
+		forward_list<Move*> pieceMoveOptions = *(p->getMoveOptions());
+		//moveOptions.splice_after(moveOptions.end(), pieceMoveOptions);
+		moveOptions.merge(pieceMoveOptions);
 	}
+	//}
 }
 
 void GameState::calculateRawOptions() {
