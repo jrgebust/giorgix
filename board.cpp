@@ -104,7 +104,7 @@ int Board::calculateEval() {
 	int centipawns = 0;
 	
 	if(getCheckMate()) {
-		setEval(getGameState()->getTurn() == COLOR_WHITE ? -MAX_EVAL : MAX_EVAL);
+		setEval(-MAX_EVAL);
 		return getEval();
 	}
 	else if(getDraw()) {
@@ -113,24 +113,24 @@ int Board::calculateEval() {
 	}
 	else {
 
-		if(getGameState()->getShortCastle(COLOR_WHITE)) {
+		if(getGameState()->getShortCastle(getGameState()->getTurn())) {
 			centipawns+=31;
 		}
-		if(getGameState()->getLongCastle(COLOR_WHITE)) {
+		if(getGameState()->getLongCastle(getGameState()->getTurn())) {
 			centipawns+=30;
 		}
 
-		if(getGameState()->getShortCastle(COLOR_BLACK)) {
+		if(getGameState()->getShortCastle(getGameState()->getOppTurn())) {
 			centipawns-=31;
 		}
-		if(getGameState()->getLongCastle(COLOR_BLACK)) {
+		if(getGameState()->getLongCastle(getGameState()->getOppTurn())) {
 			centipawns-=30;
 		}
 
 		Piece* king = NULL;
 		int kingx, kingy;
 
-		king = getKing(COLOR_WHITE);
+		king = getKing(getGameState()->getTurn());
 		kingx = king->getSquare()->getX();
 		kingy = king->getSquare()->getY();
 
@@ -144,7 +144,7 @@ int Board::calculateEval() {
 				centipawns+= 25;
 		}
 	
-		king = getKing(COLOR_BLACK);
+		king = getKing(getGameState()->getOppTurn());
 		kingx = king->getSquare()->getX();
 		kingy = king->getSquare()->getY();
 
@@ -159,30 +159,40 @@ int Board::calculateEval() {
 		}
 		
 		int bishops=0;
-		
+
 		for(i = whitePieces.begin(); i != whitePieces.end(); i++) {
 			Piece *p = *i;
-			//material	
-			centipawns+= p->getAbsoluteValue();
+			//material
+			if(getGameState()->getTurn() == COLOR_WHITE)
+				centipawns+= p->getAbsoluteValue();
+			else
+				centipawns-= p->getAbsoluteValue();
 
 			if(p->getType() == TYPE_BISHOP)
 				bishops++;
 		}
-		if(bishops == 2)
+		if(bishops == 2 && getGameState()->getTurn() == COLOR_WHITE)
 			centipawns+=20;
+		else if (bishops == 2 && getGameState()->getOppTurn() == COLOR_WHITE)
+			centipawns-=20;
 
 		bishops = 0;
 		
 		for(i = blackPieces.begin(); i != blackPieces.end(); i++) {
 			Piece *p = *i;
 			//material
-			centipawns-= p->getAbsoluteValue();
+			if(getGameState()->getTurn() == COLOR_BLACK)
+				centipawns+= p->getAbsoluteValue();
+			else
+				centipawns-= p->getAbsoluteValue();
 
 			if(p->getType() == TYPE_BISHOP)
 				bishops++;
 		}
 		
-		if(bishops == 2)
+		if(bishops == 2 && getGameState()->getTurn() == COLOR_BLACK)
+			centipawns+=20;
+		else if (bishops == 2 && getGameState()->getOppTurn() == COLOR_BLACK)
 			centipawns-=20;
 			
 		setEval(centipawns);
