@@ -54,8 +54,8 @@ public:
 	void clearAttackedSquares();
 	forward_list<Square *>* getAttackedSquares();
 
-	void addMoveOptions(Move* move);
-	void removeMoveOptions(Move* move);
+	void addMoveOptions(unsigned short int move);
+	void removeMoveOptions(unsigned short int move);
 	void clearMoveOptions();
 	forward_list<Move *>* getMoveOptions();
 
