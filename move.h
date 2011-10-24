@@ -28,6 +28,7 @@ public:
 	Move(Square* oldSquare, Square* newSquare);
 	Move(Square* oldSquare, Square* newSquare, Promotion promotion);
 	Move(Board* board, string movestr);
+	Move(Board* board, unsigned short id);
 
 	Piece* makeMove();
 	void undoMove();

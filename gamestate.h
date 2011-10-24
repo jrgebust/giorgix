@@ -20,7 +20,7 @@ struct Stats;
 
 class MoveNode {
 public:
-	Move* move;
+	unsigned short int move;
 	forward_list<string> moveString;
 	int eval;
 	bool valid;
@@ -42,7 +42,7 @@ private:
 	//TODO: implement hashtable positions for checking repetitions
 	//Hashtable potitions;
 	
-	forward_list<Move *> moveOptions;
+	forward_list<unsigned short int> moveOptions;
 	list<string> pastMoves;
 	Square* squareEnPassant;
 
@@ -70,9 +70,9 @@ public:
 	void removePastMoves();
 	list<string>* getPastMoves();
 
-	void addMoveOptions(Move* move);
-	void removeMoveOptions(Move* move);
-	forward_list<Move*>* getMoveOptions();
+	void addMoveOptions(unsigned short int move);
+	void removeMoveOptions(unsigned short int move);
+	forward_list<unsigned short int>* getMoveOptions();
 	int getNumberOptions();
 	void orderList(unordered_map<unsigned int,int>* hisheuristics);
 	Piece* getPieceMinVal(forward_list<Piece*>* pieces);
@@ -80,7 +80,7 @@ public:
 	int makeMove(Move* move);
 	int undoMove(Move* move);
 	int makeBlindMove(Move* move);
-	Move* makeBestMove();
+	unsigned short int makeBestMove();
 
 	void displayBoard();
 	void displayPastMoves();

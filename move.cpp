@@ -67,6 +67,40 @@ Move::Move(Board* board, string movestr) {
 	setEval(0);
 }
 
+Move::Move(Board* board, unsigned short id) {
+	int y2 = (id & 0x0007) >> 0;
+	int x2 = (id & 0x0038) >> 3;
+	int y1 = (id & 0x01C0) >> 6;
+	int x1 = (id & 0x0E00) >> 9;
+	int type = (id & 0xF000) >> 12;
+	switch(type) {
+		case 0:
+			setPromotion(PROMOTION_NONE);
+			break;
+		case 1:
+			setPromotion(PROMOTION_BISHOP);
+			break;
+		case 2:
+			setPromotion(PROMOTION_KNIGHT);
+			break;
+		case 3:
+			setPromotion(PROMOTION_ROOK);
+			break;
+		case 4:
+			setPromotion(PROMOTION_QUEEN);
+			break;
+		default:
+			setPromotion(PROMOTION_NONE);
+			break;
+	}
+	setOldSquare(board->getSquare(x1,y1));
+	setNewSquare(board->getSquare(x2,y2));
+	setConsumed(false);
+	setCaptured(NULL);
+	setPromoted(NULL);
+	setEval(0);
+}
+
 Promotion Move::getPromotion() {
 	return promotion;
 }

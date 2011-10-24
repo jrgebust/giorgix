@@ -125,8 +125,8 @@ void Piece::displayMoveOptions() {
 	forward_list<unsigned short int>::iterator i;
 	cout << "#MoveOptions=[ ";
 	for(i=moveOptions.begin(); i != moveOptions.end(); i++) {
-		Move *m = new Move(getSquare()->getBoard(), (*i));
-		cout << m->getString() << " "; 
+		Move m(getSquare()->getBoard(), (*i));
+		cout << m.getString() << " ";
 	}
 	cout << "]" << endl; 
 }

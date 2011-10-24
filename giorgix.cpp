@@ -71,13 +71,13 @@ int main() {
 		}	
 		else if(line.find("usermove")==0) {
 			string omove;
-			Move* m = NULL;
+			unsigned short int m = 0;
 			omove = line.substr(9);
 			if(!playMove(game, omove)) {
 				game->calculateOptions();
 				game->displayBoard();
 				game->getBoard()->displayWhitePieces();
-				game->getBoard()->displayBlackPieces();			
+				game->getBoard()->displayBlackPieces();
 				game->displayPastMoves();
 				game->displayMoveOptions();
 				game->getBoard()->calculateEval();
@@ -85,8 +85,10 @@ int main() {
 				cout << "#Hash=" << game->getHash() << endl;
 				cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
 				m = game->makeBestMove();
+				cout << "after makeBestMove()" << endl;
 				if(m) {
-					cout << "move " << m->getString() << endl;	
+					Move move(game->getBoard(), m);
+					cout << "move " << move.getString() << endl;
 				}
 				else {
 					cout << "checkmated!!!" << endl;
@@ -96,7 +98,7 @@ int main() {
 				game->calculateOptions();
 				game->displayBoard();
 				game->getBoard()->displayWhitePieces();
-				game->getBoard()->displayBlackPieces();			
+				game->getBoard()->displayBlackPieces();
 				game->displayPastMoves();
 				if(game->getMoveOptions()->empty()) {
 					if(game->getBoard()->getCheckMate()) {
