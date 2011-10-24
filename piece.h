@@ -21,7 +21,7 @@ private:
 	int positionalValue;
 	Square* currentSquare;
 	forward_list<Square *> attackedSquares;
-	forward_list<unsigned short int> moveOptions;
+	forward_list<unsigned int> moveOptions;
 	int moves;
 
 public:
@@ -54,10 +54,10 @@ public:
 	void clearAttackedSquares();
 	forward_list<Square *>* getAttackedSquares();
 
-	void addMoveOptions(unsigned short int move);
-	void removeMoveOptions(unsigned short int move);
+	void addMoveOptions(unsigned int move);
+	void removeMoveOptions(unsigned int move);
 	void clearMoveOptions();
-	forward_list<unsigned short int>* getMoveOptions();
+	forward_list<unsigned int>* getMoveOptions();
 
 	void displayMoveOptions();
 	void displayAttackedSquares();

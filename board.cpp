@@ -130,32 +130,46 @@ int Board::calculateEval() {
 		Piece* king = NULL;
 		int kingx, kingy;
 
-		king = getKing(getGameState()->getTurn());
+		king = getKing(COLOR_WHITE);
 		kingx = king->getSquare()->getX();
 		kingy = king->getSquare()->getY();
 
 		if(king->getMoves() > 0) {
-		
+			int kingsafety = 0;
 			if(getSquare(kingx,kingy+1) && getSquare(kingx,kingy+1)->getPiece() && getSquare(kingx,kingy+1)->getPiece()->getType() == TYPE_PAWN)
-				centipawns+= 30;
+				kingsafety+= 30;
 			if(getSquare(kingx-1,kingy+1) && getSquare(kingx-1,kingy+1)->getPiece() && getSquare(kingx-1,kingy+1)->getPiece()->getType() == TYPE_PAWN)
-				centipawns+= 25;
+				kingsafety+= 25;
 			if(getSquare(kingx+1,kingy+1) && getSquare(kingx+1,kingy+1)->getPiece() && getSquare(kingx+1,kingy+1)->getPiece()->getType() == TYPE_PAWN)
-				centipawns+= 25;
+				kingsafety+= 25;
+
+			if(getGameState()->getTurn() == COLOR_WHITE) {
+				centipawns+=kingsafety;
+			}
+			else {
+				centipawns-=kingsafety;
+			}
 		}
 	
-		king = getKing(getGameState()->getOppTurn());
+		king = getKing(COLOR_BLACK);
 		kingx = king->getSquare()->getX();
 		kingy = king->getSquare()->getY();
 
 		if(king->getMoves() > 0) {
-		
+			int kingsafety = 0;
 			if(getSquare(kingx,kingy-1) && getSquare(kingx,kingy-1)->getPiece() && getSquare(kingx,kingy-1)->getPiece()->getType() == TYPE_PAWN)
 				centipawns-= 30;
 			if(getSquare(kingx-1,kingy-1) && getSquare(kingx-1,kingy-1)->getPiece() && getSquare(kingx-1,kingy-1)->getPiece()->getType() == TYPE_PAWN)
 				centipawns-= 25;
 			if(getSquare(kingx+1,kingy-1) && getSquare(kingx+1,kingy-1)->getPiece() && getSquare(kingx+1,kingy-1)->getPiece()->getType() == TYPE_PAWN)
 				centipawns-= 25;
+
+			if(getGameState()->getTurn() == COLOR_BLACK) {
+				centipawns+=kingsafety;
+			}
+			else {
+				centipawns-=kingsafety;
+			}
 		}
 		
 		int bishops=0;

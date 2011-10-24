@@ -104,11 +104,11 @@ forward_list<Square *>* Piece::getAttackedSquares() {
 	return &attackedSquares;
 }
 
-void Piece::addMoveOptions(unsigned short int move) {
+void Piece::addMoveOptions(unsigned int move) {
 	moveOptions.push_front(move);
 }
 
-void Piece::removeMoveOptions(unsigned short int move) {
+void Piece::removeMoveOptions(unsigned int move) {
 	moveOptions.remove(move);
 }
 
@@ -116,13 +116,13 @@ void Piece::clearMoveOptions() {
 	moveOptions.clear();
 }
 
-forward_list<unsigned short int>* Piece::getMoveOptions() {
+forward_list<unsigned int>* Piece::getMoveOptions() {
 	return &moveOptions;
 }
 
 
 void Piece::displayMoveOptions() {
-	forward_list<unsigned short int>::iterator i;
+	forward_list<unsigned int>::iterator i;
 	cout << "#MoveOptions=[ ";
 	for(i=moveOptions.begin(); i != moveOptions.end(); i++) {
 		Move m(getSquare()->getBoard(), (*i));
@@ -211,11 +211,11 @@ void Pawn::calculate() {
 			if(b->getSquare(x+i,y+j) && 
 				((b->getSquare(x+i,y+j)->getPiece() && (b->getSquare(x+i,y+j)->getPiece()->getColor() != getColor())) ||
 				(b->getSquare(x+i,y+j)->getEnPassant() && b->getGameState()->getTurn() == getColor()))) {
-					unsigned short int move = 0;
-					move |= ((unsigned short int)getSquare()->getX() << 9);
-					move |= ((unsigned short int)getSquare()->getY() << 6);
-					move |= ((unsigned short int)(x+i) << 3);
-					move |= (unsigned short int)(y+j);
+					unsigned int move = 0;
+					move |= ((unsigned int)getSquare()->getX() << 9);
+					move |= ((unsigned int)getSquare()->getY() << 6);
+					move |= ((unsigned int)(x+i) << 3);
+					move |= (unsigned int)(y+j);
 					if(((getColor()==COLOR_WHITE)&&(y+j) == (MAX_HEIGHT - 1)) ||
 					((getColor()==COLOR_BLACK) && ((y+j) == 0))) {
 						addMoveOptions((move|(PROMOTION_BISHOP << 12)));
@@ -232,11 +232,11 @@ void Pawn::calculate() {
 		//advancing
 		if ((b->getSquare(x,y+j)) && 
 			!b->getSquare(x,y+j)->getPiece()) {
-			unsigned short int move = 0;
-			move |= ((unsigned short int)getSquare()->getX() << 9);
-			move |= ((unsigned short int)getSquare()->getY() << 6);
-			move |= ((unsigned short int)(x) << 3);
-			move |= (unsigned short int)(y+j);
+			unsigned int move = 0;
+			move |= ((unsigned int)getSquare()->getX() << 9);
+			move |= ((unsigned int)getSquare()->getY() << 6);
+			move |= ((unsigned int)(x) << 3);
+			move |= (unsigned int)(y+j);
 			if(((getColor()==COLOR_WHITE)&&(y+j) == (MAX_HEIGHT - 1)) ||
 					((getColor()==COLOR_BLACK) && ((y+j) == 0))) {
 				addMoveOptions((move|(PROMOTION_BISHOP << 12)));
@@ -251,10 +251,10 @@ void Pawn::calculate() {
 			if((((getColor() == COLOR_WHITE) && y == 1) ||
 				((getColor() == COLOR_BLACK) && y == 6)) && (!b->getSquare(x,y+(2*j))->getPiece())) {
 				move = 0;
-				move |= ((unsigned short int)getSquare()->getX() << 9);
-				move |= ((unsigned short int)getSquare()->getY() << 6);
-				move |= ((unsigned short int)(x) << 3);
-				move |= (unsigned short int)(y+(2*j));
+				move |= ((unsigned int)getSquare()->getX() << 9);
+				move |= ((unsigned int)getSquare()->getY() << 6);
+				move |= ((unsigned int)(x) << 3);
+				move |= (unsigned int)(y+(2*j));
 				addMoveOptions(move);
 			}
 		}
@@ -298,11 +298,11 @@ void Knight::calculate() {
 				if((abs(i) == 1 && abs(j) == 2) || (abs(i) == 2 && abs(j) == 1)) {
 					if(b->getSquare(x+i,y+j)) {
 						addAttackedSquares(b->getSquare(x+i,y+j));
-						unsigned short int move = 0;
-						move |= ((unsigned short int)getSquare()->getX() << 9);
-						move |= ((unsigned short int)getSquare()->getY() << 6);
-						move |= ((unsigned short int)(x+i) << 3);
-						move |= (unsigned short int)(y+j);
+						unsigned int move = 0;
+						move |= ((unsigned int)getSquare()->getX() << 9);
+						move |= ((unsigned int)getSquare()->getY() << 6);
+						move |= ((unsigned int)(x+i) << 3);
+						move |= (unsigned int)(y+j);
 						if(b->getSquare(x+i,y+j)->getPiece() && 
 							(b->getSquare(x+i,y+j)->getPiece()->getColor() != getColor())) {
 							addMoveOptions(move);
@@ -351,11 +351,11 @@ void Bishop::calculate() {
 			for(int s2 = -1; s2 < 2; s2+= 2) 
 				for(int i = 1; i < MAX_WIDTH; i++) 
 					if(b->getSquare(x+i*s1,y+i*s2)) {
-						unsigned short int move = 0;
-						move |= ((unsigned short int)getSquare()->getX() << 9);
-						move |= ((unsigned short int)getSquare()->getY() << 6);
-						move |= ((unsigned short int)(x+i*s1) << 3);
-						move |= (unsigned short int)(y+i*s2);
+						unsigned int move = 0;
+						move |= ((unsigned int)getSquare()->getX() << 9);
+						move |= ((unsigned int)getSquare()->getY() << 6);
+						move |= ((unsigned int)(x+i*s1) << 3);
+						move |= (unsigned int)(y+i*s2);
 						if(b->getSquare(x+i*s1,y+i*s2)->getPiece() && 
 							(b->getSquare(x+i*s1,y+i*s2)->getPiece()->getColor() != getColor())) {
 							addAttackedSquares(b->getSquare(x+i*s1,y+i*s2));
@@ -411,11 +411,11 @@ void Rook::calculate() {
 				for(int i = 1; i < MAX_WIDTH; i++) 
 					if((s1 == 0 || s2 == 0) && (s1 != s2)) {
 						if(b->getSquare(x+i*s1,y+i*s2)) {
-							unsigned short int move = 0;
-							move |= ((unsigned short int)getSquare()->getX() << 9);
-							move |= ((unsigned short int)getSquare()->getY() << 6);
-							move |= ((unsigned short int)(x+i*s1) << 3);
-							move |= (unsigned short int)(y+i*s2);
+							unsigned int move = 0;
+							move |= ((unsigned int)getSquare()->getX() << 9);
+							move |= ((unsigned int)getSquare()->getY() << 6);
+							move |= ((unsigned int)(x+i*s1) << 3);
+							move |= (unsigned int)(y+i*s2);
 							if(b->getSquare(x+i*s1,y+i*s2)->getPiece() && 
 								(b->getSquare(x+i*s1,y+i*s2)->getPiece()->getColor() != getColor())) {
 								addAttackedSquares(b->getSquare(x+i*s1,y+i*s2));
@@ -472,11 +472,11 @@ void Queen::calculate() {
 			for(int s2 = -1; s2 < 2; s2+= 2) 
 				for(int i = 1; i < MAX_WIDTH; i++) 
 					if(b->getSquare(x+i*s1,y+i*s2)) {
-						unsigned short int move = 0;
-						move |= ((unsigned short int)getSquare()->getX() << 9);
-						move |= ((unsigned short int)getSquare()->getY() << 6);
-						move |= ((unsigned short int)(x+i*s1) << 3);
-						move |= (unsigned short int)(y+i*s2);
+						unsigned int move = 0;
+						move |= ((unsigned int)getSquare()->getX() << 9);
+						move |= ((unsigned int)getSquare()->getY() << 6);
+						move |= ((unsigned int)(x+i*s1) << 3);
+						move |= (unsigned int)(y+i*s2);
 						if(b->getSquare(x+i*s1,y+i*s2)->getPiece() && 
 							(b->getSquare(x+i*s1,y+i*s2)->getPiece()->getColor() != getColor())) {
 							addAttackedSquares(b->getSquare(x+i*s1,y+i*s2));
@@ -499,11 +499,11 @@ void Queen::calculate() {
 				for(int i = 1; i < MAX_WIDTH; i++) 
 					if((s1 == 0 || s2 == 0) && (s1 != s2)) {
 						if(b->getSquare(x+i*s1,y+i*s2)) {
-							unsigned short int move = 0;
-							move |= ((unsigned short int)getSquare()->getX() << 9);
-							move |= ((unsigned short int)getSquare()->getY() << 6);
-							move |= ((unsigned short int)(x+i*s1) << 3);
-							move |= (unsigned short int)(y+i*s2);
+							unsigned int move = 0;
+							move |= ((unsigned int)getSquare()->getX() << 9);
+							move |= ((unsigned int)getSquare()->getY() << 6);
+							move |= ((unsigned int)(x+i*s1) << 3);
+							move |= (unsigned int)(y+i*s2);
 							if(b->getSquare(x+i*s1,y+i*s2)->getPiece() && 
 								(b->getSquare(x+i*s1,y+i*s2)->getPiece()->getColor() != getColor())) {
 								addAttackedSquares(b->getSquare(x+i*s1,y+i*s2));
@@ -561,11 +561,11 @@ void King::calculate() {
 				if(i != 0 || j != 0) {
 						if(b->getSquare(x+i,y+j)) {
 							forward_list<Piece *>* l = b->getSquare(x+i,y+j)->getAttackingPieces(getOppColor());
-								unsigned short int move = 0;
-								move |= ((unsigned short int)getSquare()->getX() << 9);
-								move |= ((unsigned short int)getSquare()->getY() << 6);
-								move |= ((unsigned short int)(x+i) << 3);
-								move |= (unsigned short int)(y+j);
+								unsigned int move = 0;
+								move |= ((unsigned int)getSquare()->getX() << 9);
+								move |= ((unsigned int)getSquare()->getY() << 6);
+								move |= ((unsigned int)(x+i) << 3);
+								move |= (unsigned int)(y+j);
 								if(b->getSquare(x+i,y+j)->getPiece() && 
 									(b->getSquare(x+i,y+j)->getPiece()->getColor() != getColor())) {
 									addAttackedSquares(b->getSquare(x+i,y+j));
@@ -588,11 +588,11 @@ void King::calculate() {
 			if(!b->getSquare(x-1,y)->getPiece() && !b->getSquare(x-2,y)->getPiece() && !b->getSquare(x-3,y)->getPiece() &&
 				b->getSquare(x-1,y)->getAttackingPieces(getOppColor())->empty() &&
 				b->getSquare(x-2,y)->getAttackingPieces(getOppColor())->empty()) {
-				unsigned short int move = 0;
-				move |= ((unsigned short int)getSquare()->getX() << 9);
-				move |= ((unsigned short int)getSquare()->getY() << 6);
-				move |= ((unsigned short int)(x-2) << 3);
-				move |= (unsigned short int)(y);
+				unsigned int move = 0;
+				move |= ((unsigned int)getSquare()->getX() << 9);
+				move |= ((unsigned int)getSquare()->getY() << 6);
+				move |= ((unsigned int)(x-2) << 3);
+				move |= (unsigned int)(y);
 				addMoveOptions(move);
 			}
 
@@ -602,11 +602,11 @@ void King::calculate() {
 			if(!b->getSquare(x+1,y)->getPiece() && !b->getSquare(x+2,y)->getPiece() &&
 				b->getSquare(x+1,y)->getAttackingPieces(getOppColor())->empty() &&
 				b->getSquare(x+2,y)->getAttackingPieces(getOppColor())->empty()) {
-					unsigned short int move = 0;
-					move |= ((unsigned short int)getSquare()->getX() << 9);
-					move |= ((unsigned short int)getSquare()->getY() << 6);
-					move |= ((unsigned short int)(x+2) << 3);
-					move |= (unsigned short int)(y);
+					unsigned int move = 0;
+					move |= ((unsigned int)getSquare()->getX() << 9);
+					move |= ((unsigned int)getSquare()->getY() << 6);
+					move |= ((unsigned int)(x+2) << 3);
+					move |= (unsigned int)(y);
 					addMoveOptions(move);
 			}
 	}

@@ -71,7 +71,7 @@ int main() {
 		}	
 		else if(line.find("usermove")==0) {
 			string omove;
-			unsigned short int m = 0;
+			unsigned int m = 0;
 			omove = line.substr(9);
 			if(!playMove(game, omove)) {
 				game->calculateOptions();
@@ -81,7 +81,7 @@ int main() {
 				game->displayPastMoves();
 				game->displayMoveOptions();
 				game->getBoard()->calculateEval();
-				cout << "#Eval=" << game->getBoard()->getEval() << endl;
+				cout << "#Eval=" << ((game->getTurn() == COLOR_WHITE) ? game->getBoard()->getEval() : -game->getBoard()->getEval()) << endl;
 				cout << "#Hash=" << game->getHash() << endl;
 				cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
 				m = game->makeBestMove();
@@ -110,7 +110,7 @@ int main() {
 				else {
 					game->displayMoveOptions();
 					game->getBoard()->calculateEval();
-					cout << "#Eval=" << game->getBoard()->getEval() << endl;
+					cout << "#Eval=" << ((game->getTurn() == COLOR_WHITE) ? game->getBoard()->getEval() : -game->getBoard()->getEval()) << endl;
 					cout << "#Hash=" << game->getHash() << endl;
 					cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
 				}
