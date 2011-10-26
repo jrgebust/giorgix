@@ -453,7 +453,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 // 		gameState->displayMoveOptions();
 // 	}
 	gameState->orderList(hisheuristics);
-	if(4 == topdepth && depth==topdepth) {
+	if(1 == topdepth && depth==topdepth) {
 		for(i = gameState->moveOptions.begin(); i != gameState->moveOptions.end(); i++) {
 			Move m(gameState->getBoard(), (*i));
 			cout << "Move=" << m.getString() << ", eval=" << (*i >> 16) << endl;
@@ -603,7 +603,7 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta) {
 }
 
 unsigned int GameState::makeBestMove() {
-	int depth = 4;
+	int depth = 1;
 	forward_list<unsigned int>::iterator i;
 	forward_list<Option*> topOptions;
 	forward_list<Option*>::iterator ti;
@@ -914,8 +914,11 @@ void GameState::calculatePartialOptions(Move* m) {
 	for(i=own->begin(); i != own->end(); i++) {
 		Piece *p = *i;
 		forward_list<unsigned int> pieceMoveOptions = *(p->getMoveOptions());
+		cout << p->getLongString() << ":";
+		p->displayMoveOptions();
 		moveOptions.merge(pieceMoveOptions);
 	}
+	displayMoveOptions();
 }
 
 void GameState::calculateRawOptions() {
