@@ -536,13 +536,13 @@ void Queen::update(Move* m) {
 /* KING */
 /*********/
 King::King(Color color) : Piece(color, TYPE_KING) {
-	setAbsoluteValue(10000000);
-	setPositionalValue(10000000);
+	setAbsoluteValue(10000);
+	setPositionalValue(10000);
 }
 
 King::King(Square* square, Color color) : Piece(square, color, TYPE_KING) {
-	setAbsoluteValue(10000000);
-	setPositionalValue(10000000);
+	setAbsoluteValue(10000);
+	setPositionalValue(10000);
 }
 
 void King::calculate() {
