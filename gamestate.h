@@ -75,7 +75,7 @@ public:
 	forward_list<unsigned int>* getMoveOptions();
 	int getNumberOptions();
 	void orderList(unordered_map<unsigned int,int>* hisheuristics);
-	void orderQuiesceList(unordered_map<unsigned int,int>* hisheuristics);
+	void orderQuiesceList();
 	Piece* getPieceMinVal(forward_list<Piece*>* pieces);
 
 	int makeMove(Move* move);
@@ -100,7 +100,7 @@ public:
 	unsigned int getHash();
 	unsigned int getLock();
 	static void getRandomBitStrings();
-	int getQuiesce(GameState* gameState, int alpha, int beta);
+	int getQuiesce(GameState* gameState, int alpha, int beta, Stats* stats);
 	bool getShortCastle(Color color);
 	bool getLongCastle(Color color);
 };
