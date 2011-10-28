@@ -64,6 +64,7 @@ public:
 
 	virtual void calculate() = 0;
 	virtual void update(Move* m) = 0;
+	virtual int getPond() = 0;
 
 	string getString();
 	string getLongString();
@@ -75,6 +76,7 @@ public:
 	Pawn(Square* square, Color color);
 	void calculate();
 	void update(Move* m);
+	int getPond();
 };
 
 class Knight : public Piece {
@@ -83,6 +85,7 @@ public:
 	Knight(Square* square, Color color);
 	void calculate();
 	void update(Move* m);
+	int getPond();
 };
 
 class Bishop : public Piece {
@@ -91,6 +94,7 @@ public:
 	Bishop(Square* square, Color color);
 	void calculate();
 	void update(Move* m);
+	int getPond();
 };
 
 class Rook : public Piece {
@@ -99,6 +103,7 @@ public:
 	Rook(Square* square, Color color);
 	void calculate();
 	void update(Move* m);
+	int getPond();
 };
 
 class Queen : public Piece {
@@ -107,6 +112,7 @@ public:
 	Queen(Square* square, Color color);
 	void calculate();
 	void update(Move* m);
+	int getPond();
 };
 
 class King : public Piece {
@@ -115,6 +121,7 @@ public:
 	King(Square* square, Color color);
 	void calculate();
 	void update(Move* m);
+	int getPond();
 };
 
 

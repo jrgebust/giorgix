@@ -12,6 +12,66 @@
 
 using namespace std;
 
+static int knightpond[MAX_WIDTH][MAX_HEIGHT] ={
+{0,2,3,3,3,3,2,0},
+{2,3,4,4,4,4,3,2},
+{3,5,9,9,9,9,5,3},
+{3,4,6,7,7,6,5,3},
+{3,4,6,8,8,6,4,3},
+{3,4,5,4,4,5,4,3},
+{2,3,4,4,4,4,3,2},
+{0,2,3,3,3,3,2,0}};
+
+static int rookpond[MAX_WIDTH][MAX_HEIGHT] ={
+{20,20,20,20,20,20,20,20},
+{25,25,25,25,25,25,25,25},
+{0,0,0,0,0,0,0,0},
+{0,0,0,0,0,0,0,0},
+{0,0,0,0,0,0,0,0},
+{0,0,0,0,0,0,0,0},
+{2,2,2,2,2,2,2,2},
+{5,5,5,6,6,5,5,5}};
+
+static int bishoppond[MAX_WIDTH][MAX_HEIGHT] ={
+{5,6,6,6,6,6,6,5},
+{6,7,7,7,7,7,7,6},
+{6,7,8,8,8,8,7,6},
+{6,7,8,9,9,8,7,6},
+{6,7,8,9,9,8,7,6},
+{6,7,8,8,8,8,7,6},
+{6,7,7,7,7,7,7,6},
+{5,6,6,6,6,6,6,5}};
+
+static int queenpond[MAX_WIDTH][MAX_HEIGHT] ={
+{25,25,25,25,25,25,25,25},
+{20,20,20,20,20,20,20,20},
+{10,10,10,10,10,10,10,10},
+{0,0,0,5,5,0,0,0},
+{4,0,0,5,5,0,0,0},
+{0,4,0,0,0,0,0,0},
+{0,0,4,3,4,0,0,0},
+{0,0,0,4,0,0,0,0}};
+
+static int pawnpond[MAX_WIDTH][MAX_HEIGHT] ={
+{0,0,0,0,0,0,0,0},
+{20,20,20,20,20,20,20,20},
+{15,15,18,18,18,18,15,15},
+{1,1,1,6,6,1,1,1},
+{5,1,6,8,8,6,1,5},
+{8,8,6,6,6,6,8,8},
+{10,10,6,0,0,6,10,10},
+{0,0,0,0,0,0,0,0}};
+
+static int kingpond[MAX_WIDTH][MAX_HEIGHT] ={
+{0,0,0,0,0,0,0,0},
+{0,0,0,0,0,0,0,0},
+{0,0,0,0,0,0,0,0},
+{0,0,0,0,0,0,0,0},
+{0,0,0,0,0,0,0,0},
+{0,0,0,0,0,0,0,0},
+{8,6,6,2,2,6,6,8},
+{15,15,10,1,3,8,15,15}};
+
 Piece::Piece(Color color, PieceType type) {
 	setColor(color);
 	setType(type);
@@ -270,6 +330,15 @@ void Pawn::update(Move* m) {
 
 }
 
+int Pawn::getPond() {
+	if(getColor() == COLOR_WHITE) {
+		return pawnpond[MAX_HEIGHT-getSquare()->getY()-1][getSquare()->getX()];
+	}
+	else {
+		return pawnpond[getSquare()->getY()][getSquare()->getX()];
+	}
+}
+
 /*********/
 /* KNIGHT */
 /*********/
@@ -322,6 +391,15 @@ void Knight::update(Move* m) {
 	//TODO: update piece state with just the last 
 	//move to avoid calculating everything again
 
+}
+
+int Knight::getPond() {
+	if(getColor() == COLOR_WHITE) {
+		return knightpond[MAX_HEIGHT-getSquare()->getY()-1][getSquare()->getX()];
+	}
+	else {
+		return knightpond[getSquare()->getY()][getSquare()->getX()];
+	}
 }
 
 /*********/
@@ -380,7 +458,15 @@ void Bishop::calculate() {
 void Bishop::update(Move* m) {
 	//TODO: update piece state with just the last 
 	//move to avoid calculating everything again
+}
 
+int Bishop::getPond() {
+	if(getColor() == COLOR_WHITE) {
+		return bishoppond[MAX_HEIGHT-getSquare()->getY()-1][getSquare()->getX()];
+	}
+	else {
+		return bishoppond[getSquare()->getY()][getSquare()->getX()];
+	}
 }
 
 /*********/
@@ -441,7 +527,15 @@ void Rook::calculate() {
 void Rook::update(Move* m) {
 	//TODO: update piece state with just the last 
 	//move to avoid calculating everything again
+}
 
+int Rook::getPond() {
+	if(getColor() == COLOR_WHITE) {
+		return rookpond[MAX_HEIGHT-getSquare()->getY()-1][getSquare()->getX()];
+	}
+	else {
+		return rookpond[getSquare()->getY()][getSquare()->getX()];
+	}
 }
 
 /*********/
@@ -529,7 +623,15 @@ void Queen::calculate() {
 void Queen::update(Move* m) {
 	//TODO: update piece state with just the last 
 	//move to avoid calculating everything again
+}
 
+int Queen::getPond() {
+	if(getColor() == COLOR_WHITE) {
+		return queenpond[MAX_HEIGHT-getSquare()->getY()-1][getSquare()->getX()];
+	}
+	else {
+		return queenpond[getSquare()->getY()][getSquare()->getX()];
+	}
 }
 
 /*********/
@@ -618,7 +720,15 @@ void King::calculate() {
 void King::update(Move* m) {
 	//TODO: update piece state with just the last 
 	//move to avoid calculating everything again
+}
 
+int King::getPond() {
+	if(getColor() == COLOR_WHITE) {
+		return kingpond[MAX_HEIGHT-getSquare()->getY()-1][getSquare()->getX()];
+	}
+	else {
+		return kingpond[getSquare()->getY()][getSquare()->getX()];
+	}
 }
 
 

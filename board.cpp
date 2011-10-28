@@ -114,17 +114,17 @@ int Board::calculateEval() {
 	else {
 
 		if(getGameState()->getShortCastle(getGameState()->getTurn())) {
-			centipawns+=31;
+			centipawns+=6;
 		}
 		if(getGameState()->getLongCastle(getGameState()->getTurn())) {
-			centipawns+=30;
+			centipawns+=5;
 		}
 
 		if(getGameState()->getShortCastle(getGameState()->getOppTurn())) {
-			centipawns-=31;
+			centipawns-=6;
 		}
 		if(getGameState()->getLongCastle(getGameState()->getOppTurn())) {
-			centipawns-=30;
+			centipawns-=5;
 		}
 
 		Piece* king = NULL;
@@ -177,10 +177,14 @@ int Board::calculateEval() {
 		for(i = whitePieces.begin(); i != whitePieces.end(); i++) {
 			Piece *p = *i;
 			//material
-			if(getGameState()->getTurn() == COLOR_WHITE)
+			if(getGameState()->getTurn() == COLOR_WHITE) {
 				centipawns+= p->getAbsoluteValue();
-			else
+				centipawns+= p->getPond();
+			}
+			else {
 				centipawns-= p->getAbsoluteValue();
+				centipawns-= p->getPond();
+			}
 
 			if(p->getType() == TYPE_BISHOP)
 				bishops++;
@@ -195,10 +199,14 @@ int Board::calculateEval() {
 		for(i = blackPieces.begin(); i != blackPieces.end(); i++) {
 			Piece *p = *i;
 			//material
-			if(getGameState()->getTurn() == COLOR_BLACK)
+			if(getGameState()->getTurn() == COLOR_BLACK) {
 				centipawns+= p->getAbsoluteValue();
-			else
+				centipawns+= p->getPond();
+			}
+			else {
 				centipawns-= p->getAbsoluteValue();
+				centipawns-= p->getPond();
+			}
 
 			if(p->getType() == TYPE_BISHOP)
 				bishops++;
