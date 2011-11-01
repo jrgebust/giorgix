@@ -995,10 +995,10 @@ void GameState::calculatePartialOptions(Move* m) {
 	own = getBoard()->getPieces(getTurn());
 	for(auto I = own->begin(); I != own->end(); I++) {
 		Piece *p = *I;
-		vector<unsigned int> pieceMoveOptions = *(p->getMoveOptions());
+		//vector<unsigned int> pieceMoveOptions = *(p->getMoveOptions());
 		/*cout << p->getLongString() << ":";
 		p->displayMoveOptions();*/
-		moveOptions.insert(moveOptions.begin(), pieceMoveOptions.begin(), pieceMoveOptions.end());
+		moveOptions.insert(moveOptions.begin(), p->getMoveOptions()->begin(), p->getMoveOptions()->end());
 	}
 	//displayMoveOptions();
 }
@@ -1021,8 +1021,8 @@ void GameState::calculateRawOptions() {
 	for(auto I = lp->begin(); I != lp->end(); I++) {
 		Piece *p = *I;
 		p->calculate();
-		vector<unsigned int> pieceMoveOptions = *(p->getMoveOptions());
-		moveOptions.insert(moveOptions.begin(), pieceMoveOptions.begin(), pieceMoveOptions.end());
+		//vector<unsigned int> pieceMoveOptions = *(p->getMoveOptions());
+		moveOptions.insert(moveOptions.begin(), p->getMoveOptions()->begin(), p->getMoveOptions()->end());
 	}
 }
 
@@ -1043,7 +1043,7 @@ void GameState::calculateOptions() {
 	}
 
 	king->calculate();
-	vector<unsigned int> kingOptions = *(king->getMoveOptions());
+	//vector<unsigned int> kingOptions = *(king->getMoveOptions());
 	vector<Piece *>* ap = king->getSquare()->getAttackingPieces(getOppTurn());
 
 	int attacking = 0;
@@ -1053,7 +1053,7 @@ void GameState::calculateOptions() {
 	}
 
 	if(attacking >= 2) {
-		moveOptions.insert(moveOptions.begin(), kingOptions.begin(), kingOptions.end());
+		moveOptions.insert(moveOptions.begin(), king->getMoveOptions()->begin(), king->getMoveOptions()->end());
 		return;
 	}
 
@@ -1064,8 +1064,8 @@ void GameState::calculateOptions() {
 		if(p != king) {
 			p->calculate();
 		}
-		vector<unsigned int> pieceMoveOptions = *(p->getMoveOptions());
-		moveOptions.insert(moveOptions.begin(), pieceMoveOptions.begin(), pieceMoveOptions.end());
+		//vector<unsigned int> pieceMoveOptions = *(p->getMoveOptions());
+		moveOptions.insert(moveOptions.begin(), p->getMoveOptions()->begin(), p->getMoveOptions()->end());
 	}
 
 	/* Validate king check */
@@ -1128,7 +1128,7 @@ void GameState::calculateOptions() {
 				int diffx = king->getSquare()->getX() - enemy->getSquare()->getX();
 				int diffy = king->getSquare()->getY() - enemy->getSquare()->getY();
 				if((enemy->getType() == TYPE_BISHOP) || (enemy->getType() == TYPE_QUEEN && (diffx && diffy)))
-					for(auto I = kingOptions.begin(); I != kingOptions.end(); I++) {
+					for(auto I = king->getMoveOptions()->begin(); I != king->getMoveOptions()->end(); I++) {
 						Move move(getBoard(), (*I));
 						Move* m = &move;
 						if(abs(m->getNewSquare()->getX()-enemy->getSquare()->getX()) == abs(m->getNewSquare()->getY()-enemy->getSquare()->getY())) {
@@ -1140,7 +1140,7 @@ void GameState::calculateOptions() {
 						}
 					}
 				else if (enemy->getType() == TYPE_ROOK || (enemy->getType() == TYPE_QUEEN && ((!diffx && diffy) || (diffx && !diffy)))) {
-					for(auto I = kingOptions.begin(); I != kingOptions.end(); I++) {
+					for(auto I = king->getMoveOptions()->begin(); I != king->getMoveOptions()->end(); I++) {
 						Move move(getBoard(), (*I));
 						Move* m = &move;
 						if((m->getNewSquare()->getX()==enemy->getSquare()->getX()) || m->getNewSquare()->getY()==enemy->getSquare()->getY()) {
