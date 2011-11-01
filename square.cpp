@@ -110,19 +110,17 @@ forward_list<Piece *>* Square::getAttackingPieces(Color color) {
 
 void Square::displayAttackingPieces(Color color) {
 	if(color == COLOR_WHITE) {
-		forward_list<Piece *>::iterator i;
 		cout << "#AttackingWhitePieces=[ ";
-		for(i=attackingWhitePieces.begin(); i != attackingWhitePieces.end(); i++) {
-			Piece *p = *i;
+		for(auto I = attackingWhitePieces.begin(); I != attackingWhitePieces.end(); I++) {
+			Piece *p = *I;
 			cout << p->getLongString() << " "; 
 		}
 		cout << "]" << endl;
 	}
 	if(color == COLOR_BLACK) {
-		forward_list<Piece *>::iterator i;
 		cout << "#AttackingBlackPieces=[ ";
-		for(i=attackingBlackPieces.begin(); i != attackingBlackPieces.end(); i++) {
-			Piece *p = *i;
+		for(auto I = attackingBlackPieces.begin(); I != attackingBlackPieces.end(); I++) {
+			Piece *p = *I;
 			cout << p->getLongString() << " "; 
 		}
 		cout << "]" << endl;

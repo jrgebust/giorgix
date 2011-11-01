@@ -103,11 +103,8 @@ void GameState::copyObj(const GameState& gSource) {
 	forward_list<Piece*>* whitePieces = origin->getBoard()->getPieces(COLOR_WHITE);
 	forward_list<Piece*>* blackPieces = origin->getBoard()->getPieces(COLOR_BLACK);
 
-	forward_list<Piece*>::iterator i;
-	forward_list<Square*>::iterator si;
-
-	for(i = whitePieces->begin(); i != whitePieces->end(); i++) {
-		Piece* p = *i;
+	for(auto I = whitePieces->begin(); I != whitePieces->end(); I++) {
+		Piece* p = *I;
 		Square* s = getBoard()->getSquare(p->getSquare()->getX(), p->getSquare()->getY());
 		switch(p->getType()) {
 			case TYPE_PAWN:
@@ -133,8 +130,8 @@ void GameState::copyObj(const GameState& gSource) {
 		s->getPiece()->setMoves(p->getMoves());
 	}
 
-	for(i = blackPieces->begin(); i != blackPieces->end(); i++) {
-		Piece* p = *i;
+	for(auto I = blackPieces->begin(); I != blackPieces->end(); I++) {
+		Piece* p = *I;
 		Square* s = getBoard()->getSquare(p->getSquare()->getX(), p->getSquare()->getY());
 		switch(p->getType()) {
 			case TYPE_PAWN:
@@ -241,20 +238,18 @@ void GameState::displayBoard() {
 }
 
 void GameState::displayPastMoves() {
-	list<string>::iterator i;
 	cout << "#PastMoves=[ ";
-	for(i=pastMoves.begin(); i != pastMoves.end(); i++) {
-		string s = *i;
+	for(auto I = pastMoves.begin(); I != pastMoves.end(); I++) {
+		string s = *I;
 		cout << s << " "; 
 	}
 	cout << "]" << endl;
 }
 
 void GameState::displayMoveOptions() {
-	forward_list<unsigned int>::iterator i;
 	cout << "#MoveOptions=[ ";
-	for(i=moveOptions.begin(); i != moveOptions.end(); i++) {
-		Move m(getBoard(), (*i));
+	for(auto I = moveOptions.begin(); I != moveOptions.end(); I++) {
+		Move m(getBoard(), (*I));
 		cout << m.getString() << " ";
 	}
 	cout << "]" << endl;
@@ -275,10 +270,9 @@ void GameState::setSquareEnPassant(Square* square) {
 bool GameState::isLegal(Move* move) {
 	/* We do not call this one frequently so it is fine to
 	 * compare strings and go through all the list */
-	forward_list<unsigned int>::iterator i;
 	displayMoveOptions();
-	for(i=moveOptions.begin(); i != moveOptions.end(); i++) {
-		Move m(getBoard(), (*i));
+	for(auto I = moveOptions.begin(); I != moveOptions.end(); I++) {
+		Move m(getBoard(), (*I));
 		if (m.getString() == move->getString()) return true;
 	}
 
@@ -311,12 +305,10 @@ int GameState::getNumberOptions() {
 }
 
 void GameState::orderQuiesceList() {
-	forward_list<unsigned int>::iterator i;
 	unsigned int val;
-	unordered_map<unsigned int,int>::iterator hi;
 
-	for(i = moveOptions.begin(); i != moveOptions.end(); i++) {
-		Move move(getBoard(), (*i));
+	for(auto I = moveOptions.begin(); I != moveOptions.end(); I++) {
+		Move move(getBoard(), (*I));
 		Move *m = &move;
 
 		if(m->getNewSquare()->getPiece() || (m->getOldSquare()->getPiece()->getType() == TYPE_PAWN && getSquareEnPassant() == m->getNewSquare())) {
@@ -375,7 +367,7 @@ void GameState::orderQuiesceList() {
 
 			me->addAttackedSquares(m->getNewSquare());
 
-			*i|=(val << 16);
+			*I|=(val << 16);
 
 		}
 	}
@@ -384,19 +376,18 @@ void GameState::orderQuiesceList() {
 }
 
 void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics) {
-	forward_list<unsigned int>::iterator i;
 	unsigned int val;
-	unordered_map<unsigned int,int>::iterator hi;
-
-	for(i = moveOptions.begin(); i != moveOptions.end(); i++) {
-		Move move(getBoard(), (*i));
+	
+	for(auto I = moveOptions.begin(); I != moveOptions.end(); I++) {
+		Move move(getBoard(), (*I));
 		Move *m = &move;
 		val = 32000;
-		if ((((*i)&0xFFFF0000)>>16) >= 42000) {
+		if ((((*I)&0xFFFF0000)>>16) >= 42000) {
 			continue;
 		}
 
 		if(hisheuristics) {
+			unordered_map<unsigned int,int>::iterator hi;
 			unsigned int hash = m->getHash();
 			hi = hisheuristics->find(hash);
 			if(hi != hisheuristics->end()) {
@@ -470,7 +461,7 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics) {
 		undoMove(move);
 		calculatePartialOptions(move);*/
 
-		*i|=(val << 16);
+		*I|=(val << 16);
 
 		//cout << "move=" << m->getString() << ", eval=" << val << endl;
 		//m->setEval(val);
@@ -482,11 +473,10 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics) {
 
 /* TODO: make it work with a sorted set so we don't have to search for it */
 Piece* GameState::getPieceMinVal(forward_list<Piece*>* pieces) {
-	forward_list<Piece*>::iterator i;
 	int min = MAX_EVAL;
 	Piece* winner;
-	for(i = pieces->begin(); i != pieces->end(); i++) {
-		Piece* p = *i;
+	for(auto I = pieces->begin(); I != pieces->end(); I++) {
+		Piece* p = *I;
 		if(p->getAbsoluteValue() < min) {
 			winner = p;
 			min = p->getAbsoluteValue();
@@ -498,8 +488,6 @@ Piece* GameState::getPieceMinVal(forward_list<Piece*>* pieces) {
 MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option*>* topOptions, int topdepth, unordered_map<unsigned int,transTableEntry>* transTable, unordered_map<unsigned int,int>* hisheuristics, Stats* stats) {
 	forward_list<unsigned int> sortedList;
 	forward_list<Piece*>* attackingPieces;
-	forward_list<unsigned int>::iterator i;
-	unordered_map<unsigned int,transTableEntry>::iterator hi;
 	MoveNode node, analyzedNode;
 	transTableEntry entry;
 	unsigned int hash, lock;
@@ -551,8 +539,8 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 	/* get into the alpha-beta base algorithm */
 		bool anyvalid = false;
-		for(i = sortedList.begin(); i != sortedList.end(); i++) {
-			Move m(gameState->getBoard(), (*i));
+		for(auto I = sortedList.begin(); I != sortedList.end(); I++) {
+			Move m(gameState->getBoard(), (*I));
 			Move* move = &m;
 
 			//cout << "depth=" << depth << ", move=" << move->getString() << endl;
@@ -562,6 +550,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 			hash = gameState->getHash() ^ keybitstrings[900+(depth-1)];
 			lock = gameState->getLock() ^ lockbitstrings[900+(depth-1)];
+			unordered_map<unsigned int,transTableEntry>::iterator hi;
 			hi = transTable->find(hash);
 			if(hi != transTable->end() && ((*hi).second).lock == lock) {
 				analyzedNode.eval = ((*hi).second).eval;
@@ -606,7 +595,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			}
 			
 			if((-analyzedNode.eval) > alpha && analyzedNode.valid) {
-				node.move = (*i);
+				node.move = (*I);
 				node.moveString.clear();
 				if(analyzedNode.move)
 					node.moveString = analyzedNode.moveString;
@@ -643,7 +632,6 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 int GameState::getQuiesce(GameState* gameState, int alpha, int beta, Stats* stats) {
 	forward_list<unsigned int> sortedList;
-	forward_list<unsigned int>::iterator i;
 	Move* move = NULL;
 
 	gameState->getBoard()->calculateEval();
@@ -671,8 +659,8 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta, Stats* stat
 	
 	sortedList = gameState->moveOptions;
 
-	for(i = sortedList.begin(); i != sortedList.end(); i++) {
-		Move m(gameState->getBoard(), (*i));
+	for(auto I = sortedList.begin(); I != sortedList.end(); I++) {
+		Move m(gameState->getBoard(), (*I));
 		move = &m;
 		if(move->getNewSquare()->getPiece() || (move->getOldSquare()->getPiece()->getType() == TYPE_PAWN && gameState->getSquareEnPassant() == move->getNewSquare())) {
 			//cout << "Trying move " << move->getString() << endl;
@@ -708,10 +696,7 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta, Stats* stat
 
 unsigned int GameState::makeBestMove() {
 	int depth = 4;
-	forward_list<unsigned int>::iterator i;
 	forward_list<Option*> topOptions;
-	forward_list<Option*>::iterator ti;
-	forward_list<string>::iterator si;
 	Stats totalstats;
 	MoveNode node;
 	unsigned int best;
@@ -731,9 +716,9 @@ unsigned int GameState::makeBestMove() {
 		Stats stats;
 		
 		if (d > 1) {
-			for(i = pTestGame->moveOptions.begin(); i != pTestGame->moveOptions.end(); i++) {
-				if(*i == (best & 0x0000FFFF)) {
-					*i|= (42000 << 16);
+			for(auto I = pTestGame->moveOptions.begin(); I != pTestGame->moveOptions.end(); I++) {
+				if(*I == (best & 0x0000FFFF)) {
+					*I|= (42000 << 16);
 				}
 			}
 		}
@@ -761,8 +746,8 @@ unsigned int GameState::makeBestMove() {
 	Option* o;
 	Move bestMove(getBoard(), best);
 	forward_list<string> path;
-	for(ti = topOptions.begin(); ti != topOptions.end(); ti++) {
-		o = *ti;
+	for(auto I = topOptions.begin(); I != topOptions.end(); I++) {
+		o = *I;
 		if(o->path.front() == bestMove.getString()) {
 			path = o->path;
 			break;
@@ -777,8 +762,8 @@ unsigned int GameState::makeBestMove() {
 
 	cout << "PV = [ ";
 	forward_list<string> spath = topOptions.front()->path;
-	for(si = spath.begin(); si != spath.end(); si++) {
-			string s = *si;
+	for(auto I = spath.begin(); I != spath.end(); I++) {
+			string s = *I;
 			cout << s << " ";
 		}
 	cout << "]" << endl;
@@ -900,7 +885,6 @@ void GameState::calculatePartialOptions(Move* m) {
 	Square* oldS = m->getOldSquare();
 	Square* newS = m->getNewSquare();
 	Board* b = getBoard();
-	forward_list<Piece*>::iterator i;
 	forward_list<Piece*> pieces, *own;
 	Piece* me = NULL;
 
@@ -912,15 +896,15 @@ void GameState::calculatePartialOptions(Move* m) {
 
 	if(b->getGameState()->getSquareEnPassant()) {
 		pieces = *b->getGameState()->getSquareEnPassant()->getAttackingPieces(COLOR_WHITE);
-		for(i = pieces.begin(); i != pieces.end(); i++) {
-			Piece* p = *i;
+		for(auto I = pieces.begin(); I != pieces.end(); I++) {
+			Piece* p = *I;
 			if(p->getType() == TYPE_PAWN)
 				p->calculate();
 		}
 
 		pieces = *b->getGameState()->getSquareEnPassant()->getAttackingPieces(COLOR_BLACK);
-		for(i = pieces.begin(); i != pieces.end(); i++) {
-			Piece* p = *i;
+		for(auto I = pieces.begin(); I != pieces.end(); I++) {
+			Piece* p = *I;
 			if(p->getType() == TYPE_PAWN)
 				p->calculate();
 		}
@@ -928,15 +912,15 @@ void GameState::calculatePartialOptions(Move* m) {
 
 	if(m->getEnPassant()) {
 		pieces = *m->getEnPassant()->getAttackingPieces(COLOR_WHITE);
-		for(i = pieces.begin(); i != pieces.end(); i++) {
-			Piece* p = *i;
+		for(auto I = pieces.begin(); I != pieces.end(); I++) {
+			Piece* p = *I;
 			if(p->getType() == TYPE_PAWN)
 				p->calculate();
 		}
 
 		pieces = *m->getEnPassant()->getAttackingPieces(COLOR_BLACK);
-		for(i = pieces.begin(); i != pieces.end(); i++) {
-			Piece* p = *i;
+		for(auto I = pieces.begin(); I != pieces.end(); I++) {
+			Piece* p = *I;
 			if(p->getType() == TYPE_PAWN)
 				p->calculate();
 		}
@@ -953,26 +937,26 @@ void GameState::calculatePartialOptions(Move* m) {
 	}
 	 
 	pieces = *oldS->getAttackingPieces(COLOR_WHITE);
-	for(i = pieces.begin(); i != pieces.end(); i++) {
-		Piece* p = *i;
+	for(auto I = pieces.begin(); I != pieces.end(); I++) {
+		Piece* p = *I;
 		p->calculate();
 	}
 
 	pieces = *oldS->getAttackingPieces(COLOR_BLACK);
-	for(i = pieces.begin(); i != pieces.end(); i++) {
-		Piece* p = *i;
+	for(auto I = pieces.begin(); I != pieces.end(); I++) {
+		Piece* p = *I;
 		p->calculate();
 	}
 
 	pieces = *newS->getAttackingPieces(COLOR_WHITE);
-	for(i = pieces.begin(); i != pieces.end(); i++) {
-		Piece* p = *i;
+	for(auto I = pieces.begin(); I != pieces.end(); I++) {
+		Piece* p = *I;
 		p->calculate();
 	}
 
 	pieces = *newS->getAttackingPieces(COLOR_BLACK);
-	for(i = pieces.begin(); i != pieces.end(); i++) {
-		Piece* p = *i;
+	for(auto I = pieces.begin(); I != pieces.end(); I++) {
+		Piece* p = *I;
 		p->calculate();
 	}
 
@@ -1016,8 +1000,8 @@ void GameState::calculatePartialOptions(Move* m) {
 	moveOptions.clear();
 
 	own = getBoard()->getPieces(getTurn());
-	for(i=own->begin(); i != own->end(); i++) {
-		Piece *p = *i;
+	for(auto I = own->begin(); I != own->end(); I++) {
+		Piece *p = *I;
 		forward_list<unsigned int> pieceMoveOptions = *(p->getMoveOptions());
 		/*cout << p->getLongString() << ":";
 		p->displayMoveOptions();*/
@@ -1027,7 +1011,6 @@ void GameState::calculatePartialOptions(Move* m) {
 }
 
 void GameState::calculateRawOptions() {
-	forward_list<Piece *>::iterator ip;
 	forward_list<Piece *>* lp;
 	Board* b = getBoard();
 	
@@ -1035,15 +1018,15 @@ void GameState::calculateRawOptions() {
 
 	/* calculate opponent possible moves first */
 	lp = b->getPieces(getOppTurn());
-	for(ip=lp->begin(); ip != lp->end(); ip++) {
-		Piece *p = *ip;
+	for(auto I = lp->begin(); I != lp->end(); I++) {
+		Piece *p = *I;
 		p->calculate();
 	}
 
 	/* get own move options */
 	lp = b->getPieces(getTurn());
-	for(ip=lp->begin(); ip != lp->end(); ip++) {
-		Piece *p = *ip;
+	for(auto I = lp->begin(); I != lp->end(); I++) {
+		Piece *p = *I;
 		p->calculate();
 		forward_list<unsigned int> pieceMoveOptions = *(p->getMoveOptions());
 		moveOptions.merge(pieceMoveOptions);
@@ -1053,9 +1036,6 @@ void GameState::calculateRawOptions() {
 /* TODO: improve king check validation cycles
  */
 void GameState::calculateOptions() {
-	forward_list<Piece *>::iterator ip;
-	forward_list<unsigned int>::iterator im;
-	forward_list<Square *>::iterator is;
 	forward_list<Piece *>* lp;
 	forward_list<Square *>* ls;
 	Board* b = getBoard();
@@ -1064,8 +1044,8 @@ void GameState::calculateOptions() {
 
 	/* calculate opponent possible moves first */
 	lp = b->getPieces(getOppTurn());
-	for(ip=lp->begin(); ip != lp->end(); ip++) {
-		Piece *p = *ip;
+	for(auto I = lp->begin(); I != lp->end(); I++) {
+		Piece *p = *I;
 		p->calculate();
 	}
 
@@ -1075,7 +1055,7 @@ void GameState::calculateOptions() {
 
 	int attacking = 0;
 
-	for(ip = ap->begin(); ip != ap->end(); ip++) {
+	for(auto I = ap->begin(); I != ap->end(); I++) {
 		attacking++;
 	}
 
@@ -1086,8 +1066,8 @@ void GameState::calculateOptions() {
 
 	/* Get own move options */
 	lp = b->getPieces(getTurn());
-	for(ip=lp->begin(); ip != lp->end(); ip++) {
-		Piece *p = *ip;
+	for(auto I = lp->begin(); I != lp->end(); I++) {
+		Piece *p = *I;
 		if(p != king) {
 			p->calculate();
 		}
@@ -1104,14 +1084,14 @@ void GameState::calculateOptions() {
 			case TYPE_PAWN:
 			case TYPE_KNIGHT:
 				mOptions = moveOptions; //need to copy because we are iterating and we might remove an element
-				for(im=mOptions.begin(); im != mOptions.end(); im++) {
-					Move move(getBoard(), (*im));
+				for(auto I = mOptions.begin(); I != mOptions.end(); I++) {
+					Move move(getBoard(), (*I));
 					Move* m = &move;
 					if(m->getOldSquare()->getPiece()->getType() != TYPE_KING && enemy->getSquare() != m->getNewSquare()) {
-						removeMoveOptions((*im));
+						removeMoveOptions((*I));
 					}
 					else if (m->getOldSquare()->getPiece()->getType() == TYPE_KING && abs(m->getNewSquare()->getX() - m->getOldSquare()->getX()) == 2) {
-						removeMoveOptions((*im));
+						removeMoveOptions((*I));
 					}
 				}
 				break;
@@ -1120,12 +1100,12 @@ void GameState::calculateOptions() {
 			case TYPE_QUEEN:
 				ls = enemy->getAttackedSquares();
 				mOptions = moveOptions; //need to copy because we are iterating and we might remove an element
-				for(im=mOptions.begin(); im != mOptions.end(); im++) {
-					Move move(getBoard(), (*im));
+				for(auto I = mOptions.begin(); I != mOptions.end(); I++) {
+					Move move(getBoard(), (*I));
 					Move* m = &move;
 					bool saved = false;
-					for(is=ls->begin(); is != ls->end(); is++) {
-						Square* s = *is;
+					for(auto J = ls->begin(); J != ls->end(); J++) {
+						Square* s = *J;
 						//bishop squares
 						if(((s->getX() < king->getSquare()->getX() && s->getX() > enemy->getSquare()->getX()) ||
 							(s->getX() > king->getSquare()->getX() && s->getX() < enemy->getSquare()->getX())) &&
@@ -1146,7 +1126,7 @@ void GameState::calculateOptions() {
 						}
 					}
 					if(m->getOldSquare()->getPiece()->getType() != TYPE_KING && enemy->getSquare() != m->getNewSquare() && !saved) {
-						removeMoveOptions((*im));
+						removeMoveOptions((*I));
 					}
 				}
 
@@ -1155,27 +1135,27 @@ void GameState::calculateOptions() {
 				int diffx = king->getSquare()->getX() - enemy->getSquare()->getX();
 				int diffy = king->getSquare()->getY() - enemy->getSquare()->getY();
 				if((enemy->getType() == TYPE_BISHOP) || (enemy->getType() == TYPE_QUEEN && (diffx && diffy)))
-					for(im=kingOptions.begin(); im != kingOptions.end(); im++) {
-						Move move(getBoard(), (*im));
+					for(auto I = kingOptions.begin(); I != kingOptions.end(); I++) {
+						Move move(getBoard(), (*I));
 						Move* m = &move;
 						if(abs(m->getNewSquare()->getX()-enemy->getSquare()->getX()) == abs(m->getNewSquare()->getY()-enemy->getSquare()->getY())) {
 							if(m->getNewSquare() != enemy->getSquare())  {
-								removeMoveOptions((*im));
+								removeMoveOptions((*I));
 							}
 						} else if (abs(m->getNewSquare()->getX() - m->getOldSquare()->getX()) == 2) {
-							removeMoveOptions((*im));
+							removeMoveOptions((*I));
 						}
 					}
 				else if (enemy->getType() == TYPE_ROOK || (enemy->getType() == TYPE_QUEEN && ((!diffx && diffy) || (diffx && !diffy)))) {
-					for(im = kingOptions.begin(); im != kingOptions.end(); im++) {
-						Move move(getBoard(), (*im));
+					for(auto I = kingOptions.begin(); I != kingOptions.end(); I++) {
+						Move move(getBoard(), (*I));
 						Move* m = &move;
 						if((m->getNewSquare()->getX()==enemy->getSquare()->getX()) || m->getNewSquare()->getY()==enemy->getSquare()->getY()) {
 							if(m->getNewSquare() != enemy->getSquare()) {
-								removeMoveOptions((*im));
+								removeMoveOptions((*I));
 							}
 						} else if (abs(m->getNewSquare()->getX() - m->getOldSquare()->getX()) == 2) {
-							removeMoveOptions((*im));
+							removeMoveOptions((*I));
 						}
 					}
 				}
@@ -1186,16 +1166,15 @@ void GameState::calculateOptions() {
 
 	/* Validate not moving if allowing king check */
 	forward_list<unsigned int> mOptions = moveOptions;
-	for(im=mOptions.begin(); im != mOptions.end(); im++) {
-		Move move(getBoard(), (*im));
+	for(auto I = mOptions.begin(); I != mOptions.end(); I++) {
+		Move move(getBoard(), (*I));
 		Move* m = &move;
 		Piece* p = m->getOldSquare()->getPiece();
 		if(p->getType() != TYPE_KING) {
 			forward_list<Piece *>* ap = p->getSquare()->getAttackingPieces(getOppTurn());
 			if(!ap->empty()) {
-				forward_list<Piece *>::iterator i;
-				for(i = ap->begin(); i != ap->end(); i++) {
-					Piece* op = *i;
+				for(auto J = ap->begin(); J != ap->end(); J++) {
+					Piece* op = *J;
 					bool foundOne = false;					
 					switch(op->getType()) {
 						default:
@@ -1261,7 +1240,7 @@ void GameState::calculateOptions() {
 					}
 
 					if(foundOne && (m->getNewSquare()->getPiece() && m->getNewSquare()->getPiece() != op)) {
-						removeMoveOptions((*im));
+						removeMoveOptions((*I));
 						break;
 					}
 				}

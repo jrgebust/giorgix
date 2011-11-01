@@ -41,20 +41,18 @@ void Board::removePiece(Piece* piece) {
 }
 
 void Board::displayWhitePieces() {
-	forward_list<Piece *>::iterator i;
 	cout << "#WhitePieces=[ ";
-	for(i=whitePieces.begin(); i != whitePieces.end(); i++) {
-		Piece *p = *i;
+	for(auto I = whitePieces.begin(); I != whitePieces.end(); I++) {
+		Piece *p = *I;
 		cout << p->getString() << " "; 
 	}
 	cout << "]" << endl; 
 }
 
 void Board::displayBlackPieces() {
-	forward_list<Piece *>::iterator i;
 	cout << "#BlackPieces=[ ";
-	for(i=blackPieces.begin(); i != blackPieces.end(); i++) {
-		Piece *p = *i;
+	for(auto I = blackPieces.begin(); I != blackPieces.end(); I++) {
+		Piece *p = *I;
 		cout << p->getString() << " "; 
 	}
 	cout << "]" << endl; 
@@ -100,7 +98,6 @@ void Board::setEval(int eval) {
 }
 
 int Board::calculateEval() {
-	forward_list<Piece *>::iterator i;
 	int centipawns = 0;
 	
 	if(getCheckMate()) {
@@ -174,8 +171,8 @@ int Board::calculateEval() {
 		
 		int bishops=0;
 
-		for(i = whitePieces.begin(); i != whitePieces.end(); i++) {
-			Piece *p = *i;
+		for(auto I = whitePieces.begin(); I != whitePieces.end(); I++) {
+			Piece *p = *I;
 			//material
 			if(getGameState()->getTurn() == COLOR_WHITE) {
 				centipawns+= p->getAbsoluteValue();
@@ -196,8 +193,8 @@ int Board::calculateEval() {
 
 		bishops = 0;
 		
-		for(i = blackPieces.begin(); i != blackPieces.end(); i++) {
-			Piece *p = *i;
+		for(auto I = blackPieces.begin(); I != blackPieces.end(); I++) {
+			Piece *p = *I;
 			//material
 			if(getGameState()->getTurn() == COLOR_BLACK) {
 				centipawns+= p->getAbsoluteValue();

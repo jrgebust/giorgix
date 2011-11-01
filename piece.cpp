@@ -152,9 +152,8 @@ void Piece::removeAttackedSquares(Square* square) {
 }
 
 void Piece::clearAttackedSquares() {
-	forward_list<Square *>::iterator i;
-	for(i=attackedSquares.begin(); i != attackedSquares.end(); i++) {
-		Square* s = *i;
+	for(auto I = attackedSquares.begin(); I != attackedSquares.end(); I++) {
+		Square* s = *I;
 		s->removeAttackingPiece(this);	
 	}
 	attackedSquares.clear();
@@ -182,20 +181,18 @@ forward_list<unsigned int>* Piece::getMoveOptions() {
 
 
 void Piece::displayMoveOptions() {
-	forward_list<unsigned int>::iterator i;
 	cout << "#MoveOptions=[ ";
-	for(i=moveOptions.begin(); i != moveOptions.end(); i++) {
-		Move m(getSquare()->getBoard(), (*i));
+	for(auto I = moveOptions.begin(); I != moveOptions.end(); I++) {
+		Move m(getSquare()->getBoard(), (*I));
 		cout << m.getString() << " ";
 	}
 	cout << "]" << endl; 
 }
 
 void Piece::displayAttackedSquares() {
-	forward_list<Square *>::iterator i;
 	cout << "#AttackedSquares=[ ";
-	for(i=attackedSquares.begin(); i != attackedSquares.end(); i++) {
-		Square *s = *i;
+	for(auto I = attackedSquares.begin(); I != attackedSquares.end(); I++) {
+		Square *s = *I;
 		cout << s->getString() << " "; 
 	}
 	cout << "]" << endl; 

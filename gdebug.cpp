@@ -98,7 +98,7 @@ int main(int argc, char *argv[]) {
 		}	
 		else if(line.find("usermove")==0) {
 			string omove;
-			Move* m = NULL;
+			unsigned int m = 0;
 			omove = line.substr(9);
 			if(!playMove(game, omove)) {
 				game->calculateOptions();
@@ -112,7 +112,8 @@ int main(int argc, char *argv[]) {
 				cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
 				m = game->makeBestMove();
 				if(m) {
-					cout << "move " << m->getString() << endl;	
+					Move move(game->getBoard(), m);
+					cout << "move " << move.getString() << endl;
 				}
 				else {
 					cout << "checkmated!!!" << endl;
