@@ -13,6 +13,8 @@ Square::Square(int x, int y) {
 	setX(x);
 	setY(y);
 	setEnPassant(false);
+	minAttWhitePiece = NULL;
+	minAttBlackPiece = NULL;
 }
 
 Square::Square(Board* board, int x, int y) {
@@ -21,6 +23,8 @@ Square::Square(Board* board, int x, int y) {
 	setX(x);
 	setY(y);
 	setEnPassant(false);
+	minAttWhitePiece = NULL;
+	minAttBlackPiece = NULL;
 }
 
 Square::~Square() {
@@ -35,6 +39,8 @@ Square::Square(const Square& sSource) {
 	y = sSource.y;
 	positionalValue = sSource.positionalValue;
 	en_passant = sSource.en_passant;
+	minAttWhitePiece = NULL;
+	minAttBlackPiece = NULL;
 }
 
 Board* Square::getBoard() {
@@ -87,17 +93,28 @@ void Square::setEnPassant(bool en_passant) {
 }
 
 void Square::addAttackingPiece(Piece* piece) {
-	if(piece && piece->getColor() == COLOR_WHITE)
-		attackingWhitePieces.push_front(piece);
-	if(piece && piece->getColor() == COLOR_BLACK)
-		attackingBlackPieces.push_front(piece);
+	if(piece) {
+		if(piece->getColor() == COLOR_WHITE)
+			attackingWhitePieces.push_front(piece);
+		if(piece->getColor() == COLOR_BLACK)
+			attackingBlackPieces.push_front(piece);
+		setMinAttackingPiece(piece->getColor(), piece);
+	}
 }
 
 void Square::removeAttackingPiece(Piece* piece) {
-	if(piece && piece->getColor() == COLOR_WHITE)
-		attackingWhitePieces.remove(piece);
-	if(piece && piece->getColor() == COLOR_BLACK)
-		attackingBlackPieces.remove(piece);
+	if(piece) {
+		if(piece->getColor() == COLOR_WHITE) {
+			attackingWhitePieces.remove(piece);
+			if(piece == minAttWhitePiece)
+				setMinAttackingPiece(piece->getColor(), NULL);
+		}
+		if(piece->getColor() == COLOR_BLACK) {
+			attackingBlackPieces.remove(piece);
+			if(piece == minAttBlackPiece)
+				setMinAttackingPiece(piece->getColor(), NULL);
+		}
+	}
 }
 
 forward_list<Piece *>* Square::getAttackingPieces(Color color) {
@@ -137,5 +154,38 @@ string Square::getString() {
 	return s_str.str();
 }
 
-
-
+Piece* Square::getMinAttackingPiece(Color c) {
+	Piece* minPiece = (c == COLOR_WHITE) ? minAttWhitePiece : minAttBlackPiece;
+	if(minPiece) {
+		return minPiece;
+	}
+	else {
+		int min = 100000;
+		Piece* winner;
+		forward_list<Piece *>* pieces =
+				(c == COLOR_WHITE) ? &attackingWhitePieces : &attackingBlackPieces;
+		for(auto I = pieces->begin(); I != pieces->end(); I++) {
+			Piece* p = *I;
+			if(p->getAbsoluteValue() < min) {
+				winner = p;
+				min = p->getAbsoluteValue();
+			}
+		}
+		setMinAttackingPiece(c, winner);
+		return winner;
+	}
+}
+ 
+void Square::setMinAttackingPiece(Color c, Piece* piece) {
+	Piece* minPiece = (c == COLOR_WHITE) ? minAttWhitePiece : minAttBlackPiece;
+	if(!piece) {
+		minPiece = NULL;
+	}
+	else if(!minPiece) {
+		minPiece = piece;
+	}
+	else {
+		if(piece->getAbsoluteValue() < minPiece->getAbsoluteValue())
+			minPiece = piece;
+	}
+}

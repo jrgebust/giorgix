@@ -76,7 +76,6 @@ public:
 	int getNumberOptions();
 	void orderList(unordered_map<unsigned int,int>* hisheuristics);
 	void orderQuiesceList();
-	Piece* getPieceMinVal(forward_list<Piece*>* pieces);
 
 	int makeMove(Move* move);
 	int undoMove(Move* move);

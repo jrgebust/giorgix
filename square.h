@@ -20,6 +20,8 @@ private:
 	int x;
 	int y;
 	bool en_passant;
+	Piece* minAttWhitePiece;
+	Piece* minAttBlackPiece;
 
 public:
 	
@@ -53,6 +55,9 @@ public:
 	void displayAttackingPieces(Color color);
 
 	string getString();
+
+	Piece* getMinAttackingPiece(Color c);
+	void setMinAttackingPiece(Color c, Piece* piece);
 };
 
 #endif

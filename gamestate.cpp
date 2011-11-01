@@ -338,7 +338,7 @@ void GameState::orderQuiesceList() {
 			* as I can probably get out of the way and save material.
 			*/
 			if(!oldAttackingPieces->empty()) {
-				Piece* minPiece = getPieceMinVal(oldAttackingPieces);
+				Piece* minPiece = m->getOldSquare()->getMinAttackingPiece(g->getOppTurn());
 				if(myOldGuards->empty()) {
 					val+= me->getAbsoluteValue();
 				}
@@ -352,8 +352,8 @@ void GameState::orderQuiesceList() {
 			* combinations, right?
 			*/
 			if(!newAttackingPieces->empty()) {
-				Piece* minPiece = getPieceMinVal(newAttackingPieces);
-				Piece* minGuard = getPieceMinVal(myNewGuards);
+				Piece* minPiece = m->getNewSquare()->getMinAttackingPiece(g->getOppTurn());
+				Piece* minGuard = m->getNewSquare()->getMinAttackingPiece(g->getTurn());
 				if(myNewGuards->empty()){
 					val-= me->getAbsoluteValue();
 				}
@@ -419,7 +419,7 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics) {
 		 * as I can probably get out of the way and save material.
 		 */
 		if(!oldAttackingPieces->empty()) {
-			Piece* minPiece = getPieceMinVal(oldAttackingPieces);
+			Piece* minPiece = m->getOldSquare()->getMinAttackingPiece(g->getOppTurn());
 			if(myOldGuards->empty()) {
 				val+= me->getAbsoluteValue();
 			}
@@ -433,8 +433,8 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics) {
 		 * combinations, right?
 		 */
 		if(!newAttackingPieces->empty()) {
-			Piece* minPiece = getPieceMinVal(newAttackingPieces);
-			Piece* minGuard = getPieceMinVal(myNewGuards);
+			Piece* minPiece = m->getNewSquare()->getMinAttackingPiece(g->getOppTurn());
+			Piece* minGuard = m->getNewSquare()->getMinAttackingPiece(g->getTurn());
 			if(myNewGuards->empty()){
 				val-= me->getAbsoluteValue();
 			}
@@ -461,28 +461,13 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics) {
 		undoMove(move);
 		calculatePartialOptions(move);*/
 
-		*I|=(val << 16);
+		*I |= (val << 16);
 
 		//cout << "move=" << m->getString() << ", eval=" << val << endl;
 		//m->setEval(val);
 	}
 
 	moveOptions.sort(MyDataSortPredicate);
-}
-
-
-/* TODO: make it work with a sorted set so we don't have to search for it */
-Piece* GameState::getPieceMinVal(forward_list<Piece*>* pieces) {
-	int min = MAX_EVAL;
-	Piece* winner;
-	for(auto I = pieces->begin(); I != pieces->end(); I++) {
-		Piece* p = *I;
-		if(p->getAbsoluteValue() < min) {
-			winner = p;
-			min = p->getAbsoluteValue();
-		}
-	}
-	return winner;
 }
 
 MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option*>* topOptions, int topdepth, unordered_map<unsigned int,transTableEntry>* transTable, unordered_map<unsigned int,int>* hisheuristics, Stats* stats) {
