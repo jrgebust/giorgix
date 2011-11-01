@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include <cstdio>
 #include <sstream>
-#include <forward_list>
+#include <vector>
 #include "square.h"
 
 using namespace std;
@@ -95,9 +95,9 @@ void Square::setEnPassant(bool en_passant) {
 void Square::addAttackingPiece(Piece* piece) {
 	if(piece) {
 		if(piece->getColor() == COLOR_WHITE)
-			attackingWhitePieces.push_front(piece);
+			attackingWhitePieces.push_back(piece);
 		if(piece->getColor() == COLOR_BLACK)
-			attackingBlackPieces.push_front(piece);
+			attackingBlackPieces.push_back(piece);
 		setMinAttackingPiece(piece->getColor(), piece);
 	}
 }
@@ -105,19 +105,29 @@ void Square::addAttackingPiece(Piece* piece) {
 void Square::removeAttackingPiece(Piece* piece) {
 	if(piece) {
 		if(piece->getColor() == COLOR_WHITE) {
-			attackingWhitePieces.remove(piece);
+			for(auto I = attackingWhitePieces.begin(); I != attackingWhitePieces.end(); I++)
+				if(*I == piece) {
+					attackingWhitePieces.erase(I);
+					break;
+				}
+			//attackingWhitePieces.remove(piece);
 			if(piece == minAttWhitePiece)
 				setMinAttackingPiece(piece->getColor(), NULL);
 		}
 		if(piece->getColor() == COLOR_BLACK) {
-			attackingBlackPieces.remove(piece);
+			for(auto I = attackingBlackPieces.begin(); I != attackingBlackPieces.end(); I++)
+				if(*I == piece) {
+					attackingBlackPieces.erase(I);
+					break;
+				}
+			//attackingBlackPieces.remove(piece);
 			if(piece == minAttBlackPiece)
 				setMinAttackingPiece(piece->getColor(), NULL);
 		}
 	}
 }
 
-forward_list<Piece *>* Square::getAttackingPieces(Color color) {
+vector<Piece *>* Square::getAttackingPieces(Color color) {
 	if(color == COLOR_WHITE)
 		return &attackingWhitePieces;
 	if(color == COLOR_BLACK)
@@ -162,7 +172,7 @@ Piece* Square::getMinAttackingPiece(Color c) {
 	else {
 		int min = 100000;
 		Piece* winner;
-		forward_list<Piece *>* pieces =
+		vector<Piece *>* pieces =
 				(c == COLOR_WHITE) ? &attackingWhitePieces : &attackingBlackPieces;
 		for(auto I = pieces->begin(); I != pieces->end(); I++) {
 			Piece* p = *I;

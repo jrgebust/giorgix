@@ -3,7 +3,7 @@
 #include <cstdlib>
 #include <cstdio>
 #include <sstream>
-#include <forward_list>
+#include <vector>
 #include "board.h"
 #include "square.h"
 #include "piece.h"
@@ -28,16 +28,28 @@ Board::~Board() {
 
 void Board::addPiece(Piece* piece) {
 	if(piece && piece->getColor() == COLOR_WHITE)
-		whitePieces.push_front(piece);
+		whitePieces.push_back(piece);
 	if(piece && piece->getColor() == COLOR_BLACK)
-		blackPieces.push_front(piece);
+		blackPieces.push_back(piece);
 }
 
 void Board::removePiece(Piece* piece) {
-	if(piece && piece->getColor() == COLOR_WHITE)
-		whitePieces.remove(piece);
-	if(piece && piece->getColor() == COLOR_BLACK)
-		blackPieces.remove(piece);
+	if(piece && piece->getColor() == COLOR_WHITE) {
+		for(auto I = whitePieces.begin(); I != whitePieces.end(); I++)
+			if(*I == piece) {
+				whitePieces.erase(I);
+				break;
+			}
+		//whitePieces.remove(piece);
+	}
+	if(piece && piece->getColor() == COLOR_BLACK) {
+		for(auto I = blackPieces.begin(); I != blackPieces.end(); I++)
+			if(*I == piece) {
+				blackPieces.erase(I);
+				break;
+			}
+		//blackPieces.remove(piece);
+	}
 }
 
 void Board::displayWhitePieces() {
@@ -58,7 +70,7 @@ void Board::displayBlackPieces() {
 	cout << "]" << endl; 
 }
 
-forward_list<Piece *>* Board::getPieces(Color color) {
+vector<Piece *>* Board::getPieces(Color color) {
 	if(color == COLOR_WHITE)
 		return &whitePieces;
 	if(color == COLOR_BLACK)

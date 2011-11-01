@@ -142,12 +142,17 @@ void Piece::setSquare(Square* square) {
 }
 
 void Piece::addAttackedSquares(Square* square) {
-	attackedSquares.push_front(square);
+	attackedSquares.push_back(square);
 	square->addAttackingPiece(this);
 }
 
 void Piece::removeAttackedSquares(Square* square) {
-	attackedSquares.remove(square);
+	for(auto I = attackedSquares.begin(); I != attackedSquares.end(); I++)
+		if(*I == square) {
+			attackedSquares.erase(I);
+			break;
+		}
+	//attackedSquares.remove(square);
 	square->removeAttackingPiece(this);
 }
 
@@ -159,23 +164,27 @@ void Piece::clearAttackedSquares() {
 	attackedSquares.clear();
 }
 
-forward_list<Square *>* Piece::getAttackedSquares() {
+vector<Square *>* Piece::getAttackedSquares() {
 	return &attackedSquares;
 }
 
 void Piece::addMoveOptions(unsigned int move) {
-	moveOptions.push_front(move);
+	moveOptions.push_back(move);
 }
 
 void Piece::removeMoveOptions(unsigned int move) {
-	moveOptions.remove(move);
+	for(auto I = moveOptions.begin(); I != moveOptions.end(); I++)
+		if(*I == move) {
+			moveOptions.erase(I);
+			break;
+		}
 }
 
 void Piece::clearMoveOptions() {
 	moveOptions.clear();
 }
 
-forward_list<unsigned int>* Piece::getMoveOptions() {
+vector<unsigned int>* Piece::getMoveOptions() {
 	return &moveOptions;
 }
 
@@ -652,14 +661,14 @@ void King::calculate() {
 	clearMoveOptions();
 	clearAttackedSquares();
 
-	forward_list<Piece *>::iterator i;
+	vector<Piece *>::iterator i;
 
 	try {
 		for(int i = -1; i < 2; i++) 
 			for(int j = -1; j < 2; j++) 
 				if(i != 0 || j != 0) {
 						if(b->getSquare(x+i,y+j)) {
-							forward_list<Piece *>* l = b->getSquare(x+i,y+j)->getAttackingPieces(getOppColor());
+							vector<Piece *>* l = b->getSquare(x+i,y+j)->getAttackingPieces(getOppColor());
 								unsigned int move = 0;
 								move |= ((unsigned int)getSquare()->getX() << 9);
 								move |= ((unsigned int)getSquare()->getY() << 6);

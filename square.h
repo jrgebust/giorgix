@@ -1,7 +1,7 @@
 #ifndef SQUARE_H
 #define SQUARE_H
 
-#include <forward_list>
+#include <vector>
 #include "piece.h"
 
 using namespace std;
@@ -14,8 +14,8 @@ class Square
 private:
 	Board* board;
 	Piece* piece;
-	forward_list<Piece *> attackingWhitePieces;
-	forward_list<Piece *> attackingBlackPieces;
+	vector<Piece *> attackingWhitePieces;
+	vector<Piece *> attackingBlackPieces;
 	int positionalValue;
 	int x;
 	int y;
@@ -30,7 +30,7 @@ public:
 	Square(const Square& sSource);
 	~Square();
 
-	forward_list<Piece *>* getAttackingPieces(Color color);
+	vector<Piece *>* getAttackingPieces(Color color);
 
 	Board* getBoard();
 	void setBoard(Board* board);

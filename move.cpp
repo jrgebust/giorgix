@@ -239,7 +239,7 @@ Piece* Move::makeMove() {
 			
 			s_captured->setPiece(NULL);
 
-			/* remove captured from piece forward_list */
+			/* remove captured from piece vector */
 			b->removePiece(captured);
 			
 			/* move my piece */
@@ -287,7 +287,7 @@ Piece* Move::makeMove() {
 			 */
 			p->clearAttackedSquares();
 					
-			/* remove this from piece forward_list as we have a
+			/* remove this from piece vector as we have a
 			 * new one that replaced this
 			 */
 			b->removePiece(p);

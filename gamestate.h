@@ -1,6 +1,7 @@
 #ifndef GAMESTATE_H
 #define GAMESTATE_H
 
+#include <vector>
 #include <forward_list>
 #include <list>
 #include <set>
@@ -42,7 +43,7 @@ private:
 	//TODO: implement hashtable positions for checking repetitions
 	//Hashtable potitions;
 	
-	forward_list<unsigned int> moveOptions;
+	vector<unsigned int> moveOptions;
 	list<string> pastMoves;
 	Square* squareEnPassant;
 
@@ -72,7 +73,7 @@ public:
 
 	void addMoveOptions(unsigned int move);
 	void removeMoveOptions(unsigned int move);
-	forward_list<unsigned int>* getMoveOptions();
+	vector<unsigned int>* getMoveOptions();
 	int getNumberOptions();
 	void orderList(unordered_map<unsigned int,int>* hisheuristics);
 	void orderQuiesceList();
