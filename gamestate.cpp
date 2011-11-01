@@ -878,7 +878,9 @@ void GameState::calculatePartialOptions(Move* m) {
 	Square* oldS = m->getOldSquare();
 	Square* newS = m->getNewSquare();
 	Board* b = getBoard();
-	vector<Piece*> pieces, *own;
+	vector<Piece*> *pieces, *own;
+	static vector<Piece*> calculating;
+	calculating.clear(); 
 	Piece* me = NULL;
 
 	/* get own piece moved */
@@ -888,72 +890,72 @@ void GameState::calculatePartialOptions(Move* m) {
 		me = oldS->getPiece();
 
 	if(b->getGameState()->getSquareEnPassant()) {
-		pieces = *b->getGameState()->getSquareEnPassant()->getAttackingPieces(COLOR_WHITE);
-		for(auto I = pieces.begin(); I != pieces.end(); I++) {
+		pieces = b->getGameState()->getSquareEnPassant()->getAttackingPieces(COLOR_WHITE);
+		for(auto I = pieces->begin(); I != pieces->end(); I++) {
 			Piece* p = *I;
 			if(p->getType() == TYPE_PAWN)
-				p->calculate();
+				calculating.push_back(p);
 		}
 
-		pieces = *b->getGameState()->getSquareEnPassant()->getAttackingPieces(COLOR_BLACK);
-		for(auto I = pieces.begin(); I != pieces.end(); I++) {
+		pieces = b->getGameState()->getSquareEnPassant()->getAttackingPieces(COLOR_BLACK);
+		for(auto I = pieces->begin(); I != pieces->end(); I++) {
 			Piece* p = *I;
 			if(p->getType() == TYPE_PAWN)
-				p->calculate();
+				calculating.push_back(p);
 		}
 	}
 
 	if(m->getEnPassant()) {
-		pieces = *m->getEnPassant()->getAttackingPieces(COLOR_WHITE);
-		for(auto I = pieces.begin(); I != pieces.end(); I++) {
+		pieces = m->getEnPassant()->getAttackingPieces(COLOR_WHITE);
+		for(auto I = pieces->begin(); I != pieces->end(); I++) {
 			Piece* p = *I;
 			if(p->getType() == TYPE_PAWN)
-				p->calculate();
+				calculating.push_back(p);
 		}
 
-		pieces = *m->getEnPassant()->getAttackingPieces(COLOR_BLACK);
-		for(auto I = pieces.begin(); I != pieces.end(); I++) {
+		pieces = m->getEnPassant()->getAttackingPieces(COLOR_BLACK);
+		for(auto I = pieces->begin(); I != pieces->end(); I++) {
 			Piece* p = *I;
 			if(p->getType() == TYPE_PAWN)
-				p->calculate();
+				calculating.push_back(p);
 		}
 	}
 
 	if(me->getType() == TYPE_PAWN && abs(newS->getY() - oldS->getY()) == 2) {
 		if(b->getSquare(oldS->getX()-1, newS->getY()) && b->getSquare(oldS->getX()-1, newS->getY())->getPiece() && b->getSquare(oldS->getX()-1, newS->getY()) && b->getSquare(oldS->getX()-1, newS->getY())->getPiece()->getType() == TYPE_PAWN) {
-			b->getSquare(oldS->getX()-1, newS->getY())->getPiece()->calculate();
+			calculating.push_back(b->getSquare(oldS->getX()-1, newS->getY())->getPiece());
 		}
 			
 		if(b->getSquare(oldS->getX()+1, newS->getY()) && b->getSquare(oldS->getX()+1, newS->getY())->getPiece() && b->getSquare(oldS->getX()+1, newS->getY()) && b->getSquare(oldS->getX()+1, newS->getY())->getPiece()->getType() == TYPE_PAWN) {
-			b->getSquare(oldS->getX()+1, newS->getY())->getPiece()->calculate();
+			calculating.push_back(b->getSquare(oldS->getX()+1, newS->getY())->getPiece());
 		}
 	}
 	 
-	pieces = *oldS->getAttackingPieces(COLOR_WHITE);
-	for(auto I = pieces.begin(); I != pieces.end(); I++) {
+	pieces = oldS->getAttackingPieces(COLOR_WHITE);
+	for(auto I = pieces->begin(); I != pieces->end(); I++) {
 		Piece* p = *I;
-		p->calculate();
+		calculating.push_back(p);
 	}
 
-	pieces = *oldS->getAttackingPieces(COLOR_BLACK);
-	for(auto I = pieces.begin(); I != pieces.end(); I++) {
+	pieces = oldS->getAttackingPieces(COLOR_BLACK);
+	for(auto I = pieces->begin(); I != pieces->end(); I++) {
 		Piece* p = *I;
-		p->calculate();
+		calculating.push_back(p);
 	}
 
-	pieces = *newS->getAttackingPieces(COLOR_WHITE);
-	for(auto I = pieces.begin(); I != pieces.end(); I++) {
+	pieces = newS->getAttackingPieces(COLOR_WHITE);
+	for(auto I = pieces->begin(); I != pieces->end(); I++) {
 		Piece* p = *I;
-		p->calculate();
+		calculating.push_back(p);
 	}
 
-	pieces = *newS->getAttackingPieces(COLOR_BLACK);
-	for(auto I = pieces.begin(); I != pieces.end(); I++) {
+	pieces = newS->getAttackingPieces(COLOR_BLACK);
+	for(auto I = pieces->begin(); I != pieces->end(); I++) {
 		Piece* p = *I;
-		p->calculate();
+		calculating.push_back(p);
 	}
 
-	me->calculate();
+	calculating.push_back(me);
 
 	int oldx = oldS->getX();
 	int oldy = oldS->getY();
@@ -964,7 +966,7 @@ void GameState::calculatePartialOptions(Move* m) {
 	Piece* king = NULL;
 	king = b->getKing(getTurn());
 	if(me != king) {
-		king->calculate();
+		calculating.push_back(king);
 		/*int kingx = king->getSquare()->getX();
 		int kingy = king->getSquare()->getY();
 		if((!king->getMoves() && (oldy == kingy || newy == kingy)) || !king->getSquare()->getAttackingPieces(getOppTurn())->empty())
@@ -974,7 +976,7 @@ void GameState::calculatePartialOptions(Move* m) {
 
 	king = b->getKing(getOppTurn());
 	if(me != king) {
-		king->calculate();
+		calculating.push_back(king);
 		/*int kingx = king->getSquare()->getX();
 		int kingy = king->getSquare()->getY();
 		if((!king->getMoves() && (oldy == kingy || newy == kingy)) || !king->getSquare()->getAttackingPieces(getTurn())->empty())
@@ -985,12 +987,17 @@ void GameState::calculatePartialOptions(Move* m) {
 	/* calculate pawn moves on same file as old and new square */
 	for(int i = -2; i<3; i++) {
 	if(b->getSquare(oldx, oldy+i) && b->getSquare(oldx, oldy+i)->getPiece() && b->getSquare(oldx, oldy+i)->getPiece()->getType() == TYPE_PAWN && i != 0)
-		b->getSquare(oldx, oldy+i)->getPiece()->calculate();
+		calculating.push_back(b->getSquare(oldx, oldy+i)->getPiece());
 	if(b->getSquare(newx, newy+i) && b->getSquare(newx, newy+i)->getPiece() && b->getSquare(newx, newy+i)->getPiece()->getType() == TYPE_PAWN && i != 0)
-		b->getSquare(newx, newy+i)->getPiece()->calculate();
+		calculating.push_back(b->getSquare(newx, newy+i)->getPiece());
 	}
 
 	moveOptions.clear();
+
+	for(auto I = calculating.begin(); I != calculating.end(); I++) {
+		Piece *p = *I;
+		p->calculate();
+	}
 
 	own = getBoard()->getPieces(getTurn());
 	for(auto I = own->begin(); I != own->end(); I++) {
@@ -1006,7 +1013,6 @@ void GameState::calculatePartialOptions(Move* m) {
 void GameState::calculateRawOptions() {
 	vector<Piece *>* lp;
 	Board* b = getBoard();
-	
 	moveOptions.clear();
 
 	/* calculate opponent possible moves first */
