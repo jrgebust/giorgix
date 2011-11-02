@@ -36,7 +36,7 @@ static int bishoppond[MAX_WIDTH][MAX_HEIGHT] ={
 {5,6,6,6,6,6,6,5},
 {6,7,7,7,7,7,7,6},
 {6,7,8,8,8,8,7,6},
-{6,7,8,9,9,8,7,6},
+{6,9,8,9,9,8,9,6},
 {6,7,8,9,9,8,7,6},
 {6,7,8,8,8,8,7,6},
 {6,7,7,7,7,7,7,6},
@@ -337,11 +337,15 @@ void Pawn::update(Move* m) {
 }
 
 int Pawn::getPond() {
+	getPond(getSquare()->getX(), getSquare()->getY());
+}
+
+int Pawn::getPond(int x, int y) {
 	if(getColor() == COLOR_WHITE) {
-		return pawnpond[MAX_HEIGHT-getSquare()->getY()-1][getSquare()->getX()];
+		return pawnpond[MAX_HEIGHT-y-1][x];
 	}
 	else {
-		return pawnpond[getSquare()->getY()][getSquare()->getX()];
+		return pawnpond[y][x];
 	}
 }
 
@@ -400,11 +404,15 @@ void Knight::update(Move* m) {
 }
 
 int Knight::getPond() {
+	getPond(getSquare()->getX(), getSquare()->getY());
+}
+
+int Knight::getPond(int x, int y) {
 	if(getColor() == COLOR_WHITE) {
-		return knightpond[MAX_HEIGHT-getSquare()->getY()-1][getSquare()->getX()];
+		return knightpond[MAX_HEIGHT-y-1][x];
 	}
 	else {
-		return knightpond[getSquare()->getY()][getSquare()->getX()];
+		return knightpond[y][x];
 	}
 }
 
@@ -467,13 +475,18 @@ void Bishop::update(Move* m) {
 }
 
 int Bishop::getPond() {
+	getPond(getSquare()->getX(), getSquare()->getY());
+}
+
+int Bishop::getPond(int x, int y) {
 	if(getColor() == COLOR_WHITE) {
-		return bishoppond[MAX_HEIGHT-getSquare()->getY()-1][getSquare()->getX()];
+		return bishoppond[MAX_HEIGHT-y-1][x];
 	}
 	else {
-		return bishoppond[getSquare()->getY()][getSquare()->getX()];
+		return bishoppond[y][x];
 	}
 }
+
 
 /*********/
 /* ROOK */
@@ -536,11 +549,15 @@ void Rook::update(Move* m) {
 }
 
 int Rook::getPond() {
+	getPond(getSquare()->getX(), getSquare()->getY());
+}
+
+int Rook::getPond(int x, int y) {
 	if(getColor() == COLOR_WHITE) {
-		return rookpond[MAX_HEIGHT-getSquare()->getY()-1][getSquare()->getX()];
+		return rookpond[MAX_HEIGHT-y-1][x];
 	}
 	else {
-		return rookpond[getSquare()->getY()][getSquare()->getX()];
+		return rookpond[y][x];
 	}
 }
 
@@ -632,11 +649,15 @@ void Queen::update(Move* m) {
 }
 
 int Queen::getPond() {
+	getPond(getSquare()->getX(), getSquare()->getY());
+}
+
+int Queen::getPond(int x, int y) {
 	if(getColor() == COLOR_WHITE) {
-		return queenpond[MAX_HEIGHT-getSquare()->getY()-1][getSquare()->getX()];
+		return queenpond[MAX_HEIGHT-y-1][x];
 	}
 	else {
-		return queenpond[getSquare()->getY()][getSquare()->getX()];
+		return queenpond[y][x];
 	}
 }
 
@@ -729,11 +750,15 @@ void King::update(Move* m) {
 }
 
 int King::getPond() {
+	getPond(getSquare()->getX(), getSquare()->getY());
+}
+
+int King::getPond(int x, int y) {
 	if(getColor() == COLOR_WHITE) {
-		return kingpond[MAX_HEIGHT-getSquare()->getY()-1][getSquare()->getX()];
+		return kingpond[MAX_HEIGHT-y-1][x];
 	}
 	else {
-		return kingpond[getSquare()->getY()][getSquare()->getX()];
+		return kingpond[y][x];
 	}
 }
 

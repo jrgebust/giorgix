@@ -40,7 +40,7 @@ bool TopOptionsSortPredicate(Option*& o1, Option*& o2) {
 int bestEval;
 unsigned int GameState::keybitstrings[1000];
 unsigned int GameState::lockbitstrings[1000];
-unordered_map <unsigned int,transTableEntry> transtable;
+unordered_map <unsigned int, transTableEntry> transtable;
 typedef pair <unsigned int, int> int_pair;
 typedef pair <unsigned int, transTableEntry> tentry_pair;
 
@@ -82,6 +82,7 @@ GameState::GameState() {
 	getBoard()->setInitialPosition();
 	setTurn(COLOR_WHITE);
 	squareEnPassant = NULL;
+	transtable.rehash(64000000);
 }
 
 GameState::GameState(Color turn) {
@@ -89,6 +90,7 @@ GameState::GameState(Color turn) {
 	getBoard()->setInitialPosition();
 	setTurn(turn);
 	squareEnPassant = NULL;
+	transtable.rehash(64000000);
 }
 
 void GameState::copyObj(const GameState& gSource) {
@@ -365,7 +367,7 @@ void GameState::orderQuiesceList() {
 				else if(me->getAbsoluteValue() > minPiece->getAbsoluteValue()) {
 					val-= me->getAbsoluteValue() - minPiece->getAbsoluteValue();
 				}
-				else if(minPiece->getAbsoluteValue() < me->getAbsoluteValue() + minGuard->getAbsoluteValue()) {
+				else if((minPiece->getAbsoluteValue() < me->getAbsoluteValue() + minGuard->getAbsoluteValue()) && (minGuard->getAbsoluteValue() < minPiece->getAbsoluteValue())) {
 					val-= me->getAbsoluteValue() + minGuard->getAbsoluteValue() - minPiece->getAbsoluteValue();
 				}
 			}
@@ -390,7 +392,8 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics) {
 		Move *m = &move;
 		val = 32000;
 		if ((((*I)&0xFFFF0000)>>16) >= 42000) {
-			continue;
+			val+= 20;
+			//continue;
 		}
 
 		if(hisheuristics) {
@@ -398,8 +401,10 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics) {
 			unsigned int hash = m->getHash();
 			hi = hisheuristics->find(hash);
 			if(hi != hisheuristics->end()) {
-				val+= 1000 - hi->second*3/2;
+				//val+= 1000 - hi->second*3/2;
 				//val+= hi->second;
+				val+= hi->second/3 + 19;
+				//val+= 1;
 			}
 		}
 		
@@ -418,9 +423,9 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics) {
 		 * need to check if this is real
 		 */
 		if(captured)
-			val+= captured->getAbsoluteValue();
+			val+= captured->getAbsoluteValue() + 30;
 		else if (me->getType() == TYPE_PAWN && m->getNewSquare() == g->getSquareEnPassant())
-			val+= 100;
+			val+= 130;
 
 		/* if I am being attacked  I should give this one importance
 		 * as I can probably get out of the way and save material.
@@ -448,10 +453,16 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics) {
 			else if(me->getAbsoluteValue() > minPiece->getAbsoluteValue()) { 
 				val-= me->getAbsoluteValue() - minPiece->getAbsoluteValue();
 			}
-			else if(minPiece->getAbsoluteValue() < me->getAbsoluteValue() + minGuard->getAbsoluteValue()) {
+			else if((minPiece->getAbsoluteValue() < me->getAbsoluteValue() + minGuard->getAbsoluteValue()) && (minGuard->getAbsoluteValue() < minPiece->getAbsoluteValue())) {
 				val-= me->getAbsoluteValue() + minGuard->getAbsoluteValue() - minPiece->getAbsoluteValue();
 			}
 		}
+
+		if(!me->getMoves() && me->getType()!= TYPE_PAWN && me->getType()!= TYPE_KING) {
+			val+=30;
+		}
+
+		val+= me->getPond(m->getNewSquare()->getX(), m->getNewSquare()->getY());
 
 		me->addAttackedSquares(m->getNewSquare());
 
@@ -467,7 +478,7 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics) {
 		}
 		undoMove(move);
 		calculatePartialOptions(move);*/
-
+		*I &= 0x0000FFFF;
 		*I |= (val << 16);
 
 		//cout << "move=" << m->getString() << ", eval=" << val << endl;
@@ -512,14 +523,12 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 // 		gameState->displayMoveOptions();
 // 	}
  	gameState->orderList(hisheuristics);
-// 	if(1 == topdepth && depth==topdepth) {
-// 		for(i = gameState->moveOptions.begin(); i != gameState->moveOptions.end(); i++) {
-// 			Move m(gameState->getBoard(), (*i));
-// 			cout << "Move=" << m.getString() << ", eval=" << (*i >> 16) << endl;
-// 		}
-// 		cout << "after, ";
-// 		gameState->displayMoveOptions();
-// 	}
+	if(depth==topdepth && depth == 4) {
+		for(auto I = gameState->moveOptions.begin(); I != gameState->moveOptions.end(); I++) {
+			Move m(gameState->getBoard(), (*I));
+			cout << "Move=" << m.getString() << ", eval=" << ((signed int)(*I >> 16)-32000) << endl;
+		}
+	}
  	sortedList = gameState->moveOptions;
 
 	/* everything deeper than 0 we can just return since we will do

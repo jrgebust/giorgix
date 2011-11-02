@@ -65,9 +65,12 @@ public:
 	virtual void calculate() = 0;
 	virtual void update(Move* m) = 0;
 	virtual int getPond() = 0;
+	virtual int getPond(int x, int y) = 0;
 
 	string getString();
 	string getLongString();
+
+	
 };
 
 class Pawn : public Piece {
@@ -77,6 +80,7 @@ public:
 	void calculate();
 	void update(Move* m);
 	int getPond();
+	int getPond(int x, int y);
 };
 
 class Knight : public Piece {
@@ -86,6 +90,7 @@ public:
 	void calculate();
 	void update(Move* m);
 	int getPond();
+	int getPond(int x, int y);
 };
 
 class Bishop : public Piece {
@@ -95,6 +100,7 @@ public:
 	void calculate();
 	void update(Move* m);
 	int getPond();
+	int getPond(int x, int y);
 };
 
 class Rook : public Piece {
@@ -104,6 +110,7 @@ public:
 	void calculate();
 	void update(Move* m);
 	int getPond();
+	int getPond(int x, int y);
 };
 
 class Queen : public Piece {
@@ -113,6 +120,7 @@ public:
 	void calculate();
 	void update(Move* m);
 	int getPond();
+	int getPond(int x, int y);
 };
 
 class King : public Piece {
@@ -122,6 +130,7 @@ public:
 	void calculate();
 	void update(Move* m);
 	int getPond();
+	int getPond(int x, int y);
 };
 
 
