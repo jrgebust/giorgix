@@ -82,7 +82,7 @@ GameState::GameState() {
 	getBoard()->setInitialPosition();
 	setTurn(COLOR_WHITE);
 	squareEnPassant = NULL;
-	transtable.rehash(64000000);
+	transtable.rehash(256000000);
 }
 
 GameState::GameState(Color turn) {
@@ -90,7 +90,7 @@ GameState::GameState(Color turn) {
 	getBoard()->setInitialPosition();
 	setTurn(turn);
 	squareEnPassant = NULL;
-	transtable.rehash(64000000);
+	transtable.rehash(256000000);
 }
 
 void GameState::copyObj(const GameState& gSource) {
@@ -337,9 +337,9 @@ void GameState::orderQuiesceList() {
 			* need to check if this is real
 			*/
 			if(captured)
-				val+= captured->getAbsoluteValue();
+				val+= captured->getAbsoluteValue() + 30;
 			else if (me->getType() == TYPE_PAWN && m->getNewSquare() == g->getSquareEnPassant())
-				val+= 100;
+				val+= 130;
 
 			/* if I am being attacked  I should give this one importance
 			* as I can probably get out of the way and save material.
@@ -401,9 +401,9 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics) {
 			unsigned int hash = m->getHash();
 			hi = hisheuristics->find(hash);
 			if(hi != hisheuristics->end()) {
-				//val+= 1000 - hi->second*3/2;
+				val+= 90 + hi->second;
 				//val+= hi->second;
-				val+= hi->second/3 + 19;
+				//val+= hi->second*10;
 				//val+= 1;
 			}
 		}
@@ -550,7 +550,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			gameState->makeBlindMove(move);
 			gameState->calculatePartialOptions(move);
 
-			hash = gameState->getHash() ^ keybitstrings[900+(depth-1)];
+			/*hash = gameState->getHash() ^ keybitstrings[900+(depth-1)];
 			lock = gameState->getLock() ^ lockbitstrings[900+(depth-1)];
 			unordered_map<unsigned int,transTableEntry>::iterator hi;
 			hi = transTable->find(hash);
@@ -566,22 +566,12 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				entry.lock = lock;
 				entry.valid = analyzedNode.valid;
 				transTable->insert(tentry_pair(hash, entry));
-			}
-			//analyzedNode = getAlphaBeta(gameState, (depth-1), -beta, -alpha, topOptions, topdepth, transTable, hisheuristics, stats);
+			}*/
+			analyzedNode = getAlphaBeta(gameState, (depth-1), -beta, -alpha, topOptions, topdepth, transTable, hisheuristics, stats);
 
 			gameState->undoMove(move);
 			gameState->calculatePartialOptions(move);
 			
-			if(depth==topdepth)
-			{
-					Option* o = new Option();
-					if(!analyzedNode.moveString.empty())
-						o->path = analyzedNode.moveString;
-					o->path.push_front(move->getString());
-					o->eval = -analyzedNode.eval;
-					topOptions->push_front(o);
-			}
-
 			if(analyzedNode.valid) {
 				anyvalid = true;
 				/* base case */
@@ -597,6 +587,17 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			}
 			
 			if((-analyzedNode.eval) > alpha && analyzedNode.valid) {
+
+				if(depth==topdepth)
+				{
+					Option* o = new Option();
+					if(!analyzedNode.moveString.empty())
+						o->path = analyzedNode.moveString;
+					o->path.push_front(move->getString());
+					o->eval = -analyzedNode.eval;
+					topOptions->push_front(o);
+				}
+
 				node.move = (*I);
 				node.moveString.clear();
 				if(analyzedNode.move)
@@ -646,35 +647,49 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta, Stats* stat
 	if(stand_pat > alpha)
 		alpha = stand_pat;
 
-	if(gameState->getPastMoves()->size() >= 4) {
-		//gameState->displayPastMoves();
-	}
-
 	gameState->orderQuiesceList();
-// 	for(i = gameState->moveOptions.begin(); i != gameState->moveOptions.end(); i++) {
-// 		Move m(gameState->getBoard(), (*i));
-// 		cout << "Move=" << m.getString() << ", eval=" << (*i >> 16) << endl;
-// 	}
+
+	/*if(gameState->getPastMoves()->size() > 6) {
+		return stand_pat;
+	}*/
+
+	/*if (gameState->getPastMoves()->size() == 4) {
+		bool one = false;
+		
+		for(auto I = gameState->moveOptions.begin(); I != gameState->moveOptions.end(); I++) {
+			Move m(gameState->getBoard(), (*I));
+			if(m.getNewSquare()->getPiece() || (m.getOldSquare()->getPiece()->getType() == TYPE_PAWN && gameState->getSquareEnPassant() == m.getNewSquare())) {
+				if(!one) {
+					cout << "Quiesce!" << endl;
+					one = true;
+				}
+				cout << "Move=" << m.getString() << ", eval=" << (((signed int)(*I >> 16))-32000) << endl;
+			}
+		}
+	}*/
 	//cout << "after, ";
 	//gameState->displayMoveOptions();
 
 	
 	sortedList = gameState->moveOptions;
 
+	int count = 0;
 	for(auto I = sortedList.begin(); I != sortedList.end(); I++) {
 		Move m(gameState->getBoard(), (*I));
 		move = &m;
 		if(move->getNewSquare()->getPiece() || (move->getOldSquare()->getPiece()->getType() == TYPE_PAWN && gameState->getSquareEnPassant() == move->getNewSquare())) {
 			//cout << "Trying move " << move->getString() << endl;
+			count++;
 
+			if(count == 2) return alpha;
 			if(move->getNewSquare()->getPiece()) {
 				if(stand_pat + move->getNewSquare()->getPiece()->getAbsoluteValue() + 200 < alpha) {
-					continue;
+					return alpha;
 				}
 			}
 			else if (move->getOldSquare()->getPiece()->getType() == TYPE_PAWN && gameState->getSquareEnPassant() == move->getNewSquare()) {
 				if(stand_pat + 300 < alpha) {
-					continue;
+					return alpha;
 				}
 			}
 					
@@ -781,18 +796,18 @@ unsigned int GameState::makeBestMove() {
 	cout << "time elapsed=" << elapsed*1000 << "msecs" << endl;
 	cout << "knods/s=" << (int)(totalstats.totalnodes)/(elapsed*1000) << endl;
 	
-	/*
+	
 	int c = 0;
-	for(ti = topOptions.begin(); ti != topOptions.end(); ti++) {
-		Option* o = *ti;
+	for(auto I = topOptions.begin(); I != topOptions.end(); I++) {
+		Option* o = *I;
 		cout << "5 " << o->eval << " 0 0 ";
-		for(si = o->path.begin(); si != o->path.end(); si++) {
-			string s = *si;
+		for(auto J = o->path.begin(); J != o->path.end(); J++) {
+			string s = *J;
 			cout << s << " ";
 		}
 		cout << endl;
 		c++;
-	}*/
+	}
 
 	if(!best) {
 		 return NULL;
