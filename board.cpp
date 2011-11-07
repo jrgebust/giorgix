@@ -136,7 +136,7 @@ int Board::calculateEval() {
 			centipawns-=5;
 		}
 
-		Piece* king = NULL;
+		/*Piece* king = NULL;
 		int kingx, kingy;
 
 		king = getKing(COLOR_WHITE);
@@ -179,7 +179,7 @@ int Board::calculateEval() {
 			else {
 				centipawns-=kingsafety;
 			}
-		}
+		}*/
 		
 		int bishops=0;
 

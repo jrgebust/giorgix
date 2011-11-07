@@ -393,7 +393,6 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics) {
 		val = 32000;
 		if ((((*I)&0xFFFF0000)>>16) >= 42000) {
 			val+= 20;
-			//continue;
 		}
 
 		if(hisheuristics) {
@@ -401,10 +400,7 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics) {
 			unsigned int hash = m->getHash();
 			hi = hisheuristics->find(hash);
 			if(hi != hisheuristics->end()) {
-				val+= 90 + hi->second;
-				//val+= hi->second;
-				//val+= hi->second*10;
-				//val+= 1;
+				val+= 40 * hi->second;
 			}
 		}
 		
@@ -511,6 +507,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	if(!attackingPieces->empty()) {
 		node.valid = false;
 		stats->illegalnodes++;
+		node.eval = alpha;
 		return node;
 	}
 
@@ -536,6 +533,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	 */
 	if(depth < 0) {
 		node.valid = true;
+		node.eval = alpha;
 		return node;
 	}
 
@@ -567,16 +565,38 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				entry.valid = analyzedNode.valid;
 				transTable->insert(tentry_pair(hash, entry));
 			}*/
-			if((alpha > -(MAX_EVAL+1000)) && depth == topdepth) {
-				analyzedNode = getAlphaBeta(gameState, (depth-1), -alpha-1, -alpha, topOptions, topdepth, transTable, hisheuristics, stats);
-				if((-analyzedNode.eval) > alpha && analyzedNode.valid) {
+			/*hash = gameState->getHash() ^ keybitstrings[900+(depth-1)];
+			lock = gameState->getLock() ^ lockbitstrings[900+(depth-1)];
+			unordered_map<unsigned int,transTableEntry>::iterator hi;
+			hi = transTable->find(hash);
+			if(hi != transTable->end() && ((*hi).second).lock == lock) {
+				analyzedNode.eval = ((*hi).second).eval;
+				analyzedNode.valid = ((*hi).second).valid;
+				stats->transpositions++;
+			}
+			else {
 					analyzedNode = getAlphaBeta(gameState, (depth-1), -beta, -alpha, topOptions, topdepth, transTable, hisheuristics, stats);
+					entry.eval = analyzedNode.eval;
+					entry.lock = lock;
+					entry.valid = analyzedNode.valid;
+					transTable->insert(tentry_pair(hash, entry));
+			}*/
+
+			/*if((alpha > -(MAX_EVAL+1000)) && depth == topdepth && depth != 0) {
+				analyzedNode = getAlphaBeta(gameState, (depth-1), -alpha-1, -alpha, topOptions, topdepth, transTable, hisheuristics, stats);
+				if((-analyzedNode.eval > alpha && analyzedNode.valid)) {
+					cout << "eval=" << -analyzedNode.eval << ", alpha=" << alpha << ", node.move=" << analyzedNode.move << ", valid=" << analyzedNode.valid << endl;
+					//cout << "doing it again..." << endl;
+					analyzedNode = getAlphaBeta(gameState, (depth-1), -beta, -alpha, topOptions, topdepth, transTable, hisheuristics, stats);
+					//cout << "eval=" << -analyzedNode.eval << endl;
 				}
 			}
 			else {
 				analyzedNode = getAlphaBeta(gameState, (depth-1), -beta, -alpha, topOptions, topdepth, transTable, hisheuristics, stats);
-			}
+			}*/
 
+			analyzedNode = getAlphaBeta(gameState, (depth-1), -beta, -alpha, topOptions, topdepth, transTable, hisheuristics, stats);
+			
 			gameState->undoMove(move);
 			gameState->calculatePartialOptions(move);
 			
@@ -587,6 +607,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 					//gameState->getBoard()->calculateEval();
 					//node.eval = gameState->getBoard()->getEval();
 					node.eval = getQuiesce(gameState, alpha, beta, stats);
+					//cout << "quiesce_eval=" << node.eval << endl;
 					node.move = 0;
 					node.valid = true;
 					stats->leafnodes++;
@@ -604,7 +625,6 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 					o->path.push_front(move->getString());
 					o->eval = -analyzedNode.eval;
 					topOptions->push_front(o);
-// 					cout << "#move " << move->getString() << ", updating alpha from " << alpha << " to " << -analyzedNode.eval << endl;
 					cout << " [ ";
 					for(auto I = o->path.begin(); I != o->path.end(); I++)
 						cout << (*I) << " ";
@@ -620,7 +640,14 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 				if(alpha >= beta) {
 					stats->cutoffs++;
-					hisheuristics->insert(int_pair(move->getHash(), (alpha-beta)));
+					unordered_map<unsigned int,int>::iterator hi;
+					unsigned int hash = move->getHash();
+					int count;
+					hi = hisheuristics->find(hash);
+					if(hi != hisheuristics->end()) {
+						count = hi->second + 1;
+					}
+					hisheuristics->insert(int_pair(hash, count));
 					break;
 				}
 			}
@@ -631,14 +658,19 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			Piece* king = gameState->getBoard()->getKing(gameState->getTurn());
 			if(!king->getSquare()->getAttackingPieces(gameState->getOppTurn())->empty()) {
 				node.eval = -(MAX_EVAL+depth);
+				stats->terminalnodes++;
+				node.move = 0;
+				node.valid = true;
+				return node;
 			}
 			else {
+				cout << "this case!!! " << endl;
 				node.eval = 0;
+				stats->terminalnodes++;
+				node.move = 0;
+				node.valid = true;
+				return node;
 			}
-			stats->terminalnodes++;
-			node.move = 0;
-			node.valid = true;
-			return node;
 		}
 	
 		node.eval = alpha;
@@ -735,7 +767,7 @@ unsigned int GameState::makeBestMove() {
 	double elapsed = 0;
 
 	int oldeval;
-	int aspiration = 30;
+	int aspiration = 20;
 
 	for(int d = 1; d <= depth; d++){
 
@@ -763,31 +795,63 @@ unsigned int GameState::makeBestMove() {
 		}
 		else {
 			node = getAlphaBeta(pTestGame, d, oldeval-aspiration, oldeval+aspiration, &topOptions, d, &transtable, &hisheuristics, &stats);
-			if((node.eval > oldeval+aspiration) || (!node.move)) {
+			if((node.eval > oldeval+aspiration)) {
+				cout << "recalculating" << endl;
 				testGame = *this;
 				pTestGame = &testGame;
 				pTestGame->calculateOptions();
 				topOptions.clear();
+				if (d > 1) {
+					for(auto I = pTestGame->moveOptions.begin(); I != pTestGame->moveOptions.end(); I++) {
+						if(*I == (best & 0x0000FFFF)) {
+							*I|= (42000 << 16);
+						}
+					}
+				}
 				node = getAlphaBeta(pTestGame, d, oldeval-aspiration, MAX_EVAL+1000, &topOptions, d, &transtable, &hisheuristics, &stats);
 				if((node.eval < oldeval-aspiration) || (!node.move)) {
+					cout << "recalculating" << endl;
 					testGame = *this;
 					pTestGame = &testGame;
 					pTestGame->calculateOptions();
 					topOptions.clear();
+					if (d > 1) {
+						for(auto I = pTestGame->moveOptions.begin(); I != pTestGame->moveOptions.end(); I++) {
+							if(*I == (best & 0x0000FFFF)) {
+								*I|= (42000 << 16);
+							}
+						}
+					}
 					node = getAlphaBeta(pTestGame, d, -(MAX_EVAL+1000), MAX_EVAL+1000, &topOptions, d, &transtable, &hisheuristics, &stats);
 				}
 			}
 			else if((node.eval < oldeval-aspiration) || (!node.move)) {
+				cout << "recalculating" << endl;
 				testGame = *this;
 				pTestGame = &testGame;
 				pTestGame->calculateOptions();
 				topOptions.clear();
+				if (d > 1) {
+					for(auto I = pTestGame->moveOptions.begin(); I != pTestGame->moveOptions.end(); I++) {
+						if(*I == (best & 0x0000FFFF)) {
+							*I|= (42000 << 16);
+						}
+					}
+				}
 				node = getAlphaBeta(pTestGame, d, -(MAX_EVAL+1000), oldeval+aspiration, &topOptions, d, &transtable, &hisheuristics, &stats);
 				if((node.eval > oldeval+aspiration) || (!node.move)) {
+					cout << "recalculating" << endl;
 					testGame = *this;
 					pTestGame = &testGame;
 					pTestGame->calculateOptions();
 					topOptions.clear();
+					if (d > 1) {
+						for(auto I = pTestGame->moveOptions.begin(); I != pTestGame->moveOptions.end(); I++) {
+							if(*I == (best & 0x0000FFFF)) {
+								*I|= (42000 << 16);
+							}
+						}
+					}
 					node = getAlphaBeta(pTestGame, d, -(MAX_EVAL+1000), MAX_EVAL+1000, &topOptions, d, &transtable, &hisheuristics, &stats);
 				}
 			}
