@@ -250,7 +250,7 @@ bool Board::getDraw() {
 }
 
 Square* Board::getSquare(int x, int y) {
-	if ((x >= 0 && x < MAX_WIDTH) && (y >= 0 && y < MAX_HEIGHT)) {
+	if (x >= 0 && x < MAX_WIDTH && y >= 0 && y < MAX_HEIGHT) {
 		return square[x][y];
 	}
 	else {

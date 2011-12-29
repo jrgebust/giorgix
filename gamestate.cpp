@@ -967,8 +967,6 @@ int GameState::makeMove(Move* move) {
 		setTurn(COLOR_WHITE);
 	}
 
-	cout << "here end of makeMove!!" << endl;
-
 	return 0;
 }
 
