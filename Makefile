@@ -1,5 +1,5 @@
 CC = g++
-CFLAGS = -Wall -O3 -pg -std=c++0x
+CFLAGS = -Wall -O3 -std=c++0x
 LDFLAGS = -lstdc++
 
 giorgix : gamestate.o board.o piece.o square.o wgiorgix.o giorgix.o gdebug.o gperf.o move.o

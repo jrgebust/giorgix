@@ -20,6 +20,9 @@ using namespace std;
 
 struct transTableEntry {
 	unsigned int lock;
+	int alpha;
+	int beta;
+	int depth;
 	int eval;
 	bool valid;
 };
@@ -400,7 +403,8 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics) {
 			unsigned int hash = m->getHash();
 			hi = hisheuristics->find(hash);
 			if(hi != hisheuristics->end()) {
-				val+= 40 * hi->second;
+				val+= hi->second;
+				//if(hi->second > 1) cout << "hisheuristics.value=" << hi->second << endl;
 			}
 		}
 		
@@ -474,6 +478,11 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics) {
 		}
 		undoMove(move);
 		calculatePartialOptions(move);*/
+		if(val > 0xFFFF) {
+			val = 0xFFFF;
+			cout << "overflow!!!" << endl;
+		}
+		
 		*I &= 0x0000FFFF;
 		*I |= (val << 16);
 
@@ -548,38 +557,48 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			gameState->makeBlindMove(move);
 			gameState->calculatePartialOptions(move);
 
-			/*hash = gameState->getHash() ^ keybitstrings[900+(depth-1)];
-			lock = gameState->getLock() ^ lockbitstrings[900+(depth-1)];
-			unordered_map<unsigned int,transTableEntry>::iterator hi;
+			hash = gameState->getHash() ^ keybitstrings[900+(depth+1)];
+			lock = gameState->getLock() ^ lockbitstrings[900+(depth+1)];
+			unordered_map<unsigned int,transTableEntry>::iterator hi = transTable->end();
 			hi = transTable->find(hash);
-			if(hi != transTable->end() && ((*hi).second).lock == lock) {
+			if(hi != transTable->end() && ((*hi).second).lock == lock && ((*hi).second).depth == depth && ((*hi).second).beta >= beta && ((*hi).second).alpha <= alpha) {
 				analyzedNode.eval = ((*hi).second).eval;
 				analyzedNode.valid = ((*hi).second).valid;
 				stats->transpositions++;
 			}
 			else {
 				analyzedNode = getAlphaBeta(gameState, (depth-1), -beta, -alpha, topOptions, topdepth, transTable, hisheuristics, stats);
-				
+
 				entry.eval = analyzedNode.eval;
 				entry.lock = lock;
+				entry.depth = depth;
+				entry.beta = beta;
+				entry.alpha = alpha;
 				entry.valid = analyzedNode.valid;
 				transTable->insert(tentry_pair(hash, entry));
-			}*/
-			/*hash = gameState->getHash() ^ keybitstrings[900+(depth-1)];
-			lock = gameState->getLock() ^ lockbitstrings[900+(depth-1)];
-			unordered_map<unsigned int,transTableEntry>::iterator hi;
-			hi = transTable->find(hash);
-			if(hi != transTable->end() && ((*hi).second).lock == lock) {
-				analyzedNode.eval = ((*hi).second).eval;
-				analyzedNode.valid = ((*hi).second).valid;
+			}
+			/*if(hi != transTable->end() && ((*hi).second).lock == lock && ((*hi).second).depth == depth && ((*hi).second).beta == beta && ((*hi).second).alpha == alpha) {
+				int teval = ((*hi).second).eval;
+				int tvalid = ((*hi).second).valid;
+				int tdepth = ((*hi).second).depth;
 				stats->transpositions++;
+
+				analyzedNode = getAlphaBeta(gameState, (depth-1), -beta, -alpha, topOptions, topdepth, transTable, hisheuristics, stats);
+
+				if(teval != analyzedNode.eval || tvalid != analyzedNode.valid) {
+					cout << move->getString() << ", eval=" << teval << "," << analyzedNode.eval << ", valid=" << tvalid << "," << analyzedNode.valid << " hash=" << hash << " lock=" << lock << " depth=" << tdepth << "," << depth << endl;
+				}
 			}
 			else {
-					analyzedNode = getAlphaBeta(gameState, (depth-1), -beta, -alpha, topOptions, topdepth, transTable, hisheuristics, stats);
-					entry.eval = analyzedNode.eval;
-					entry.lock = lock;
-					entry.valid = analyzedNode.valid;
-					transTable->insert(tentry_pair(hash, entry));
+				analyzedNode = getAlphaBeta(gameState, (depth-1), -beta, -alpha, topOptions, topdepth, transTable, hisheuristics, stats);
+
+				entry.eval = analyzedNode.eval;
+				entry.lock = lock;
+				entry.depth = depth;
+				entry.beta = beta;
+				entry.alpha = alpha;
+				entry.valid = analyzedNode.valid;
+				transTable->insert(tentry_pair(hash, entry));
 			}*/
 
 			/*if((alpha > -(MAX_EVAL+1000)) && depth == topdepth && depth != 0) {
@@ -595,7 +614,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				analyzedNode = getAlphaBeta(gameState, (depth-1), -beta, -alpha, topOptions, topdepth, transTable, hisheuristics, stats);
 			}*/
 
-			analyzedNode = getAlphaBeta(gameState, (depth-1), -beta, -alpha, topOptions, topdepth, transTable, hisheuristics, stats);
+			/*analyzedNode = getAlphaBeta(gameState, (depth-1), -beta, -alpha, topOptions, topdepth, transTable, hisheuristics, stats);*/
 			
 			gameState->undoMove(move);
 			gameState->calculatePartialOptions(move);
@@ -604,8 +623,8 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				anyvalid = true;
 				/* base case */
 				if(depth == 0) {
-					//gameState->getBoard()->calculateEval();
-					//node.eval = gameState->getBoard()->getEval();
+					/*gameState->getBoard()->calculateEval();
+					node.eval = gameState->getBoard()->getEval();*/
 					node.eval = getQuiesce(gameState, alpha, beta, stats);
 					//cout << "quiesce_eval=" << node.eval << endl;
 					node.move = 0;
@@ -646,8 +665,18 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 					hi = hisheuristics->find(hash);
 					if(hi != hisheuristics->end()) {
 						count = hi->second + 1;
+						if ((alpha-beta) > 300)
+							count+= 30;
+						hisheuristics->erase(hash);
+						hisheuristics->insert(int_pair(hash, count));
 					}
-					hisheuristics->insert(int_pair(hash, count));
+					else {
+						count = 1;
+						if ((alpha-beta) > 300)
+							count+= 20;
+						hisheuristics->insert(int_pair(hash, count));
+					}
+					
 					break;
 				}
 			}
@@ -757,7 +786,7 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta, Stats* stat
 }
 
 unsigned int GameState::makeBestMove() {
-	int depth = 4;
+	int depth = 5;
 	forward_list<Option*> topOptions;
 	Stats totalstats;
 	MoveNode node;
