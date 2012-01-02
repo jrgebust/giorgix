@@ -480,7 +480,7 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics) {
 		calculatePartialOptions(move);*/
 		if(val > 0xFFFF) {
 			val = 0xFFFF;
-			cout << "overflow!!!" << endl;
+			cout << "#overflow!!!" << endl;
 		}
 		
 		*I &= 0x0000FFFF;
@@ -693,7 +693,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				return node;
 			}
 			else {
-				cout << "this case!!! " << endl;
+				cout << "#this case!!! " << endl;
 				node.eval = 0;
 				stats->terminalnodes++;
 				node.move = 0;
@@ -825,7 +825,7 @@ unsigned int GameState::makeBestMove() {
 		else {
 			node = getAlphaBeta(pTestGame, d, oldeval-aspiration, oldeval+aspiration, &topOptions, d, &transtable, &hisheuristics, &stats);
 			if((node.eval > oldeval+aspiration)) {
-				cout << "recalculating" << endl;
+				cout << "#recalculating" << endl;
 				testGame = *this;
 				pTestGame = &testGame;
 				pTestGame->calculateOptions();
@@ -839,7 +839,7 @@ unsigned int GameState::makeBestMove() {
 				}
 				node = getAlphaBeta(pTestGame, d, oldeval-aspiration, MAX_EVAL+1000, &topOptions, d, &transtable, &hisheuristics, &stats);
 				if((node.eval < oldeval-aspiration) || (!node.move)) {
-					cout << "recalculating" << endl;
+					cout << "#recalculating" << endl;
 					testGame = *this;
 					pTestGame = &testGame;
 					pTestGame->calculateOptions();
@@ -855,7 +855,7 @@ unsigned int GameState::makeBestMove() {
 				}
 			}
 			else if((node.eval < oldeval-aspiration) || (!node.move)) {
-				cout << "recalculating" << endl;
+				cout << "#recalculating" << endl;
 				testGame = *this;
 				pTestGame = &testGame;
 				pTestGame->calculateOptions();
@@ -869,7 +869,7 @@ unsigned int GameState::makeBestMove() {
 				}
 				node = getAlphaBeta(pTestGame, d, -(MAX_EVAL+1000), oldeval+aspiration, &topOptions, d, &transtable, &hisheuristics, &stats);
 				if((node.eval > oldeval+aspiration) || (!node.move)) {
-					cout << "recalculating" << endl;
+					cout << "#recalculating" << endl;
 					testGame = *this;
 					pTestGame = &testGame;
 					pTestGame->calculateOptions();
@@ -899,7 +899,7 @@ unsigned int GameState::makeBestMove() {
 		best = node.move;
 		totalstats.update(stats);
 
-		cout << "depth=" << d << ", move=" << m.getString() << ", eval=" << oldeval << ", nodes=" << stats.totalnodes << endl;
+		cout << "#depth=" << d << ", move=" << m.getString() << ", eval=" << oldeval << ", nodes=" << stats.totalnodes << endl;
 	}
 	
 	topOptions.sort(TopOptionsSortPredicate);
@@ -921,7 +921,7 @@ unsigned int GameState::makeBestMove() {
 	o->path = path;
 	topOptions.push_front(o);
 
-	cout << "PV = [ ";
+	cout << "#PV = [ ";
 	forward_list<string> spath = topOptions.front()->path;
 	for(auto I = spath.begin(); I != spath.end(); I++) {
 			string s = *I;
@@ -930,15 +930,15 @@ unsigned int GameState::makeBestMove() {
 	cout << "]" << endl;
 
 	//cout << "options=" << moveOptions.size() << endl;
-	cout << "total nodes=" << totalstats.totalnodes << endl;
-	cout << "illegal nodes=" << totalstats.illegalnodes << endl;
-	cout << "terminal nodes=" << totalstats.terminalnodes << endl;
-	cout << "leaf nodes=" << totalstats.leafnodes << endl;
-	cout << "quiesce nodes=" << totalstats.quiescenodes << endl;
-	cout << "cut-offs=" << totalstats.cutoffs << endl;
-	cout << "transpositions=" << totalstats.transpositions << endl;
-	cout << "time elapsed=" << elapsed*1000 << "msecs" << endl;
-	cout << "knods/s=" << (int)(totalstats.totalnodes)/(elapsed*1000) << endl;
+	cout << "#total nodes=" << totalstats.totalnodes << endl;
+	cout << "#illegal nodes=" << totalstats.illegalnodes << endl;
+	cout << "#terminal nodes=" << totalstats.terminalnodes << endl;
+	cout << "#leaf nodes=" << totalstats.leafnodes << endl;
+	cout << "#quiesce nodes=" << totalstats.quiescenodes << endl;
+	cout << "#cut-offs=" << totalstats.cutoffs << endl;
+	cout << "#transpositions=" << totalstats.transpositions << endl;
+	cout << "#time elapsed=" << elapsed*1000 << "msecs" << endl;
+	cout << "#knods/s=" << (int)(totalstats.totalnodes)/(elapsed*1000) << endl;
 	
 	
 	int c = 0;

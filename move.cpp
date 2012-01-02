@@ -493,7 +493,7 @@ void Move::undoMove() {
 
 bool Move::operator < (Move*& m)
 {
-	cout << "comparing!!!" << endl;
+	cout << "#comparing!!!" << endl;
    return getEval() < m->getEval();
 }
 
