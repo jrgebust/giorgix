@@ -557,8 +557,10 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			gameState->makeBlindMove(move);
 			gameState->calculatePartialOptions(move);
 
-			hash = gameState->getHash() ^ keybitstrings[900+(depth+1)];
-			lock = gameState->getLock() ^ lockbitstrings[900+(depth+1)];
+			gameState->calculateHashKey();
+			hash = gameState->getHashKey() ^ keybitstrings[900+(depth+1)];
+			gameState->calculateHashLock();
+			lock = gameState->getHashLock() ^ lockbitstrings[900+(depth+1)];
 			unordered_map<unsigned int,transTableEntry>::iterator hi = transTable->end();
 			hi = transTable->find(hash);
 			if(hi != transTable->end() && ((*hi).second).lock == lock && ((*hi).second).depth == depth && ((*hi).second).beta >= beta && ((*hi).second).alpha <= alpha) {
@@ -1456,7 +1458,7 @@ void GameState::getRandomBitStrings() {
 		}
 }
 
-unsigned int GameState::getHash() {
+void GameState::calculateHashKey() {
 	unsigned int hash = 0;
 	int pos;
 	for(int i=0;i<MAX_WIDTH;i++)
@@ -1519,10 +1521,10 @@ unsigned int GameState::getHash() {
 	else 
 		hash = hash ^ keybitstrings[pos+11+getSquareEnPassant()->getX()];
 
-	return hash;
+	setHashKey(hash);
 }
 
-unsigned int GameState::getLock() {
+void GameState::calculateHashLock() {
 	unsigned int hash = 0;
 	int pos;
 	for(int i=0;i<MAX_WIDTH;i++)
@@ -1585,7 +1587,23 @@ unsigned int GameState::getLock() {
 	else 
 		hash = hash ^ lockbitstrings[pos+11+getSquareEnPassant()->getX()];
 
-	return hash;
+	setHashLock(hash);
+}
+
+unsigned int GameState::getHashKey() {
+	return hashkey;
+}
+
+unsigned int GameState::getHashLock() {
+	return hashlock;
+}
+
+void GameState::setHashKey(unsigned int hash) {
+	hashkey = hash;
+}
+
+void GameState::setHashLock(unsigned int lock) {
+	hashlock = lock;
 }
 
 bool GameState::getShortCastle(Color color) {

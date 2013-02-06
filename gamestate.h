@@ -46,6 +46,8 @@ private:
 	vector<unsigned int> moveOptions;
 	list<string> pastMoves;
 	Square* squareEnPassant;
+	unsigned int hashkey;
+	unsigned int hashlock;
 
 	void copyObj(const GameState& gSource);
 	
@@ -97,8 +99,12 @@ public:
 	void updateOtherStuff(Move* move);
 
 	MoveNode getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option*>* topOptions, int topdepth, unordered_map<unsigned int,transTableEntry>* transTable, unordered_map<unsigned int,int>* hisheuristics, Stats* stats);
-	unsigned int getHash();
-	unsigned int getLock();
+	void calculateHashKey();
+	void calculateHashLock();
+	unsigned int getHashKey();
+	unsigned int getHashLock();
+	void setHashKey(unsigned int hash);
+	void setHashLock(unsigned int lock);
 	static void getRandomBitStrings();
 	int getQuiesce(GameState* gameState, int alpha, int beta, Stats* stats);
 	bool getShortCastle(Color color);
