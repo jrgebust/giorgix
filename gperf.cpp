@@ -13,8 +13,6 @@
 
 using namespace std;
 
-//extern bool debugflag;
-
 /******************
  * INTERFACE
  ******************/
@@ -35,8 +33,6 @@ int main(int argc, char *argv[]) {
 	string line;
 
 	cout.flush();
-
-	//debugflag = false;
 
 	GameState* game = NULL;
 
@@ -78,7 +74,7 @@ int main(int argc, char *argv[]) {
 	}
 	t2 = clock();
 	double copyTime = ((double)t2-(double)t1)/(CLOCKS_PER_SEC*100);
-	cout << "Time per new GameState = " << copyTime << "msec" << endl;
+	cout << "Time per new GameState(copy constructor) = " << copyTime << "msec" << endl;
 
 	t1 = clock();
 	for(int i=0;i < 100000;i++) {

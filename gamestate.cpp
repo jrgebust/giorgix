@@ -85,7 +85,7 @@ GameState::GameState() {
 	getBoard()->setInitialPosition();
 	setTurn(COLOR_WHITE);
 	squareEnPassant = NULL;
-	transtable.rehash(256000000);
+	//transtable.rehash(256000000);
 }
 
 GameState::GameState(Color turn) {
@@ -93,7 +93,7 @@ GameState::GameState(Color turn) {
 	getBoard()->setInitialPosition();
 	setTurn(turn);
 	squareEnPassant = NULL;
-	transtable.rehash(256000000);
+	//transtable.rehash(256000000);
 }
 
 void GameState::copyObj(const GameState& gSource) {

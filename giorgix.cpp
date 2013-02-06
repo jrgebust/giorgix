@@ -27,8 +27,6 @@ void my_signal_handler(int sig)
     signal(sig, my_signal_handler); // reset the signal handler
 }
 
-//extern bool debugflag;
-
 /******************
  * INTERFACE
  ******************/
