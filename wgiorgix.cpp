@@ -33,8 +33,6 @@ int play(string &omove, string &move) {
 	return 0;
 }
 
-
-
 int playMove(GameState* game, string move) {
 
 	Move *m = new Move(game->getBoard(), move);
@@ -47,6 +45,29 @@ int playMove(GameState* game, string move) {
 	return 0;
 }
 
+int updateGameInfo(GameState* game) {
+	game->calculateOptions();
+	game->displayBoard();
+	game->getBoard()->displayWhitePieces();
+	game->getBoard()->displayBlackPieces();
+	game->displayPastMoves();
+	if(game->getMoveOptions()->empty()) {
+		if(game->getBoard()->getCheckMate()) {
+			cout << "checkmated!!!" << endl;
+		}
+		else
+			cout << "draw!!!" << endl;
+	}
+	else {
+		game->displayMoveOptions();
+		game->getBoard()->calculateEval();
+		cout << "#Eval=" << ((game->getTurn() == COLOR_WHITE) ? game->getBoard()->getEval() : -game->getBoard()->getEval()) << endl;
+		cout << "#Hash=" << game->getHashKey() << endl;
+		cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
+	}
+	return 0;
+}
+
 int main() {
 	string line;
 
@@ -54,44 +75,28 @@ int main() {
 
 
 	GameState* game = new GameState();
-	game->calculateOptions();	
-	game->displayBoard();
-	game->getBoard()->displayWhitePieces();
-	game->getBoard()->displayBlackPieces();			
-	game->displayPastMoves();
-	game->displayMoveOptions();
-	game->getBoard()->calculateEval();
-	cout << "Eval=" << game->getBoard()->getEval() << endl;
-	cout << ((game->getTurn() == COLOR_WHITE) ? "White" : "Black") << " to move" << endl;
-	
+	cout << "***********************************************************" << endl;
+	updateGameInfo(game);
+	cout << "***********************************************************" << endl;
+	cout << "It's your turn!... type your move..." << endl;
 
 	while(getline(cin, line)){
 		if((line.length() <=5) && (line.length() >=4)) {	
-			if(!playMove(game, line)) {	
-				cout << "***********************************************************" << endl << endl << endl;			
-				cout << "Moved: " << line << endl;	
-				game->calculateOptions();	
-				game->displayBoard();
-				game->getBoard()->displayWhitePieces();
-				game->getBoard()->displayBlackPieces();		
-				game->displayPastMoves();
-				game->displayMoveOptions();
-				game->getBoard()->calculateEval();
-				cout << "Eval=" << game->getBoard()->getEval() << endl;
-				cout << ((game->getTurn() == COLOR_WHITE) ? "White" : "Black") << " to move" << endl;
-			
-				cout << "***********************************************************" << endl << endl << endl;			
-				cout << "Moved: " << line << endl;
-				game->makeBestMove();	
-				game->calculateOptions();	
-				game->displayBoard();
-				game->getBoard()->displayWhitePieces();
-				game->getBoard()->displayBlackPieces();		
-				game->displayPastMoves();
-				game->displayMoveOptions();
-				game->getBoard()->calculateEval();
-				cout << "Eval=" << game->getBoard()->getEval() << endl;
-				cout << ((game->getTurn() == COLOR_WHITE) ? "White" : "Black") << " to move" << endl;
+			if(!playMove(game, line)) {
+				cout << endl << "You moved: " << line << endl;
+				cout << "***********************************************************" << endl;
+				updateGameInfo(game);
+				cout << "***********************************************************" << endl;		
+				cout << "The engine is thinking............" << endl << endl;
+				unsigned int m = game->makeBestMove();
+				if(m) {
+					Move move(game->getBoard(), m);
+					cout << endl << "The engine moved: " << move.getString() << endl;
+				}
+				cout << "***********************************************************" << endl;
+				updateGameInfo(game);
+				cout << "***********************************************************" << endl;
+				cout << "It's your turn!... type your move..." << endl;
 			}
 			else cout << "Illegal move!!!" << endl;
 		}

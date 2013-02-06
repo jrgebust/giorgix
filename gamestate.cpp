@@ -280,7 +280,7 @@ void GameState::setSquareEnPassant(Square* square) {
 bool GameState::isLegal(Move* move) {
 	/* We do not call this one frequently so it is fine to
 	 * compare strings and go through all the list */
-	displayMoveOptions();
+	//displayMoveOptions();
 	for(auto I = moveOptions.begin(); I != moveOptions.end(); I++) {
 		Move m(getBoard(), (*I));
 		if (m.getString() == move->getString()) return true;

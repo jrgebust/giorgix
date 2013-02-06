@@ -78,7 +78,6 @@ int main() {
 
 	signal(SIGSEGV, my_signal_handler);
 	signal(SIGABRT, my_signal_handler);
-	//debugflag = false;
 
 	GameState* game = NULL;
 
@@ -95,7 +94,6 @@ int main() {
 			cout << "feature memory=1" << endl;
 			cout << "feature option=\"Use opening book -check 1\"" << endl;
 			cout << "feature done=1" << endl;
-			//debugflag = true;
 		}	
 		else if(line.find("usermove")==0) {
 			string omove;
@@ -152,8 +150,8 @@ int main() {
 				game = NULL;
 			}
 			game = new GameState();
-			updateGameInfo(game);
 			game->getRandomBitStrings();
+			updateGameInfo(game);
 		}
 		else if(line.find("quit")==0) { 
 			cout.flush();
