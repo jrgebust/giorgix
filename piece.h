@@ -68,9 +68,8 @@ public:
 	virtual int getPond(int x, int y) = 0;
 
 	string getString();
+	string getFENString();
 	string getLongString();
-
-	
 };
 
 class Pawn : public Piece {

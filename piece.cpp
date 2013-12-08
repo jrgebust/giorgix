@@ -5,6 +5,7 @@
 #include <sstream>
 #include <iterator>
 #include <cmath>
+#include <algorithm>
 #include "piece.h"
 #include "square.h"
 #include "move.h"
@@ -234,6 +235,35 @@ string Piece::getString() {
 	return s;
 }
 
+string Piece::getFENString() {
+	bool uppercase = (getColor() == COLOR_WHITE);	
+	string s;
+	switch(getType()) {
+		case TYPE_PAWN:
+			s.append("P");
+			break;
+		case TYPE_KNIGHT:
+			s.append("N");
+			break;
+		case TYPE_BISHOP:
+			s.append("B");
+			break;
+		case TYPE_ROOK:
+			s.append("R");
+			break;
+		case TYPE_KING:
+			s.append("K");
+			break;
+		case TYPE_QUEEN:
+			s.append("Q");
+			break;		
+		default:
+			break;
+	}
+	if(!uppercase)
+		transform(s.begin(), s.end(), s.begin(), ::tolower);
+	return s;
+}
 string Piece::getLongString() {
 	string s = getString();
 	s.append("[");

@@ -1,12 +1,13 @@
 CC = g++
-CFLAGS = -p -g -Wall -O3 -std=c++0x
+CFLAGS = -Wall -O3 -std=c++0x
 LDFLAGS = -lstdc++
 
-giorgix : gamestate.o board.o piece.o square.o wgiorgix.o giorgix.o gdebug.o gperf.o move.o
+giorgix : gamestate.o board.o piece.o square.o wgiorgix.o giorgix.o gdebug.o gperf.o move.o gpositions.o
 	${CC} ${CFLAGS} gamestate.o board.o piece.o square.o wgiorgix.o move.o ${LDFLAGS} -o wgiorgix
 	${CC} ${CFLAGS} gamestate.o board.o piece.o square.o giorgix.o move.o ${LDFLAGS} -o giorgix
 	${CC} ${CFLAGS} gamestate.o board.o piece.o square.o gdebug.o move.o ${LDFLAGS} -o gdebug
 	${CC} ${CFLAGS} gamestate.o board.o piece.o square.o gperf.o move.o ${LDFLAGS} -o gperf
+	${CC} ${CFLAGS} gamestate.o board.o piece.o square.o gpositions.o move.o ${LDFLAGS} -o gpositions
 
 board.o : board.cpp
 	${CC} ${CFLAGS} -c board.cpp
@@ -35,5 +36,8 @@ gdebug.o : gdebug.cpp
 gperf.o : gperf.cpp
 	${CC} ${CFLAGS} -c gperf.cpp
 
+gpositions.o : gpositions.cpp
+	${CC} ${CFLAGS} -c gpositions.cpp
+
 clean: 
-	rm -rf wgiorgix giorgix gdebug gperf *.o
+	rm -rf wgiorgix giorgix gdebug gperf gpositions *.o

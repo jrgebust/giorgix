@@ -265,6 +265,50 @@ void GameState::displayMoveOptions() {
 	cout << "]" << endl;
 }
 
+string GameState::getFEN() {
+	stringstream fen;
+	for(int j=MAX_HEIGHT-1;j>=0;j--) {
+		int emptySquares=0;
+		for(int i=0;i<MAX_WIDTH;i++) {
+			Piece* p = getBoard()->getSquare(i,j)->getPiece();
+			if(p == NULL)
+				emptySquares++;
+			else {
+				if(emptySquares)
+					fen << emptySquares;
+				emptySquares = 0;
+				fen << p->getFENString();
+			}
+		}
+		if(emptySquares)
+			fen << emptySquares;
+		if(j)
+			fen << "/";
+	}
+	
+	fen << " ";
+	fen << (getTurn() == COLOR_WHITE ? "w" : "b");
+	fen << " ";
+	if(getShortCastle(COLOR_WHITE))
+		fen << "K";
+	if(getLongCastle(COLOR_WHITE))
+		fen << "Q";
+	if(getShortCastle(COLOR_BLACK))
+		fen << "k";
+	if(getLongCastle(COLOR_BLACK))
+		fen << "q";
+	fen << " ";	
+	Square *s;
+    if(s != NULL)
+		fen << s->getString();	
+	else
+		fen << "-";
+	
+	//TODO: halfmoves and fullmoves
+
+	return fen.str();
+}
+
 Square* GameState::getSquareEnPassant() {
 	return squareEnPassant;
 }

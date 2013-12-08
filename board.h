@@ -47,6 +47,7 @@ public:
 	int getHash();
 	void display();
 	void setInitialPosition();
+	void setRandomPosition();
 
 	bool getCheckMate();
 	bool getDraw();

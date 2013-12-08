@@ -1,0 +1,13 @@
+rand=`echo $RANDOM % 100 |bc`
+port1=`echo 5000 + $rand|bc`
+rand2=`echo $RANDOM % 100 |bc`
+port2=`echo 5000 + $rand2|bc`
+xterm -sb -sl 1000000 -geometry 130x50+562+0 -e sockserver $port1 -title "GIORGIX1" &
+xterm -sb -sl 1000000 -geometry 130x50+562+0 -e sockserver $port2 -title "GIORGIX2" &
+rm log
+xboard -geometry +0+0 -fcp "./piper ./giorgix log1 $port1" -scp "./piper ./giorgix log2 $port2" -mg 5 -debug -engineDebugOutput 1 && killall -r gdb &
+sleep 1 && prid=`ps -A | grep giorgix | awk '{print $1}'`
+echo "Process ID: $prid"
+sudo gdb --pid=$prid -ex=continue
+#./trimlog 
+killall -r sockserver

@@ -331,3 +331,44 @@ void Board::setInitialPosition() {
 	getSquare(1, 3)->setPiece(new Queen(getSquare(1, 3), COLOR_BLACK));
 	getSquare(2, 5)->setPiece(new Queen(getSquare(2, 5), COLOR_BLACK));*/
 }
+
+void Board::setRandomPosition() {
+	int rx, ry;
+	
+	//set White Rook
+	do {
+		rx = rand() % MAX_WIDTH;
+		ry = rand() % MAX_HEIGHT;
+		getSquare(rx, ry)->setPiece(new Rook(getSquare(rx, ry), COLOR_WHITE));
+	} while (getSquare(rx, ry)->getPiece());
+	
+	//set Black Knight
+	do {
+		rx = rand() % MAX_WIDTH;
+		ry = rand() % MAX_HEIGHT;
+		getSquare(rx, ry)->setPiece(new Knight(getSquare(rx, ry), COLOR_BLACK));
+	} while (getSquare(rx, ry)->getPiece());
+	
+	//set Black Pawn
+	do {
+		rx = rand() % MAX_WIDTH;
+		ry = (rand() % (MAX_HEIGHT-2)) + 1;
+		getSquare(rx, ry)->setPiece(new Pawn(getSquare(rx, ry), COLOR_BLACK));
+	} while (getSquare(rx, ry)->getPiece());
+
+	//set White King
+	do {
+		rx = rand() % MAX_WIDTH;
+		ry = rand() % MAX_HEIGHT;
+		setKing(COLOR_WHITE, new King(getSquare(rx, ry), COLOR_WHITE));
+		getSquare(rx, ry)->setPiece(getKing(COLOR_WHITE));
+	} while (getSquare(rx, ry)->getPiece());
+	
+	//set Black King
+	do {
+		rx = rand() % MAX_WIDTH;
+		ry = rand() % MAX_HEIGHT;
+		setKing(COLOR_BLACK, new King(getSquare(rx, ry), COLOR_BLACK));
+		getSquare(rx, ry)->setPiece(getKing(COLOR_BLACK));
+	} while (getSquare(rx, ry)->getPiece());
+}

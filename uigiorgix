@@ -1,10 +1,11 @@
 rand=`echo $RANDOM % 100 |bc`
 port=`echo 5000 + $rand|bc`
+killall -r giorgix
 xterm -sb -sl 1000000 -geometry 130x50+562+0 -e sockserver $port -title "GIORGIX" &
 rm log
-xboard -geometry +0+0 -fcp "./piper ./giorgix log $port" -debug -engineDebugOutput 1 -debugFile xboardlog && killall -r gdb &
+xboard -geometry +0+0 -fcp "./piper ./giorgix log $port" -debug -engineDebugOutput 1 && killall -r gdb &
 sleep 1 && prid=`ps -A | grep giorgix | awk '{print $1}'`
 echo "Process ID: $prid"
-gdb attach $prid -ex=continue
+sudo gdb --pid=$prid -ex=continue
 ./trimlog 
 killall -r sockserver

@@ -88,6 +88,7 @@ public:
 	void displayBoard();
 	void displayPastMoves();
 	void displayMoveOptions();
+	string getFEN();
 
 	Square* getSquareEnPassant();
 	void setSquareEnPassant(Square* square);
