@@ -28,7 +28,8 @@ public:
 
 	Piece(Color color, PieceType type);
 	Piece(Square* square, Color color, PieceType type);
-	~Piece();
+
+	virtual ~Piece() = default;
 
 	Color getColor();
 	void setColor(Color color);

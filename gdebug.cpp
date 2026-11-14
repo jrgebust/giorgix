@@ -66,7 +66,7 @@ int updateGameInfo(GameState* game) {
 	return 0;
 }
 
-int main(int argc, char *argv[]) {
+int main(int, char **) {
 	string line;
 
 	signal(SIGSEGV, my_signal_handler);

@@ -87,10 +87,6 @@ Piece::Piece(Square* square, Color color, PieceType type) {
 	getSquare()->getBoard()->addPiece(this);
 }
 
-Piece::~Piece() {
-	
-}
-
 int Piece::getMoves() {
 	return moves; 
 }
@@ -364,7 +360,7 @@ void Pawn::calculate() {
 	}
 }
 
-void Pawn::update(Move* m) {
+void Pawn::update(Move*) {
 	//TODO: update piece state with just the last 
 	//move to avoid calculating everything again
 
@@ -436,7 +432,7 @@ void Knight::calculate() {
 	}
 }
 
-void Knight::update(Move* m) {
+void Knight::update(Move*) {
 	//TODO: update piece state with just the last 
 	//move to avoid calculating everything again
 
@@ -507,7 +503,7 @@ void Bishop::calculate() {
 	}
 }
 
-void Bishop::update(Move* m) {
+void Bishop::update(Move*) {
 	//TODO: update piece state with just the last 
 	//move to avoid calculating everything again
 }
@@ -579,7 +575,7 @@ void Rook::calculate() {
 	}
 }
 
-void Rook::update(Move* m) {
+void Rook::update(Move*) {
 	//TODO: update piece state with just the last 
 	//move to avoid calculating everything again
 }
@@ -670,7 +666,7 @@ void Queen::calculate() {
 	}
 }
 
-void Queen::update(Move* m) {
+void Queen::update(Move*) {
 	//TODO: update piece state with just the last 
 	//move to avoid calculating everything again
 }
@@ -784,7 +780,7 @@ void King::calculate() {
 	}
 }
 
-void King::update(Move* m) {
+void King::update(Move*) {
 	//TODO: update piece state with just the last 
 	//move to avoid calculating everything again
 }

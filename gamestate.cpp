@@ -298,7 +298,7 @@ string GameState::getFEN() {
 	if(getLongCastle(COLOR_BLACK))
 		fen << "q";
 	fen << " ";	
-	Square *s;
+	Square *s = NULL;
     if(s != NULL)
 		fen << s->getString();	
 	else
@@ -546,7 +546,6 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	unsigned int hash, lock;
 	Piece* king;
 	
-	Move* move = NULL;
 	node.move = 0;
 
 	/* increment total node count */
@@ -939,7 +938,7 @@ unsigned int GameState::makeBestMove() {
 		elapsed+= ((double)t2-(double)t1)/(CLOCKS_PER_SEC);
 
 		if(!node.move)
-			return NULL;
+			return 0;
 
 		Move m(pTestGame->getBoard(), node.move); 
 		best = node.move;
@@ -1000,7 +999,7 @@ unsigned int GameState::makeBestMove() {
 	}
 
 	if(!best) {
-		 return NULL;
+		 return 0;
 	}
 
 	Move m(getBoard(), best);

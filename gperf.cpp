@@ -29,7 +29,7 @@ int playMove(GameState* game, string move) {
 	return 0;
 }
 
-int main(int argc, char *argv[]) {
+int main(int, char **) {
 	string line;
 
 	cout.flush();
