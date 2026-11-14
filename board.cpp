@@ -121,7 +121,6 @@ int Board::calculateEval() {
 		return getEval();
 	}
 	else {
-
 		if(getGameState()->getShortCastle(getGameState()->getTurn())) {
 			centipawns+=6;
 		}

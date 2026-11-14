@@ -372,7 +372,9 @@ void Pawn::update(Move* m) {
 
 int Pawn::getPond() {
 	Square* thisSquare = getSquare();
-	getPond(thisSquare->getX(), thisSquare->getY());
+	if(thisSquare)
+		return getPond(thisSquare->getX(), thisSquare->getY());
+	return 0;
 }
 
 int Pawn::getPond(int x, int y) {
@@ -442,7 +444,9 @@ void Knight::update(Move* m) {
 
 int Knight::getPond() {
 	Square* thisSquare = getSquare();
-	getPond(thisSquare->getX(), thisSquare->getY());
+	if(thisSquare)
+		return getPond(thisSquare->getX(), thisSquare->getY());
+	return 0;
 }
 
 int Knight::getPond(int x, int y) {
@@ -510,7 +514,9 @@ void Bishop::update(Move* m) {
 
 int Bishop::getPond() {
 	Square* thisSquare = getSquare();
-	getPond(thisSquare->getX(), thisSquare->getY());
+	if(thisSquare)
+		return getPond(thisSquare->getX(), thisSquare->getY());
+	return 0;
 }
 
 int Bishop::getPond(int x, int y) {
@@ -580,7 +586,9 @@ void Rook::update(Move* m) {
 
 int Rook::getPond() {
 	Square* thisSquare = getSquare();
-	getPond(thisSquare->getX(), thisSquare->getY());
+	if(thisSquare)
+		return getPond(thisSquare->getX(), thisSquare->getY());
+	return 0;
 }
 
 int Rook::getPond(int x, int y) {
@@ -669,7 +677,9 @@ void Queen::update(Move* m) {
 
 int Queen::getPond() {
 	Square* thisSquare = getSquare();
-	getPond(thisSquare->getX(), thisSquare->getY());
+	if(thisSquare)
+		return getPond(thisSquare->getX(), thisSquare->getY());
+	return 0;
 }
 
 int Queen::getPond(int x, int y) {
@@ -781,7 +791,9 @@ void King::update(Move* m) {
 
 int King::getPond() {
 	Square* thisSquare = getSquare();
-	getPond(thisSquare->getX(), thisSquare->getY());
+	if(thisSquare)
+		return getPond(thisSquare->getX(), thisSquare->getY());
+	return 0;
 }
 
 int King::getPond(int x, int y) {
