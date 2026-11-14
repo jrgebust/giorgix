@@ -19,12 +19,12 @@ bool force;
 void my_signal_handler(int sig)
 {
 	if(sig == SIGSEGV)
-    	cout << "SEGFAULT!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" << endl;
-    if(sig == SIGABRT) {
-   		cout << "SEGABORT!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!!" << endl;
-   		abort();
-    }
-    signal(sig, my_signal_handler); // reset the signal handler
+		cout << "SEGFAULT!!" << endl;
+	else if(sig == SIGABRT) {
+		cout << "SEGABORT!!" << endl;
+		abort();
+	}
+	signal(sig, my_signal_handler); // reset the signal handler
 }
 
 /******************
