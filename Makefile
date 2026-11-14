@@ -1,6 +1,6 @@
 CC = g++
-CFLAGS = -Wall -O3 -std=c++0x
-LDFLAGS = -lstdc++
+CFLAGS = -Wall -Wextra -g3 -O0 -fno-omit-frame-pointer -std=c++0x
+LDFLAGS = -fsanitize=address,undefined -lstdc++
 
 giorgix : gamestate.o board.o piece.o square.o wgiorgix.o giorgix.o gdebug.o gperf.o move.o gpositions.o
 	${CC} ${CFLAGS} gamestate.o board.o piece.o square.o wgiorgix.o move.o ${LDFLAGS} -o wgiorgix
