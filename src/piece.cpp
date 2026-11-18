@@ -395,35 +395,35 @@ void Knight::calculate() {
 	Board* b = thisSquare->getBoard();
 	int x = thisSquare->getX();
 	int y = thisSquare->getY();
-	Square* checkingSquare = NULL;
-	Piece* checkingPiece = NULL;
 
 	clearMoveOptions();
 	clearAttackedSquares();
 
-	try {
-		for(int i = -2; i < 3; i++) 
-			for(int j = -2; j < 3; j++)
-				if((abs(i) == 1 && abs(j) == 2) || (abs(i) == 2 && abs(j) == 1)) {
-					checkingSquare = b->getSquare(x+i,y+j);
-					if(checkingSquare) {
-						addAttackedSquares(checkingSquare);
-						checkingPiece = checkingSquare->getPiece();
-						if((checkingPiece && 
-							checkingPiece->getColor() != getColor()) || !checkingPiece) {
-							unsigned int move = 0;
-							move |= ((unsigned int)thisSquare->getX() << 9);
-							move |= ((unsigned int)thisSquare->getY() << 6);
-							move |= ((unsigned int)(x+i) << 3);
-							move |= (unsigned int)(y+j);
-							addMoveOptions(move);
-						}
-					}
-				}
-	}
-	catch (char * str) {
-		cout << "Exception raised: " << str << '\n';
-	}
+	static constexpr int offsets[8][2] = {
+        {-2, -1}, {-2,  1},
+        {-1, -2}, {-1,  2},
+        { 1, -2}, { 1,  2},
+        { 2, -1}, { 2,  1}
+    };
+
+	for (const auto& [dx, dy] : offsets) {
+        Square* target = b->getSquare(x + dx, y + dy);
+
+        if (!target)
+            continue;
+
+        addAttackedSquares(target);
+
+        Piece* occupant = target->getPiece();
+
+        if (!occupant || occupant->getColor() != getColor()) {
+            const unsigned int move = static_cast<unsigned int>(x) << 9 |
+								static_cast<unsigned int>(y) << 6 |
+								static_cast<unsigned int>(x + dx) << 3 |
+								static_cast<unsigned int>(y + dy);
+            addMoveOptions(move);
+        }
+    }
 }
 
 void Knight::update(Move*) {
@@ -453,34 +453,44 @@ void Bishop::calculate() {
 	Board* b = thisSquare->getBoard();
 	int x = thisSquare->getX();
 	int y = thisSquare->getY();
-	Square* checkingSquare = NULL;
-	Piece* checkingPiece = NULL;
 
 	clearMoveOptions();
 	clearAttackedSquares();
 
-	try {
-		for(int s1 = -1; s1 < 2; s1+= 2) 
-			for(int s2 = -1; s2 < 2; s2+= 2)
-				for(int i = 1; (checkingSquare = b->getSquare(x+i*s1,y+i*s2)) != NULL; i++) {
-					addAttackedSquares(checkingSquare);
-					checkingPiece = checkingSquare->getPiece();
-						if((checkingPiece && checkingPiece->getColor() != getColor()) || !checkingPiece) {
-							unsigned int move = 0;
-							move |= ((unsigned int)thisSquare->getX() << 9);
-							move |= ((unsigned int)thisSquare->getY() << 6);
-							move |= ((unsigned int)(x+i*s1) << 3);
-							move |= (unsigned int)(y+i*s2);
-							addMoveOptions(move);
-						}
-						if(checkingPiece) {
-							break;
-						}
-				}
-	}
-	catch (char * str) {
-		cout << "Exception raised: " << str << '\n';
-	}
+	constexpr int directions[4][2] = {
+        {-1, -1},
+        {-1,  1},
+        { 1, -1},
+        { 1,  1}
+    };
+
+	for (const auto& [dx, dy] : directions) {
+        for (int i = 1; ; ++i) {
+            const int nx = x + i * dx;
+            const int ny = y + i * dy;
+
+            Square* target = b->getSquare(nx, ny);
+
+            if (!target)
+                break;
+
+            addAttackedSquares(target);
+
+            Piece* occupant = target->getPiece();
+
+            if (!occupant || occupant->getColor() != getColor()) {
+                const unsigned int move = static_cast<unsigned int>(x) << 9 |
+        							static_cast<unsigned int>(y) << 6 |
+                    				static_cast<unsigned int>(nx) << 3 |
+                    				static_cast<unsigned int>(ny);
+
+                addMoveOptions(move);
+            }
+
+            if (occupant)
+                break;
+        }
+    }
 }
 
 void Bishop::update(Move*) {
