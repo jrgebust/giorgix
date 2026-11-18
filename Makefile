@@ -1,43 +1,36 @@
-CC = g++
-CFLAGS = -Wall -Wextra -g3 -O0 -fno-omit-frame-pointer -std=c++23
-LDFLAGS = -fsanitize=address,undefined -lstdc++
+CXX = g++
 
-giorgix : gamestate.o board.o piece.o square.o wgiorgix.o giorgix.o gdebug.o gperf.o move.o gpositions.o
-	${CC} ${CFLAGS} gamestate.o board.o piece.o square.o wgiorgix.o move.o ${LDFLAGS} -o wgiorgix
-	${CC} ${CFLAGS} gamestate.o board.o piece.o square.o giorgix.o move.o ${LDFLAGS} -o giorgix
-	${CC} ${CFLAGS} gamestate.o board.o piece.o square.o gdebug.o move.o ${LDFLAGS} -o gdebug
-	${CC} ${CFLAGS} gamestate.o board.o piece.o square.o gperf.o move.o ${LDFLAGS} -o gperf
-	${CC} ${CFLAGS} gamestate.o board.o piece.o square.o gpositions.o move.o ${LDFLAGS} -o gpositions
+#CXXFLAGS = -Wall -Wextra -g3 -O0 -fno-omit-frame-pointer -std=c++23 -Iinclude -fsanitize=address,undefined
+CXXFLAGS = -Wall -Wextra -g3 -O3 -std=c++23 -Iinclude
 
-board.o : board.cpp
-	${CC} ${CFLAGS} -c board.cpp
+#LDFLAGS = -fsanitize=address,undefined -lstdc++
+LDFLAGS =
 
-square.o : square.cpp
-	${CC} ${CFLAGS} -c square.cpp
+SRC_DIR = src
+BUILD_DIR = build
+BIN_DIR = bin
 
-piece.o : piece.cpp
-	${CC} ${CFLAGS} -c piece.cpp
+COMMON_SRCS = gamestate.cpp board.cpp piece.cpp square.cpp move.cpp
+COMMON_OBJS = $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(COMMON_SRCS))
 
-move.o : move.cpp
-	${CC} ${CFLAGS} -c move.cpp
+TARGETS = wgiorgix giorgix gdebug gperf gpositions
 
-gamestate.o : gamestate.cpp
-	${CC} ${CFLAGS} -c gamestate.cpp
+all: $(addprefix $(BIN_DIR)/,$(TARGETS))
 
-wgiorgix.o : wgiorgix.cpp
-	${CC} ${CFLAGS} -c wgiorgix.cpp
+$(BIN_DIR)/%: $(COMMON_OBJS) $(BUILD_DIR)/%.o | $(BIN_DIR)
+	$(CXX) $^ $(LDFLAGS) -o $@
 
-giorgix.o : giorgix.cpp
-	${CC} ${CFLAGS} -c giorgix.cpp
+$(BUILD_DIR)/%.o: $(SRC_DIR)/%.cpp | $(BUILD_DIR)
+	$(CXX) $(CXXFLAGS) -c $< -o $@
 
-gdebug.o : gdebug.cpp
-	${CC} ${CFLAGS} -c gdebug.cpp
+$(BUILD_DIR) $(BIN_DIR):
+	mkdir -p $@
 
-gperf.o : gperf.cpp
-	${CC} ${CFLAGS} -c gperf.cpp
+$(TARGETS): %: $(BIN_DIR)/% 
+ 
+clean:
+	rm -rf $(BUILD_DIR) $(BIN_DIR)
 
-gpositions.o : gpositions.cpp
-	${CC} ${CFLAGS} -c gpositions.cpp
+.SECONDARY: $(COMMON_OBJS) $(addprefix $(BUILD_DIR)/,$(addsuffix .o,$(TARGETS)))
 
-clean: 
-	rm -rf wgiorgix giorgix gdebug gperf gpositions *.o
+.PHONY: all clean $(TARGETS)

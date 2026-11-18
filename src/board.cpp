@@ -329,6 +329,12 @@ template<typename T> T& Board::createPiece(int x, int y, Color color) {
 	return *ptr;
 }
 
+template Pawn& Board::createPiece<Pawn>(int, int, Color);
+template Bishop& Board::createPiece<Bishop>(int, int, Color);
+template Knight& Board::createPiece<Knight>(int, int, Color);
+template Rook& Board::createPiece<Rook>(int, int, Color);
+template Queen& Board::createPiece<Queen>(int, int, Color);
+
 void Board::setInitialPosition() {
 	//Pawns
 	for(int i=0;i<MAX_WIDTH;i++) {

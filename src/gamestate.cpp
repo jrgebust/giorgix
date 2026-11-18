@@ -834,7 +834,7 @@ unsigned int GameState::makeBestMove() {
 	forward_list<Option*> topOptions;
 	Stats totalstats;
 	MoveNode node;
-	unsigned int best;
+	unsigned int best = 0;
 	clock_t t1, t2;
 	unordered_map <unsigned int,int> hisheuristics;
 	double elapsed = 0;
@@ -948,7 +948,7 @@ unsigned int GameState::makeBestMove() {
 	
 	topOptions.sort(TopOptionsSortPredicate);
 
-	Option* o;
+	Option* o = nullptr;
 	Move bestMove(getBoard(), best);
 	forward_list<string> path;
 	for(auto I = topOptions.begin(); I != topOptions.end(); I++) {
