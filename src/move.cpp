@@ -8,6 +8,8 @@
 #include "square.h"
 #include "gamestate.h"
 
+#include "constants.h"
+
 using namespace std;
 
 Move::Move(Square* oldSquare, Square* newSquare) {

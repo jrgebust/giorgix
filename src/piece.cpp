@@ -96,7 +96,7 @@ void Piece::setMoves(int moves) {
 	this->moves = moves;
 }
 
-Color Piece::getColor() {
+Color Piece::getColor() const {
 	return color;
 }
 
@@ -104,7 +104,7 @@ void Piece::setColor(Color color) {
 	this->color = color;
 }
 
-Color Piece::getOppColor() {
+Color Piece::getOppColor() const {
 	return (color == COLOR_WHITE) ? COLOR_BLACK : COLOR_WHITE;
 }
 
@@ -131,7 +131,7 @@ void Piece::setPositionalValue(int value) {
 	positionalValue = value;
 }
 
-Square* Piece::getSquare() {
+Square* Piece::getSquare() const {
 	return currentSquare;
 }
 
@@ -145,12 +145,7 @@ void Piece::addAttackedSquares(Square* square) {
 }
 
 void Piece::removeAttackedSquares(Square* square) {
-	for(auto I = attackedSquares.begin(); I != attackedSquares.end(); I++)
-		if(*I == square) {
-			attackedSquares.erase(I);
-			break;
-		}
-	//attackedSquares.remove(square);
+	erase(attackedSquares, square);
 	square->removeAttackingPiece(this);
 }
 
@@ -170,11 +165,7 @@ void Piece::addMoveOptions(unsigned int move) {
 }
 
 void Piece::removeMoveOptions(unsigned int move) {
-	for(auto I = moveOptions.begin(); I != moveOptions.end(); I++)
-		if(*I == move) {
-			moveOptions.erase(I);
-			break;
-		}
+	std::erase(moveOptions, move);
 }
 
 void Piece::clearMoveOptions() {
@@ -185,11 +176,10 @@ vector<unsigned int>* Piece::getMoveOptions() {
 	return &moveOptions;
 }
 
-
 void Piece::displayMoveOptions() {
 	cout << "#MoveOptions=[ ";
-	for(auto I = moveOptions.begin(); I != moveOptions.end(); I++) {
-		Move m(getSquare()->getBoard(), (*I));
+	for(auto mOption : moveOptions) {
+		Move m(getSquare()->getBoard(), mOption);
 		cout << m.getString() << " ";
 	}
 	cout << "]" << endl; 
@@ -197,8 +187,7 @@ void Piece::displayMoveOptions() {
 
 void Piece::displayAttackedSquares() {
 	cout << "#AttackedSquares=[ ";
-	for(auto I = attackedSquares.begin(); I != attackedSquares.end(); I++) {
-		Square *s = *I;
+	for(auto s : attackedSquares) {
 		cout << s->getString() << " "; 
 	}
 	cout << "]" << endl; 
@@ -260,6 +249,7 @@ string Piece::getFENString() {
 		transform(s.begin(), s.end(), s.begin(), ::tolower);
 	return s;
 }
+
 string Piece::getLongString() {
 	string s = getString();
 	s.append("[");
@@ -268,6 +258,16 @@ string Piece::getLongString() {
 	return s;
 }
 
+int Piece::getPond() const {
+	if(Square* thisSquare = getSquare())
+		return getPond(thisSquare->getX(), thisSquare->getY());
+	return 0;
+}
+
+int Piece::getPond(int x, int y) const {
+	int ny = getColor() == COLOR_WHITE ? MAX_HEIGHT - y - 1 : y;
+	return pondTable[ny][x];
+}
 
 /*********/
 /* PAWN */
@@ -276,11 +276,13 @@ string Piece::getLongString() {
 Pawn::Pawn(Color color) : Piece(color, TYPE_PAWN) {
 	setAbsoluteValue(100);
 	setPositionalValue(100);
+	pondTable = pawnpond;
 }
 
 Pawn::Pawn(Square* square, Color color) : Piece(square, color, TYPE_PAWN) {
 	setAbsoluteValue(100);
 	setPositionalValue(100);
+	pondTable = pawnpond;
 }
 
 void Pawn::calculate() {
@@ -299,7 +301,7 @@ void Pawn::calculate() {
 	try {
 		//capturing
 		for(int i = -1; i < 2; i+= 2) {
-			checkingSquare = b->getSquare(x+i,y+j);
+			checkingSquare = b->getSquare(x+i, y+j);
 			if(checkingSquare) {
 				addAttackedSquares(checkingSquare);
 				checkingPiece = checkingSquare->getPiece();
@@ -311,8 +313,8 @@ void Pawn::calculate() {
 					move |= ((unsigned int)thisSquare->getY() << 6);
 					move |= ((unsigned int)(x+i) << 3);
 					move |= (unsigned int)(y+j);
-					if(((getColor()==COLOR_WHITE)&&(y+j) == (MAX_HEIGHT - 1)) ||
-					((getColor()==COLOR_BLACK) && ((y+j) == 0))) {
+					if(((getColor() == COLOR_WHITE) && (y+j) == (MAX_HEIGHT - 1)) ||
+					((getColor() == COLOR_BLACK) && ((y+j) == 0))) {
 						addMoveOptions((move|(PROMOTION_BISHOP << 12)));
 						addMoveOptions((move|(PROMOTION_KNIGHT << 12)));
 						addMoveOptions((move|(PROMOTION_ROOK << 12)));
@@ -365,23 +367,6 @@ void Pawn::calculate() {
 void Pawn::update(Move*) {
 	//TODO: update piece state with just the last 
 	//move to avoid calculating everything again
-
-}
-
-int Pawn::getPond() {
-	Square* thisSquare = getSquare();
-	if(thisSquare)
-		return getPond(thisSquare->getX(), thisSquare->getY());
-	return 0;
-}
-
-int Pawn::getPond(int x, int y) {
-	if(getColor() == COLOR_WHITE) {
-		return pawnpond[MAX_HEIGHT-y-1][x];
-	}
-	else {
-		return pawnpond[y][x];
-	}
 }
 
 /*********/
@@ -391,11 +376,13 @@ int Pawn::getPond(int x, int y) {
 Knight::Knight(Color color) : Piece(color, TYPE_KNIGHT) {
 	setAbsoluteValue(300);
 	setPositionalValue(300);
+	pondTable = knightpond;
 }
 
 Knight::Knight(Square* square, Color color) : Piece(square, color, TYPE_KNIGHT) {
 	setAbsoluteValue(300);
 	setPositionalValue(300);
+	pondTable = knightpond;
 }
 
 void Knight::calculate() {
@@ -440,22 +427,6 @@ void Knight::update(Move*) {
 
 }
 
-int Knight::getPond() {
-	Square* thisSquare = getSquare();
-	if(thisSquare)
-		return getPond(thisSquare->getX(), thisSquare->getY());
-	return 0;
-}
-
-int Knight::getPond(int x, int y) {
-	if(getColor() == COLOR_WHITE) {
-		return knightpond[MAX_HEIGHT-y-1][x];
-	}
-	else {
-		return knightpond[y][x];
-	}
-}
-
 /*********/
 /* BISHOP */
 /*********/
@@ -463,11 +434,13 @@ int Knight::getPond(int x, int y) {
 Bishop::Bishop(Color color) : Piece(color, TYPE_BISHOP) {
 	setAbsoluteValue(300);
 	setPositionalValue(300);
+	pondTable = bishoppond;
 }
 
 Bishop::Bishop(Square* square, Color color) : Piece(square, color, TYPE_BISHOP) {
 	setAbsoluteValue(300);
 	setPositionalValue(300);
+	pondTable = bishoppond;
 }
 
 void Bishop::calculate() {
@@ -510,23 +483,6 @@ void Bishop::update(Move*) {
 	//move to avoid calculating everything again
 }
 
-int Bishop::getPond() {
-	Square* thisSquare = getSquare();
-	if(thisSquare)
-		return getPond(thisSquare->getX(), thisSquare->getY());
-	return 0;
-}
-
-int Bishop::getPond(int x, int y) {
-	if(getColor() == COLOR_WHITE) {
-		return bishoppond[MAX_HEIGHT-y-1][x];
-	}
-	else {
-		return bishoppond[y][x];
-	}
-}
-
-
 /*********/
 /* ROOK */
 /*********/
@@ -534,11 +490,13 @@ int Bishop::getPond(int x, int y) {
 Rook::Rook(Color color) : Piece(color, TYPE_ROOK) {
 	setAbsoluteValue(500);
 	setPositionalValue(500);
+	pondTable = rookpond;
 }
 
 Rook::Rook(Square* square, Color color) : Piece(square, color, TYPE_ROOK) {
 	setAbsoluteValue(500);
 	setPositionalValue(500);
+	pondTable = rookpond;
 }
 
 void Rook::calculate() {
@@ -582,22 +540,6 @@ void Rook::update(Move*) {
 	//move to avoid calculating everything again
 }
 
-int Rook::getPond() {
-	Square* thisSquare = getSquare();
-	if(thisSquare)
-		return getPond(thisSquare->getX(), thisSquare->getY());
-	return 0;
-}
-
-int Rook::getPond(int x, int y) {
-	if(getColor() == COLOR_WHITE) {
-		return rookpond[MAX_HEIGHT-y-1][x];
-	}
-	else {
-		return rookpond[y][x];
-	}
-}
-
 /*********/
 /* QUEEN */
 /*********/
@@ -605,11 +547,13 @@ int Rook::getPond(int x, int y) {
 Queen::Queen(Color color) : Piece(color, TYPE_QUEEN) {
 	setAbsoluteValue(900);
 	setPositionalValue(900);
+	pondTable = queenpond;
 }
 
 Queen::Queen(Square* square, Color color) : Piece(square, color, TYPE_QUEEN) {
 	setAbsoluteValue(900);
 	setPositionalValue(900);
+	pondTable = queenpond;
 }
 
 void Queen::calculate() {
@@ -673,33 +617,19 @@ void Queen::update(Move*) {
 	//move to avoid calculating everything again
 }
 
-int Queen::getPond() {
-	Square* thisSquare = getSquare();
-	if(thisSquare)
-		return getPond(thisSquare->getX(), thisSquare->getY());
-	return 0;
-}
-
-int Queen::getPond(int x, int y) {
-	if(getColor() == COLOR_WHITE) {
-		return queenpond[MAX_HEIGHT-y-1][x];
-	}
-	else {
-		return queenpond[y][x];
-	}
-}
-
 /*********/
 /* KING */
 /*********/
 King::King(Color color) : Piece(color, TYPE_KING) {
 	setAbsoluteValue(10000);
 	setPositionalValue(10000);
+	pondTable = kingpond;
 }
 
 King::King(Square* square, Color color) : Piece(square, color, TYPE_KING) {
 	setAbsoluteValue(10000);
 	setPositionalValue(10000);
+	pondTable = kingpond;
 }
 
 void King::calculate() {
@@ -785,22 +715,6 @@ void King::calculate() {
 void King::update(Move*) {
 	//TODO: update piece state with just the last 
 	//move to avoid calculating everything again
-}
-
-int King::getPond() {
-	Square* thisSquare = getSquare();
-	if(thisSquare)
-		return getPond(thisSquare->getX(), thisSquare->getY());
-	return 0;
-}
-
-int King::getPond(int x, int y) {
-	if(getColor() == COLOR_WHITE) {
-		return kingpond[MAX_HEIGHT-y-1][x];
-	}
-	else {
-		return kingpond[y][x];
-	}
 }
 
 

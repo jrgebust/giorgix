@@ -15,7 +15,9 @@
 #include "board.h"
 #include "piece.h"
 #include "square.h"
-#include "move.h"	
+#include "move.h"
+
+#include "constants.h"
 
 using namespace std;
 

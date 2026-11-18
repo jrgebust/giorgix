@@ -7,8 +7,7 @@
 #include <memory>
 #include <vector>
 
-#define MAX_WIDTH	8
-#define MAX_HEIGHT	8\
+#include "constants.h"
 
 using namespace std;
 

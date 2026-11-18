@@ -4,6 +4,8 @@
 #include <string>
 #include <vector>
 
+#include "constants.h"
+
 using namespace std;
 
 enum Color { COLOR_WHITE, COLOR_BLACK };
@@ -24,6 +26,9 @@ private:
 	vector<unsigned int> moveOptions;
 	int moves;
 
+protected:
+	const int (*pondTable)[MAX_WIDTH];
+
 public:
 
 	Piece(Color color, PieceType type);
@@ -31,10 +36,10 @@ public:
 
 	virtual ~Piece() = default;
 
-	Color getColor();
+	Color getColor() const;
 	void setColor(Color color);
 
-	Color getOppColor();
+	Color getOppColor() const;
 	int getMoves();
 	void setMoves(int moves);
 
@@ -47,7 +52,7 @@ public:
 	int getPositionalValue();
 	void setPositionalValue(int value);
 
-	Square* getSquare();
+	Square* getSquare() const;
 	void setSquare(Square* square);
 
 	void addAttackedSquares(Square* square);
@@ -65,8 +70,8 @@ public:
 
 	virtual void calculate() = 0;
 	virtual void update(Move* m) = 0;
-	virtual int getPond() = 0;
-	virtual int getPond(int x, int y) = 0;
+	int getPond() const;
+	int getPond(int x, int y) const;
 
 	string getString();
 	string getFENString();

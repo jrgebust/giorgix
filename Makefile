@@ -1,6 +1,6 @@
 CXX = g++
 
-CXXFLAGS = -Wall -Wextra -g3 -O0 -fno-omit-frame-pointer -std=c++23 -Iinclude -fsanitize=address,undefined
+CXXFLAGS = -Wall -Wextra -g3 -O0 -fno-omit-frame-pointer -std=c++23 -Iinclude
 
 LDFLAGS = -fsanitize=address,undefined
 
