@@ -94,8 +94,6 @@ public:
 	Knight(Square* square, Color color);
 	void calculate();
 	void update(Move* m);
-	int getPond();
-	int getPond(int x, int y);
 };
 
 class Bishop : public Piece {
@@ -104,8 +102,6 @@ public:
 	Bishop(Square* square, Color color);
 	void calculate();
 	void update(Move* m);
-	int getPond();
-	int getPond(int x, int y);
 };
 
 class Rook : public Piece {
@@ -114,8 +110,6 @@ public:
 	Rook(Square* square, Color color);
 	void calculate();
 	void update(Move* m);
-	int getPond();
-	int getPond(int x, int y);
 };
 
 class Queen : public Piece {
@@ -124,8 +118,6 @@ public:
 	Queen(Square* square, Color color);
 	void calculate();
 	void update(Move* m);
-	int getPond();
-	int getPond(int x, int y);
 };
 
 class King : public Piece {
@@ -134,8 +126,6 @@ public:
 	King(Square* square, Color color);
 	void calculate();
 	void update(Move* m);
-	int getPond();
-	int getPond(int x, int y);
 };
 
 
