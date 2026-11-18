@@ -1186,6 +1186,25 @@ void GameState::calculatePartialOptions(Move* m) {
 	int newx = newS->getX();
 	int newy = newS->getY();
 
+	// Recalculate pieces affected by an en passant capture.
+	if (me->getType() == TYPE_PAWN &&
+		oldx != newx &&
+		oldy != newy &&
+		newS == m->getEnPassant()) {
+
+		Square* capturedSquare = b->getSquare(newx, oldy);
+
+		assert(capturedSquare != nullptr);
+
+		for (Color color : {COLOR_WHITE, COLOR_BLACK}) {
+			auto* attackers = capturedSquare->getAttackingPieces(color);
+
+			if (attackers) {
+				calculating.insert(calculating.end(), attackers->begin(), attackers->end());
+			}
+		}
+	}
+
 	/* check king castle movements */
 	Piece* king = NULL;
 	king = b->getKing(getTurn());
@@ -1262,11 +1281,13 @@ void GameState::calculatePartialOptions(Move* m) {
 
 				//check added from AI
 				if (move.getNewSquare() != getSquareEnPassant()) {
+					bool recalculated = find(calculating.begin(), calculating.end(), p) != calculating.end();
 
-					bool recalculated =
-						std::find(calculating.begin(),
-								  calculating.end(),
-								  p) != calculating.end();
+					// NEW: Check if the pawn is registered as an attacker.
+					Square* target = move.getNewSquare();
+
+					auto* attackers = target->getAttackingPieces(p->getColor());
+					bool registered = attackers && std::find(attackers->begin(), attackers->end(), p) != attackers->end();
 
 					std::cerr << "Invalid cached pawn move:"
 							  << "\n  Move: " << move.getString()
@@ -1275,8 +1296,25 @@ void GameState::calculatePartialOptions(Move* m) {
 							  << "\n  Pawn recalculated: " << recalculated
 							  << "\n  Pawn: " << p
 							  << "\n  En passant: " << getSquareEnPassant()
+							  << "\n  Registered as attacker: " << registered
+							  << "\n  Previous en passant: " << m->getEnPassant()
+							  << "\n  Destination: " << target
 							  << std::endl;
 
+					std::cerr << "  Pawn moves: " << p->getMoves()
+							  << "\n  Pawn position: "
+							  << p->getSquare()->getX() << ", "
+							  << p->getSquare()->getY()
+							  << std::endl;
+
+					std::cerr << "Move history: ";
+
+					for (const auto& pastMove : *getPastMoves()) {
+						std::cerr << pastMove << " ";
+					}
+
+					std::cerr << std::endl;
+					
 					assert(false);
 				}
 			}
