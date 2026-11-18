@@ -2,6 +2,7 @@
 #include <iostream>
 #include <string>
 #include <cstdlib>
+#include <cassert>
 #include "move.h"
 #include "board.h"
 #include "square.h"
@@ -228,9 +229,37 @@ Piece* Move::makeMove() {
 			newx != oldx &&
 			!captured) {
 
+			Square* ep = b->getGameState()->getSquareEnPassant();
+
+			std::cerr << "Invalid en passant attempt:"
+					  << "\n  From: " << oldx << ", " << oldy
+					  << "\n  To: " << newx << ", " << newy
+					  << "\n  Color: " << p->getColor()
+					  << "\n  Destination: " << getNewSquare()
+					  << "\n  En passant: " << ep;
+
+			if (ep) {
+				std::cerr << " (" << ep->getX()
+						  << ", " << ep->getY() << ")"
+						  << "\n  EP board: " << ep->getBoard();
+			}
+
+			std::cerr << "\n  Current board: " << b
+					  << std::endl;
+
+			assert(getNewSquare() == ep);
+
+
+			assert(getNewSquare() == b->getGameState()->getSquareEnPassant());
+
 			/* get piece captured and clear that square */
 			Square* s_captured = b->getSquare(newx, oldy);
+			assert(s_captured != nullptr);
 			captured = s_captured->getPiece();
+
+			assert(captured != nullptr);
+			assert(captured->getType() == TYPE_PAWN);
+			assert(captured->getColor() != p->getColor());
 
 			/* clear the old attacked squares.and implicity remove
 			 * captured as attacking piece from those squares
@@ -388,7 +417,7 @@ void Move::undoMove() {
 	/* move Piece */
 	getOldSquare()->setPiece(p);
 
-	b->getGameState()->setSquareEnPassant(NULL);
+	b->getGameState()->setSquareEnPassant(nullptr);
 
 	if(getPromoted()) {
 		/* promotion */
@@ -405,8 +434,6 @@ void Move::undoMove() {
 		else {
 			getNewSquare()->setPiece(NULL);
 		}
-
-		delete p;
 
 		/* restore promoted pawn */
 		getPromoted()->getSquare()->setPiece(getPromoted());
@@ -479,16 +506,22 @@ void Move::undoMove() {
 	}
 
 	/* make sure the attacked squares are back */
+	b->getGameState()->setSquareEnPassant(getEnPassant());
+	
+	assert(p != nullptr);
+	p->setMoves(p->getMoves()-1);
+	
+	/* recalculate using restored game state */
 	if(p)
 		p->calculate();
+	
 	if(captured)
 		captured->calculate();
-
+	
+	/* reset move information */
 	setConsumed(false);
-	p->setMoves(p->getMoves()-1);
-	setPromoted(NULL);
-	setCaptured(NULL);
-	b->getGameState()->setSquareEnPassant(getEnPassant());
+	setPromoted(nullptr);
+	setCaptured(nullptr);
 }
 
 bool Move::operator < (Move*& m)

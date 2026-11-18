@@ -10,6 +10,7 @@
 #include <vector>
 #include <forward_list>
 #include <list>
+#include <cassert>
 #include "gamestate.h"
 #include "board.h"
 #include "piece.h"
@@ -99,82 +100,83 @@ GameState::GameState(Color turn) {
 void GameState::copyObj(const GameState& gSource) {
 	/* TODO: is this algorithm better than copying each square and each piece? */
 
-	Board* sourceBoard = gSource.board; 	
-	GameState* origin = sourceBoard->getGameState(); 
-
+	const Board* srcBoard = gSource.getBoard(); 	
 	setBoard(new Board());
+    
+	Board* dstBoard = getBoard();
+
+	setTurn(gSource.getTurn());
 	
-	setTurn(origin->getTurn());
+	const auto& whitePieces = srcBoard->getPieces(COLOR_WHITE);
+	const auto& blackPieces = srcBoard->getPieces(COLOR_BLACK);
+
+	auto copyPieces = [&](const auto& pieces) {
+        for (const auto& p : pieces) {
+            Square* s = p->getSquare();
+
+            int x = s->getX();
+            int y = s->getY();
+
+            Piece* newPiece = nullptr;
+
+            switch (p->getType()) {
+                case TYPE_PAWN:
+                    newPiece = &dstBoard->createPiece<Pawn>(x, y, p->getColor());
+                    break;
+                case TYPE_BISHOP:
+                    newPiece = &dstBoard->createPiece<Bishop>(x, y, p->getColor());
+                    break;
+                case TYPE_KNIGHT:
+                    newPiece = &dstBoard->createPiece<Knight>(x, y, p->getColor());
+                    break;
+                case TYPE_ROOK:
+                    newPiece = &dstBoard->createPiece<Rook>(x, y, p->getColor());
+                    break;
+                case TYPE_QUEEN:
+                    newPiece = &dstBoard->createPiece<Queen>(x, y, p->getColor());
+                    break;
+                case TYPE_KING: {
+                    King& king = dstBoard->createPiece<King>(x, y, p->getColor());
+                    dstBoard->setKing(p->getColor(), king);
+                    newPiece = &king;
+
+					std::cerr << "King copied: " << &king << ", color: " << p->getColor() << ", board: " << dstBoard << std::endl;
+                    break;
+                }
+            }
+
+            if (newPiece)
+                newPiece->setMoves(p->getMoves());
+        }
+    };
+
+	copyPieces(whitePieces);
+	copyPieces(blackPieces);
 	
-	vector<Piece*>* whitePieces = origin->getBoard()->getPieces(COLOR_WHITE);
-	vector<Piece*>* blackPieces = origin->getBoard()->getPieces(COLOR_BLACK);
-
-	for(auto I = whitePieces->begin(); I != whitePieces->end(); I++) {
-		Piece* p = *I;
-		Square* s = getBoard()->getSquare(p->getSquare()->getX(), p->getSquare()->getY());
-		switch(p->getType()) {
-			case TYPE_PAWN:
-				s->setPiece(new Pawn(s, p->getColor()));
-				break;
-			case TYPE_BISHOP:
-				s->setPiece(new Bishop(s, p->getColor()));
-				break;
-			case TYPE_KNIGHT:
-				s->setPiece(new Knight(s, p->getColor()));
-				break;
-			case TYPE_ROOK:
-				s->setPiece(new Rook(s, p->getColor()));
-				break;
-			case TYPE_QUEEN:
-				s->setPiece(new Queen(s, p->getColor()));
-				break;
-			case TYPE_KING:
-				s->setPiece(new King(s, p->getColor()));
-				getBoard()->setKing(p->getColor(), s->getPiece());
-				break;
-		}
-		s->getPiece()->setMoves(p->getMoves());
+	if(gSource.squareEnPassant) {
+		int x = gSource.squareEnPassant->getX();
+		int y = gSource.squareEnPassant->getY();
+		setSquareEnPassant(dstBoard->getSquare(x, y));
+	} else {
+		setSquareEnPassant(nullptr);	
 	}
 
-	for(auto I = blackPieces->begin(); I != blackPieces->end(); I++) {
-		Piece* p = *I;
-		Square* s = getBoard()->getSquare(p->getSquare()->getX(), p->getSquare()->getY());
-		switch(p->getType()) {
-			case TYPE_PAWN:
-				s->setPiece(new Pawn(s, p->getColor()));
-				break;
-			case TYPE_BISHOP:
-				s->setPiece(new Bishop(s, p->getColor()));
-				break;
-			case TYPE_KNIGHT:
-				s->setPiece(new Knight(s, p->getColor()));
-				break;
-			case TYPE_ROOK:
-				s->setPiece(new Rook(s, p->getColor()));
-				break;
-			case TYPE_QUEEN:
-				s->setPiece(new Queen(s, p->getColor()));
-				break;
-			case TYPE_KING:
-				s->setPiece(new King(s, p->getColor()));
-				getBoard()->setKing(p->getColor(), s->getPiece());
-				break;
-		}
-		s->getPiece()->setMoves(p->getMoves());
-	}
+	getBoard()->setEval(srcBoard->getEval());
 
-	//Board* sourceBoard = gSource.board;
-	squareEnPassant = NULL;
-	Square *sOrigin = gSource.squareEnPassant;
-	if(sOrigin) {
-		Square* s = getBoard()->getSquare(sOrigin->getX(), sOrigin->getY());
-		setSquareEnPassant(s);
-	}
+	assert(dstBoard->getKing(COLOR_WHITE) != nullptr);
+	assert(dstBoard->getKing(COLOR_BLACK) != nullptr);
 
-	getBoard()->setEval(origin->getBoard()->getEval());
+	std::cerr << "copyObj:" 
+          << " GameState=" << this
+          << " dstBoard=" << dstBoard
+          << " board=" << getBoard()
+          << " whiteKing=" << dstBoard->getKing(COLOR_WHITE)
+          << " blackKing=" << dstBoard->getKing(COLOR_BLACK)
+          << std::endl;
 }
 
-GameState::GameState(const GameState& gSource) {
+GameState::GameState(const GameState& gSource) : board(new Board()) {
+	board->setGameState(*this);
 	copyObj(gSource);
 }
 
@@ -184,26 +186,33 @@ GameState& GameState::operator= (const GameState& gSource) {
 }
 
 GameState::~GameState() {
-	/* TODO: check if delete is fine */
-	delete getBoard();
-	setBoard(NULL);
+	delete board;
 }
 
 Board* GameState::getBoard() {
 	return board;
 }
 
-void GameState::setBoard(Board* board) {
-	this->board = board;
-	if(board)
-		board->setGameState(this);
+const Board* GameState::getBoard() const {
+	return board;
 }
 
-Color GameState::getTurn() {
+void GameState::setBoard(Board* board) {
+	if(this->board == board)
+        return;
+
+	if(this->board)
+		delete this->board;
+	this->board = board;
+	if(this->board)
+		board->setGameState(*this);
+}
+
+Color GameState::getTurn() const {
 	return turn;
 }
 
-Color GameState::getOppTurn() {
+Color GameState::getOppTurn() const {
 	return (turn == COLOR_WHITE) ? COLOR_BLACK : COLOR_WHITE;
 }
 
@@ -314,11 +323,7 @@ Square* GameState::getSquareEnPassant() {
 }
 
 void GameState::setSquareEnPassant(Square* square) {
-	if(getSquareEnPassant())
-		getSquareEnPassant()->setEnPassant(false);
-	if(square)	
-		square->setEnPassant(true);
-	this->squareEnPassant = square;
+	squareEnPassant = square;
 }
 
 bool GameState::isLegal(Move* move) {
@@ -344,13 +349,12 @@ void GameState::updateOtherStuff(Move* move) {
 		if(abs((oldy - newy)) == 2) {
 			int x =  move->getOldSquare()->getX();
 			Color color = pieceMoved->getColor();
-			setSquareEnPassant(getBoard()->getSquare(
-				x,
+			setSquareEnPassant(getBoard()->getSquare(x,
 				color == COLOR_WHITE ? (oldy + 1) : (oldy - 1)));
 			return;
 		}
 	}
-	setSquareEnPassant(NULL);
+	setSquareEnPassant(nullptr);
 }
 
 int GameState::getNumberOptions() {
@@ -1089,46 +1093,47 @@ void GameState::calculatePartialOptions(Move* m) {
 	Square* oldS = m->getOldSquare();
 	Square* newS = m->getNewSquare();
 	Board* b = getBoard();
-	vector<Piece*> *pieces, *own;
+	vector<Piece*> *pieces;
 	static vector<Piece*> calculating;
 	calculating.clear(); 
-	Piece* me = NULL;
 
 	/* get own piece moved */
-	if(!oldS->getPiece())
-		me = newS->getPiece();
-	else
-		me = oldS->getPiece();
+	Piece* me = m->getConsumed() ? newS->getPiece() : oldS->getPiece();
+	assert(me != nullptr);
 
 	if(b->getGameState()->getSquareEnPassant()) {
 		pieces = b->getGameState()->getSquareEnPassant()->getAttackingPieces(COLOR_WHITE);
-		for(auto I = pieces->begin(); I != pieces->end(); I++) {
-			Piece* p = *I;
-			if(p->getType() == TYPE_PAWN)
-				calculating.push_back(p);
+		if(pieces) {
+			for(auto p : *pieces) {
+				if(p->getType() == TYPE_PAWN)
+					calculating.push_back(p);
+			}
 		}
 
 		pieces = b->getGameState()->getSquareEnPassant()->getAttackingPieces(COLOR_BLACK);
-		for(auto I = pieces->begin(); I != pieces->end(); I++) {
-			Piece* p = *I;
-			if(p->getType() == TYPE_PAWN)
-				calculating.push_back(p);
+		if(pieces) {
+			for(auto p : *pieces) {
+				if(p->getType() == TYPE_PAWN)
+					calculating.push_back(p);
+			}
 		}
 	}
 
 	if(m->getEnPassant()) {
 		pieces = m->getEnPassant()->getAttackingPieces(COLOR_WHITE);
-		for(auto I = pieces->begin(); I != pieces->end(); I++) {
-			Piece* p = *I;
-			if(p->getType() == TYPE_PAWN)
-				calculating.push_back(p);
+		if(pieces) {
+			for(auto p : *pieces) {
+				if(p->getType() == TYPE_PAWN)
+					calculating.push_back(p);
+			}
 		}
 
 		pieces = m->getEnPassant()->getAttackingPieces(COLOR_BLACK);
-		for(auto I = pieces->begin(); I != pieces->end(); I++) {
-			Piece* p = *I;
-			if(p->getType() == TYPE_PAWN)
-				calculating.push_back(p);
+		if(pieces) {
+			for(auto p : *pieces) {
+				if(p->getType() == TYPE_PAWN)
+					calculating.push_back(p);
+			}
 		}
 	}
 
@@ -1143,27 +1148,31 @@ void GameState::calculatePartialOptions(Move* m) {
 	}
 	 
 	pieces = oldS->getAttackingPieces(COLOR_WHITE);
-	for(auto I = pieces->begin(); I != pieces->end(); I++) {
-		Piece* p = *I;
-		calculating.push_back(p);
+	if(pieces) {
+		for(auto p : *pieces) {
+			calculating.push_back(p);
+		}
 	}
 
 	pieces = oldS->getAttackingPieces(COLOR_BLACK);
-	for(auto I = pieces->begin(); I != pieces->end(); I++) {
-		Piece* p = *I;
-		calculating.push_back(p);
+	if(pieces) {
+		for(auto p : *pieces) {
+			calculating.push_back(p);
+		}
 	}
 
 	pieces = newS->getAttackingPieces(COLOR_WHITE);
-	for(auto I = pieces->begin(); I != pieces->end(); I++) {
-		Piece* p = *I;
-		calculating.push_back(p);
+	if(pieces) {
+		for(auto p : *pieces) {
+			calculating.push_back(p);
+		}
 	}
 
 	pieces = newS->getAttackingPieces(COLOR_BLACK);
-	for(auto I = pieces->begin(); I != pieces->end(); I++) {
-		Piece* p = *I;
-		calculating.push_back(p);
+	if(pieces) {
+		for(auto p : *pieces) {
+			calculating.push_back(p);
+		}
 	}
 
 	calculating.push_back(me);
@@ -1205,38 +1214,73 @@ void GameState::calculatePartialOptions(Move* m) {
 
 	moveOptions.clear();
 
-	for(auto I = calculating.begin(); I != calculating.end(); I++) {
-		Piece *p = *I;
+	for(auto p : calculating) {
+		assert(p != nullptr);
+		assert(p->getSquare() != nullptr);
+		assert(p->getSquare()->getBoard() == b);
+		assert(p->getSquare()->getPiece() == p);
+	
 		p->calculate();
 	}
 
-	own = getBoard()->getPieces(getTurn());
-	for(auto I = own->begin(); I != own->end(); I++) {
-		Piece *p = *I;
-		//vector<unsigned int> pieceMoveOptions = *(p->getMoveOptions());
-		/*cout << p->getLongString() << ":";
-		p->displayMoveOptions();*/
-		moveOptions.insert(moveOptions.begin(), p->getMoveOptions()->begin(), p->getMoveOptions()->end());
+	const auto& own = getBoard()->getPieces(getTurn());
+	for (const auto& p : own) {
+		assert(p != nullptr);
+		assert(p->getSquare() != nullptr);
+		assert(p->getSquare()->getPiece() == p);
+
+		for (auto option : *p->getMoveOptions()) {
+			Move move(b, option);
+
+			assert(move.getOldSquare()->getPiece() == p);
+
+			if (p->getType() == TYPE_PAWN &&
+				move.getOldSquare()->getX() !=
+					move.getNewSquare()->getX() &&
+				!move.getNewSquare()->getPiece()) {
+
+				//check added from AI
+				if (move.getNewSquare() != getSquareEnPassant()) {
+
+					bool recalculated =
+						std::find(calculating.begin(),
+								  calculating.end(),
+								  p) != calculating.end();
+
+					std::cerr << "Invalid cached pawn move:"
+							  << "\n  Move: " << move.getString()
+							  << "\n  Previous move: " << m->getString()
+							  << "\n  After undo: " << !m->getConsumed()
+							  << "\n  Pawn recalculated: " << recalculated
+							  << "\n  Pawn: " << p
+							  << "\n  En passant: " << getSquareEnPassant()
+							  << std::endl;
+
+					assert(false);
+				}
+			}
+		}
+
+		moveOptions.insert(moveOptions.begin(),
+						   p->getMoveOptions()->begin(),
+						   p->getMoveOptions()->end());
 	}
 	//displayMoveOptions();
 }
 
 void GameState::calculateRawOptions() {
-	vector<Piece *>* lp;
 	Board* b = getBoard();
 	moveOptions.clear();
 
 	/* calculate opponent possible moves first */
-	lp = b->getPieces(getOppTurn());
-	for(auto I = lp->begin(); I != lp->end(); I++) {
-		Piece *p = *I;
+	const auto& opponentPieces = b->getPieces(getOppTurn());
+	for(const auto& p : opponentPieces) {
 		p->calculate();
 	}
 
 	/* get own move options */
-	lp = b->getPieces(getTurn());
-	for(auto I = lp->begin(); I != lp->end(); I++) {
-		Piece *p = *I;
+	const auto& ownPieces = b->getPieces(getTurn());
+	for(const auto& p : ownPieces) {
 		p->calculate();
 		//vector<unsigned int> pieceMoveOptions = *(p->getMoveOptions());
 		moveOptions.insert(moveOptions.begin(), p->getMoveOptions()->begin(), p->getMoveOptions()->end());
@@ -1246,16 +1290,26 @@ void GameState::calculateRawOptions() {
 /* TODO: improve king check validation cycles
  */
 void GameState::calculateOptions() {
-	vector<Piece *>* lp;
 	vector<Square *>* ls;
 	Board* b = getBoard();
+
+	std::cerr << "calculateOptions:"
+          << " GameState=" << this
+          << " board=" << b
+          << " turn=" << getTurn()
+          << " whiteKing=" << b->getKing(COLOR_WHITE)
+          << " blackKing=" << b->getKing(COLOR_BLACK)
+          << std::endl;
+
 	Piece* king = b->getKing(getTurn());
+
+	assert(king != nullptr);
+
 	moveOptions.clear();
 
 	/* calculate opponent possible moves first */
-	lp = b->getPieces(getOppTurn());
-	for(auto I = lp->begin(); I != lp->end(); I++) {
-		Piece *p = *I;
+	const auto& opponentPieces = b->getPieces(getOppTurn());
+	for(const auto& p : opponentPieces) {
 		p->calculate();
 	}
 
@@ -1275,9 +1329,8 @@ void GameState::calculateOptions() {
 	}
 
 	/* Get own move options */
-	lp = b->getPieces(getTurn());
-	for(auto I = lp->begin(); I != lp->end(); I++) {
-		Piece *p = *I;
+	const auto& ownPieces = b->getPieces(getTurn());
+	for(const auto& p : ownPieces) {
 		if(p != king) {
 			p->calculate();
 		}

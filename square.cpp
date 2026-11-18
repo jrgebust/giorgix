@@ -5,42 +5,36 @@
 #include <sstream>
 #include <vector>
 #include "square.h"
+#include "board.h"
 
 using namespace std;
 
 Square::Square(int x, int y) {
-	setPiece(NULL);
+	setPiece(nullptr);
 	setX(x);
 	setY(y);
-	setEnPassant(false);
-	minAttWhitePiece = NULL;
-	minAttBlackPiece = NULL;
+	minAttWhitePiece = nullptr;
+	minAttBlackPiece = nullptr;
 }
 
 Square::Square(Board* board, int x, int y) {
-	setPiece(NULL);
+	setPiece(nullptr);
 	setBoard(board);
 	setX(x);
 	setY(y);
-	setEnPassant(false);
-	minAttWhitePiece = NULL;
-	minAttBlackPiece = NULL;
+	minAttWhitePiece = nullptr;
+	minAttBlackPiece = nullptr;
 }
 
-Square::~Square() {
-	if(getPiece()) {
-		delete getPiece();
-	}
-}
+Square::~Square() = default;
 
 Square::Square(const Square& sSource) {
 	/* Swallow copy */	
 	x = sSource.x;
 	y = sSource.y;
 	positionalValue = sSource.positionalValue;
-	en_passant = sSource.en_passant;
-	minAttWhitePiece = NULL;
-	minAttBlackPiece = NULL;
+	minAttWhitePiece = nullptr;
+	minAttBlackPiece = nullptr;
 }
 
 Board* Square::getBoard() {
@@ -51,7 +45,7 @@ void Square::setBoard(Board* board) {
 	this->board = board;
 }
 
-Piece* Square::getPiece() {
+Piece* Square::getPiece() const {
 	return piece;
 }
 
@@ -85,11 +79,7 @@ void Square::setY(int y) {
 }
 
 bool Square::getEnPassant() {
-	return en_passant;
-}
-
-void Square::setEnPassant(bool en_passant) {
-	this->en_passant = en_passant;
+    return getBoard()->getGameState()->getSquareEnPassant() == this;
 }
 
 void Square::addAttackingPiece(Piece* piece) {
@@ -171,14 +161,14 @@ Piece* Square::getMinAttackingPiece(Color c) {
 	}
 	else {
 		int min = 100000;
-		Piece* winner;
-		vector<Piece *>* pieces =
-				(c == COLOR_WHITE) ? &attackingWhitePieces : &attackingBlackPieces;
-		for(auto I = pieces->begin(); I != pieces->end(); I++) {
-			Piece* p = *I;
-			if(p->getAbsoluteValue() < min) {
-				winner = p;
-				min = p->getAbsoluteValue();
+		Piece* winner = nullptr;
+		vector<Piece*>* pieces = (c == COLOR_WHITE) ? &attackingWhitePieces : &attackingBlackPieces;
+		if(pieces) {
+			for(auto p : *pieces) {
+				if(p->getAbsoluteValue() < min) {
+					winner = p;
+					min = p->getAbsoluteValue();
+				}
 			}
 		}
 		setMinAttackingPiece(c, winner);
@@ -189,7 +179,7 @@ Piece* Square::getMinAttackingPiece(Color c) {
 void Square::setMinAttackingPiece(Color c, Piece* piece) {
 	Piece* minPiece = (c == COLOR_WHITE) ? minAttWhitePiece : minAttBlackPiece;
 	if(!piece) {
-		minPiece = NULL;
+		minPiece = nullptr;
 	}
 	else if(!minPiece) {
 		minPiece = piece;

@@ -38,14 +38,14 @@ struct transTableEntry;
 class GameState 
 {
 private:
-	Board* board;
+	Board* board = nullptr;
 	Color turn;
 	//TODO: implement hashtable positions for checking repetitions
 	//Hashtable potitions;
 	
 	vector<unsigned int> moveOptions;
 	list<string> pastMoves;
-	Square* squareEnPassant;
+	Square* squareEnPassant = nullptr;
 	unsigned int hashkey;
 	unsigned int hashlock;
 
@@ -62,10 +62,12 @@ public:
 	GameState& operator= (const GameState& gSource);
 	
 	Board* getBoard();
+	const Board* getBoard() const;
+
 	void setBoard(Board* board);
 	
-	Color getTurn();
-	Color getOppTurn();
+	Color getTurn() const;
+	Color getOppTurn() const;
 	void setTurn(Color turn);
 	
 	void addPastMoves(string move);

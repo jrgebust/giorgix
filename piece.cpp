@@ -6,6 +6,7 @@
 #include <iterator>
 #include <cmath>
 #include <algorithm>
+#include <cassert>
 #include "piece.h"
 #include "square.h"
 #include "move.h"
@@ -84,7 +85,6 @@ Piece::Piece(Square* square, Color color, PieceType type) {
 	setColor(color);
 	setType(type);
 	setMoves(0);
-	getSquare()->getBoard()->addPiece(this);
 }
 
 int Piece::getMoves() {
@@ -154,8 +154,7 @@ void Piece::removeAttackedSquares(Square* square) {
 }
 
 void Piece::clearAttackedSquares() {
-	for(auto I = attackedSquares.begin(); I != attackedSquares.end(); I++) {
-		Square* s = *I;
+	for(auto s : attackedSquares) {
 		s->removeAttackingPiece(this);	
 	}
 	attackedSquares.clear();
@@ -303,8 +302,9 @@ void Pawn::calculate() {
 			if(checkingSquare) {
 				addAttackedSquares(checkingSquare);
 				checkingPiece = checkingSquare->getPiece();
-				if((checkingPiece && checkingPiece->getColor() != getColor()) ||
-				(checkingSquare->getEnPassant() && b->getGameState()->getTurn() == getColor())) {
+				if ((checkingPiece && checkingPiece->getColor() != getColor()) || (!checkingPiece &&
+					checkingSquare == b->getGameState()->getSquareEnPassant() &&
+					b->getGameState()->getTurn() == getColor())) {
 					unsigned int move = 0;
 					move |= ((unsigned int)thisSquare->getX() << 9);
 					move |= ((unsigned int)thisSquare->getY() << 6);
@@ -326,8 +326,9 @@ void Pawn::calculate() {
 
 		//advancing
 		checkingSquare = b->getSquare(x,y+j);
-		checkingPiece = checkingSquare->getPiece();
-		if (checkingSquare && !checkingPiece) {
+		
+		assert(checkingSquare->getEnPassant() == (checkingSquare == b->getGameState()->getSquareEnPassant()));
+		if (checkingSquare && !checkingSquare->getPiece()) {
 			unsigned int move = 0;
 			move |= ((unsigned int)getSquare()->getX() << 9);
 			move |= ((unsigned int)getSquare()->getY() << 6);

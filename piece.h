@@ -20,7 +20,7 @@ private:
 	int absoluteValue;
 	int positionalValue;
 	Square* currentSquare;
-	vector<Square *> attackedSquares;
+	vector<Square*> attackedSquares;
 	vector<unsigned int> moveOptions;
 	int moves;
 
