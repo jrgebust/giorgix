@@ -154,9 +154,7 @@ void GameState::copyObj(const GameState& gSource) {
                     newPiece = &dstBoard->createPiece<Queen>(x, y, p->getColor());
                     break;
                 case TYPE_KING: {
-                    King& king = dstBoard->createPiece<King>(x, y, p->getColor());
-                    dstBoard->setKing(p->getColor(), king);
-                    newPiece = &king;
+                    newPiece = &dstBoard->createPiece<King>(x, y, p->getColor());
                     break;
                 }
             }

@@ -71,21 +71,6 @@ void Board::removePiece(Piece* piece) {
 	auto& pieces = (piece->getColor() == COLOR_WHITE) ? whitePieces : blackPieces;
 
 	std::erase(pieces, piece);
-
-	/*
-	auto it = find(pieces.begin(), pieces.end(), piece);
-	if(it != pieces.end()) {
-		pieces.erase();
-	}*/
-
-	/*
-	for(auto it = pieces.begin(); I != pieces.end(); ++it)
-			if(it->get() == piece) {
-				pieces.erase(I);
-				break;
-			}
-			//pieces.remove(piece);
-	}*/
 }
 
 void Board::displayWhitePieces() const {
@@ -161,51 +146,6 @@ int Board::calculateEval() {
 		if(getGameState()->getLongCastle(getGameState()->getOppTurn())) {
 			centipawns-=5;
 		}
-
-		/*Piece* king = NULL;
-		int kingx, kingy;
-
-		king = getKing(COLOR_WHITE);
-		kingx = king->getSquare()->getX();
-		kingy = king->getSquare()->getY();
-
-		if(king->getMoves() > 0) {
-			int kingsafety = 0;
-			if(getSquare(kingx,kingy+1) && getSquare(kingx,kingy+1)->getPiece() && getSquare(kingx,kingy+1)->getPiece()->getType() == TYPE_PAWN)
-				kingsafety+= 30;
-			if(getSquare(kingx-1,kingy+1) && getSquare(kingx-1,kingy+1)->getPiece() && getSquare(kingx-1,kingy+1)->getPiece()->getType() == TYPE_PAWN)
-				kingsafety+= 25;
-			if(getSquare(kingx+1,kingy+1) && getSquare(kingx+1,kingy+1)->getPiece() && getSquare(kingx+1,kingy+1)->getPiece()->getType() == TYPE_PAWN)
-				kingsafety+= 25;
-
-			if(getGameState()->getTurn() == COLOR_WHITE) {
-				centipawns+=kingsafety;
-			}
-			else {
-				centipawns-=kingsafety;
-			}
-		}
-	
-		king = getKing(COLOR_BLACK);
-		kingx = king->getSquare()->getX();
-		kingy = king->getSquare()->getY();
-
-		if(king->getMoves() > 0) {
-			int kingsafety = 0;
-			if(getSquare(kingx,kingy-1) && getSquare(kingx,kingy-1)->getPiece() && getSquare(kingx,kingy-1)->getPiece()->getType() == TYPE_PAWN)
-				centipawns-= 30;
-			if(getSquare(kingx-1,kingy-1) && getSquare(kingx-1,kingy-1)->getPiece() && getSquare(kingx-1,kingy-1)->getPiece()->getType() == TYPE_PAWN)
-				centipawns-= 25;
-			if(getSquare(kingx+1,kingy-1) && getSquare(kingx+1,kingy-1)->getPiece() && getSquare(kingx+1,kingy-1)->getPiece()->getType() == TYPE_PAWN)
-				centipawns-= 25;
-
-			if(getGameState()->getTurn() == COLOR_BLACK) {
-				centipawns+=kingsafety;
-			}
-			else {
-				centipawns-=kingsafety;
-			}
-		}*/
 		
 		int bishops=0;
 
@@ -316,7 +256,6 @@ template<typename T> T& Board::createPiece(int x, int y, Color color) {
 	auto piece = std::make_unique<T>(sq, color);
     T* ptr = piece.get();
 
-	
     // Transfer ownership to Board
 	ownedPieces.push_back(std::move(piece));
 
@@ -325,6 +264,10 @@ template<typename T> T& Board::createPiece(int x, int y, Color color) {
 
 	// Associate piece with square
 	sq->setPiece(ptr);
+
+	if constexpr (is_same_v<T, King>) {
+        setKing(color, *ptr);
+    }
 
 	return *ptr;
 }
@@ -347,8 +290,7 @@ void Board::setInitialPosition() {
 	createPiece<Knight>(1, 0, COLOR_WHITE);
 	createPiece<Bishop>(2, 0, COLOR_WHITE);
 	createPiece<Queen>(3, 0, COLOR_WHITE);
-	King& whiteKing = createPiece<King>(4, 0, COLOR_WHITE);
-	setKing(COLOR_WHITE, whiteKing);
+	createPiece<King>(4, 0, COLOR_WHITE);
 	createPiece<Bishop>(5, 0, COLOR_WHITE);
 	createPiece<Knight>(6, 0, COLOR_WHITE);
 	createPiece<Rook>(7, 0, COLOR_WHITE);
@@ -358,8 +300,7 @@ void Board::setInitialPosition() {
 	createPiece<Knight>(1, 7, COLOR_BLACK);
 	createPiece<Bishop>(2, 7, COLOR_BLACK);
 	createPiece<Queen>(3, 7, COLOR_BLACK);
-	King& blackKing = createPiece<King>(4, 7, COLOR_BLACK);
-	setKing(COLOR_BLACK, blackKing);
+	createPiece<King>(4, 7, COLOR_BLACK);
 	createPiece<Bishop>(5, 7, COLOR_BLACK);
 	createPiece<Knight>(6, 7, COLOR_BLACK);
 	createPiece<Rook>(7, 7, COLOR_BLACK);
@@ -393,15 +334,13 @@ void Board::setRandomPosition() {
 	do {
 		rx = rand() % MAX_WIDTH;
 		ry = rand() % MAX_HEIGHT;
-		King& whiteKing = createPiece<King>(rx, ry, COLOR_WHITE);
-		setKing(COLOR_WHITE, whiteKing);
+		createPiece<King>(rx, ry, COLOR_WHITE);
 	} while (getSquare(rx, ry)->getPiece());
 	
 	//set Black King
 	do {
 		rx = rand() % MAX_WIDTH;
 		ry = rand() % MAX_HEIGHT;
-		King& blackKing = createPiece<King>(rx, ry, COLOR_BLACK);
-		setKing(COLOR_BLACK, blackKing);
+		createPiece<King>(rx, ry, COLOR_BLACK);
 	} while (getSquare(rx, ry)->getPiece());
 }
