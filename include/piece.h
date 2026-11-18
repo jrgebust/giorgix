@@ -43,13 +43,13 @@ public:
 	int getMoves();
 	void setMoves(int moves);
 
-	PieceType getType();
+	PieceType getType() const;
 	void setType(PieceType type);
 
-	int	getAbsoluteValue();
+	int	getAbsoluteValue() const;
 	void setAbsoluteValue(int value);
 
-	int getPositionalValue();
+	int getPositionalValue() const;
 	void setPositionalValue(int value);
 
 	Square* getSquare() const;

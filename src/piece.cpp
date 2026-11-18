@@ -108,14 +108,14 @@ Color Piece::getOppColor() const {
 	return (color == COLOR_WHITE) ? COLOR_BLACK : COLOR_WHITE;
 }
 
-PieceType Piece::getType() {
+PieceType Piece::getType() const {
 	return type;
 }
 void Piece::setType(PieceType type) {
 	this->type = type;
 }
 
-int	Piece::getAbsoluteValue() {
+int	Piece::getAbsoluteValue() const {
 	return absoluteValue;
 }
 
@@ -123,7 +123,7 @@ void Piece::setAbsoluteValue(int value) {
 	absoluteValue = value;
 }
 
-int Piece::getPositionalValue() {
+int Piece::getPositionalValue() const {
 	return positionalValue;
 }
 
@@ -290,8 +290,6 @@ void Pawn::calculate() {
 	Board* b = thisSquare->getBoard();
 	int x = thisSquare->getX();
 	int y = thisSquare->getY();
-	Square* checkingSquare = NULL;
-	Piece* checkingPiece = NULL;
 
 	clearMoveOptions();
 	clearAttackedSquares();
@@ -299,15 +297,20 @@ void Pawn::calculate() {
 	int j = (getColor() == COLOR_WHITE) ? 1 : -1;
 
 	try {
-		//capturing
+		// Generate valid move options for capturing in adyacent diagonal squares in front of pawn
 		for(int i = -1; i < 2; i+= 2) {
-			checkingSquare = b->getSquare(x+i, y+j);
-			if(checkingSquare) {
-				addAttackedSquares(checkingSquare);
-				checkingPiece = checkingSquare->getPiece();
-				if ((checkingPiece && checkingPiece->getColor() != getColor()) || (!checkingPiece &&
-					checkingSquare == b->getGameState()->getSquareEnPassant() &&
-					b->getGameState()->getTurn() == getColor())) {
+			Square* captureSquare = b->getSquare(x+i, y+j);
+			if(captureSquare) {
+				addAttackedSquares(captureSquare);
+				Piece* pieceOnCaptureSquare = captureSquare->getPiece();
+
+				bool opponentPieceOnCaptureSquare = pieceOnCaptureSquare && pieceOnCaptureSquare->getColor() != getColor();
+				bool squareAvailableForEnPassant = !pieceOnCaptureSquare &&
+					captureSquare == b->getGameState()->getSquareEnPassant() &&
+					b->getGameState()->getTurn() == getColor();
+
+				//if there is an opponent piece on this square or if the square is an en passant option from previous move
+				if (opponentPieceOnCaptureSquare || squareAvailableForEnPassant) {
 					unsigned int move = 0;
 					move |= ((unsigned int)thisSquare->getX() << 9);
 					move |= ((unsigned int)thisSquare->getY() << 6);
@@ -327,11 +330,10 @@ void Pawn::calculate() {
 			}
 		}
 
-		//advancing
-		checkingSquare = b->getSquare(x,y+j);
-		
-		assert(checkingSquare->getEnPassant() == (checkingSquare == b->getGameState()->getSquareEnPassant()));
-		if (checkingSquare && !checkingSquare->getPiece()) {
+		// Generate valid move options for advancing pawn one or two squares to the front
+		Square* advance1Square = b->getSquare(x, y+j);
+		bool canAdvance1Square = advance1Square && !advance1Square->getPiece();
+		if (canAdvance1Square) {
 			unsigned int move = 0;
 			move |= ((unsigned int)getSquare()->getX() << 9);
 			move |= ((unsigned int)getSquare()->getY() << 6);
@@ -348,8 +350,11 @@ void Pawn::calculate() {
 				((getColor() == COLOR_BLACK) && y <= 6)) {
 				addMoveOptions(move);
 			}
-			if((((getColor() == COLOR_WHITE) && y == 1) ||
-				((getColor() == COLOR_BLACK) && y == 6)) && (!b->getSquare(x,y+(2*j))->getPiece())) {
+
+			Square* advance2Square = b->getSquare(x, y+(2*j));
+			bool canAdvance2Square = advance2Square && !advance2Square->getPiece();
+			bool pawnHasntMoved = (getColor() == COLOR_WHITE && y == 1) || (getColor() == COLOR_BLACK && y == 6);
+			if(pawnHasntMoved && canAdvance2Square) {
 				move = 0;
 				move |= ((unsigned int)getSquare()->getX() << 9);
 				move |= ((unsigned int)getSquare()->getY() << 6);
