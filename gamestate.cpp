@@ -82,31 +82,47 @@ void Stats::update(Stats &stats) {
 }
 
 GameState::GameState() {
-	setBoard(new Board());
-	getBoard()->setInitialPosition();
+	board.setGameState(*this);
+	board.setInitialPosition();
 	setTurn(COLOR_WHITE);
-	squareEnPassant = NULL;
+	squareEnPassant = nullptr;
 	//transtable.rehash(256000000);
 }
 
 GameState::GameState(Color turn) {
-	setBoard(new Board());
-	getBoard()->setInitialPosition();
+	board.setGameState(*this);
+	board.setInitialPosition();
 	setTurn(turn);
-	squareEnPassant = NULL;
+	squareEnPassant = nullptr;
 	//transtable.rehash(256000000);
+}
+
+GameState::GameState(const GameState& gSource) {
+	board.setGameState(*this);
+	copyObj(gSource);
+}
+
+GameState::~GameState() = default;
+
+GameState& GameState::operator= (const GameState& gSource) {
+	if (this != &gSource) {
+        copyObj(gSource);
+    }
+    return *this;
 }
 
 void GameState::copyObj(const GameState& gSource) {
 	/* TODO: is this algorithm better than copying each square and each piece? */
 
-	const Board* srcBoard = gSource.getBoard(); 	
-	setBoard(new Board());
-    
+	const Board* srcBoard = gSource.getBoard();
+
+	board.reset();
 	Board* dstBoard = getBoard();
 
 	setTurn(gSource.getTurn());
 	
+	pastMoves = gSource.pastMoves;
+
 	const auto& whitePieces = srcBoard->getPieces(COLOR_WHITE);
 	const auto& blackPieces = srcBoard->getPieces(COLOR_BLACK);
 
@@ -165,37 +181,12 @@ void GameState::copyObj(const GameState& gSource) {
 	assert(dstBoard->getKing(COLOR_BLACK) != nullptr);
 }
 
-GameState::GameState(const GameState& gSource) : board(new Board()) {
-	board->setGameState(*this);
-	copyObj(gSource);
-}
-
-GameState& GameState::operator= (const GameState& gSource) {
-	copyObj(gSource);
-	return *this;
-}
-
-GameState::~GameState() {
-	delete board;
-}
-
 Board* GameState::getBoard() {
-	return board;
+	return &board;
 }
 
 const Board* GameState::getBoard() const {
-	return board;
-}
-
-void GameState::setBoard(Board* board) {
-	if(this->board == board)
-        return;
-
-	if(this->board)
-		delete this->board;
-	this->board = board;
-	if(this->board)
-		board->setGameState(*this);
+	return &board;
 }
 
 Color GameState::getTurn() const {
@@ -1480,7 +1471,8 @@ void GameState::calculateOptions() {
 
 	/* Validate not moving if allowing king check */
 	vector<unsigned int> mOptions = moveOptions;
-	for(auto I = mOptions.begin(); I != mOptions.end(); I++) {
+
+	for(auto I = mOptions.begin(); I != mOptions.end(); ++I) {
 		Move move(getBoard(), (*I));
 		Move* m = &move;
 		Piece* p = m->getOldSquare()->getPiece();

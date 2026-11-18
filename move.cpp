@@ -6,6 +6,7 @@
 #include "move.h"
 #include "board.h"
 #include "square.h"
+#include "gamestate.h"
 
 using namespace std;
 

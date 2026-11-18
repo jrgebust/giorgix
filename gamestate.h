@@ -7,6 +7,7 @@
 #include <set>
 #include <string>
 #include "piece.h"
+#include "board.h"
 #include <unordered_map>
 
 #define MAX_EVAL 100000000
@@ -38,7 +39,7 @@ struct transTableEntry;
 class GameState 
 {
 private:
-	Board* board = nullptr;
+	Board board;
 	Color turn;
 	//TODO: implement hashtable positions for checking repetitions
 	//Hashtable potitions;
@@ -64,8 +65,6 @@ public:
 	Board* getBoard();
 	const Board* getBoard() const;
 
-	void setBoard(Board* board);
-	
 	Color getTurn() const;
 	Color getOppTurn() const;
 	void setTurn(Color turn);

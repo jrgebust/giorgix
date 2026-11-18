@@ -11,6 +11,7 @@
 #include "square.h"
 #include "move.h"
 #include "board.h"
+#include "gamestate.h"
 
 using namespace std;
 

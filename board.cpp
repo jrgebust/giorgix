@@ -27,6 +27,36 @@ Board::Board() {
 
 Board::~Board() = default;
 
+void Board::reset() {
+    for (int x = 0; x < MAX_WIDTH; ++x) {
+        for (int y = 0; y < MAX_HEIGHT; ++y) {
+            Square* s = getSquare(x, y);
+
+            // Remove piece occupancy.
+            s->setPiece(nullptr);
+
+            // Clear cached attacking pieces.
+            s->getAttackingPieces(COLOR_WHITE)->clear();
+            s->getAttackingPieces(COLOR_BLACK)->clear();
+
+            // Clear cached minimum attackers.
+            s->setMinAttackingPiece(COLOR_WHITE, nullptr);
+            s->setMinAttackingPiece(COLOR_BLACK, nullptr);
+        }
+    }
+
+    whitePieces.clear();
+    blackPieces.clear();
+
+    whiteKing = nullptr;
+    blackKing = nullptr;
+
+    // Destroy all pieces after clearing references.
+    ownedPieces.clear();
+
+    eval = 0;
+}
+
 void Board::addPiece(Piece* piece) {
 	assert(piece != nullptr);
 

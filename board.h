@@ -3,7 +3,6 @@
 
 #include "square.h"
 #include "piece.h"
-#include "gamestate.h"
 
 #include <memory>
 #include <vector>
@@ -36,6 +35,7 @@ public:
 
 	Board();
 	~Board();
+	void reset();
 	void addPiece(Piece* piece);
 	void removePiece(Piece* piece);
 	void displayWhitePieces() const;

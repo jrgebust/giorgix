@@ -6,6 +6,7 @@
 #include <vector>
 #include "square.h"
 #include "board.h"
+#include "gamestate.h"
 
 using namespace std;
 
