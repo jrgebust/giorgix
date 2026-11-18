@@ -261,7 +261,7 @@ string GameState::getFEN() {
 		int emptySquares=0;
 		for(int i=0;i<MAX_WIDTH;i++) {
 			Piece* p = getBoard()->getSquare(i,j)->getPiece();
-			if(p == NULL)
+			if(p == nullptr)
 				emptySquares++;
 			else {
 				if(emptySquares)
@@ -288,8 +288,8 @@ string GameState::getFEN() {
 	if(getLongCastle(COLOR_BLACK))
 		fen << "q";
 	fen << " ";	
-	Square *s = NULL;
-    if(s != NULL)
+	Square *s = nullptr;
+    if(s != nullptr)
 		fen << s->getString();	
 	else
 		fen << "-";
@@ -739,7 +739,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 int GameState::getQuiesce(GameState* gameState, int alpha, int beta, Stats* stats) {
 	vector<unsigned int> sortedList;
-	Move* move = NULL;
+	Move* move = nullptr;
 
 	gameState->getBoard()->calculateEval();
 	int stand_pat = gameState->getBoard()->getEval();
@@ -1197,7 +1197,7 @@ void GameState::calculatePartialOptions(Move* m) {
 	}
 
 	/* check king castle movements */
-	Piece* king = NULL;
+	Piece* king = nullptr;
 	king = b->getKing(getTurn());
 	if(me != king) {
 		calculating.push_back(king);
@@ -1604,7 +1604,7 @@ void GameState::calculateHashKey() {
 		for(int j=0;j<MAX_HEIGHT;j++) {
 			pos = (i*MAX_WIDTH+j)*13;
 			Piece* p = getBoard()->getSquare(i,j)->getPiece();
-			if(p != NULL) {
+			if(p != nullptr) {
 				if(p->getColor() == COLOR_BLACK)
 					pos+=6;
 				if(p->getType() == TYPE_PAWN)
@@ -1670,7 +1670,7 @@ void GameState::calculateHashLock() {
 		for(int j=0;j<MAX_HEIGHT;j++) {
 			pos = (i*MAX_WIDTH+j)*13;
 			Piece* p = getBoard()->getSquare(i,j)->getPiece();
-			if(p != NULL) {
+			if(p != nullptr) {
 				if(p->getColor() == COLOR_BLACK)
 					pos+=6;
 				if(p->getType() == TYPE_PAWN)

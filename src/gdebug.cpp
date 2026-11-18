@@ -72,7 +72,7 @@ int main(int, char **) {
 	signal(SIGSEGV, my_signal_handler);
 	cout.flush();
 
-	GameState* game = NULL;
+	GameState* game = nullptr;
 
 	stringstream s_str;
 

@@ -34,7 +34,7 @@ int main(int, char **) {
 
 	cout.flush();
 
-	GameState* game = NULL;
+	GameState* game = nullptr;
 
 	stringstream s_str;
 

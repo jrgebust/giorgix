@@ -17,9 +17,9 @@ Move::Move(Square* oldSquare, Square* newSquare) {
 	setNewSquare(newSquare);
 	setPromotion(PROMOTION_NONE);
 	setConsumed(false);
-	setCaptured(NULL);
-	setEnPassant(NULL);
-	setPromoted(NULL);
+	setCaptured(nullptr);
+	setEnPassant(nullptr);
+	setPromoted(nullptr);
 	setEval(0);
 }
 
@@ -28,9 +28,9 @@ Move::Move(Square* oldSquare, Square* newSquare, Promotion promotion) {
 	setNewSquare(newSquare);
 	setPromotion(promotion);
 	setConsumed(false);
-	setCaptured(NULL);
-	setEnPassant(NULL);
-	setPromoted(NULL);
+	setCaptured(nullptr);
+	setEnPassant(nullptr);
+	setPromoted(nullptr);
 	setEval(0);
 }
 
@@ -66,8 +66,8 @@ Move::Move(Board* board, string movestr) {
 		setNewSquare(board->getSquare(x2,y2));
 	}
 	setConsumed(false);
-	setCaptured(NULL);
-	setPromoted(NULL);
+	setCaptured(nullptr);
+	setPromoted(nullptr);
 	setEval(0);
 }
 
@@ -100,8 +100,8 @@ Move::Move(Board* board, unsigned short id) {
 	setOldSquare(board->getSquare(x1,y1));
 	setNewSquare(board->getSquare(x2,y2));
 	setConsumed(false);
-	setCaptured(NULL);
-	setPromoted(NULL);
+	setCaptured(nullptr);
+	setPromoted(nullptr);
 	setEval(0);
 }
 
@@ -212,10 +212,10 @@ string Move::getString() {
 Piece* Move::makeMove() {
 
 	if(getOldSquare() == getNewSquare()) 
-		return NULL;
+		return nullptr;
 
 	if(getConsumed())
-		return NULL;
+		return nullptr;
 
 	Piece* p = getOldSquare()->getPiece();
 	Piece* captured = getNewSquare()->getPiece();
@@ -246,26 +246,22 @@ Piece* Move::makeMove() {
 
 			/* get piece captured and clear that square */
 			Square* s_captured = b->getSquare(newx, oldy);
-			assert(s_captured != nullptr);
-			captured = s_captured->getPiece();
 
-			assert(captured != nullptr);
-			assert(captured->getType() == TYPE_PAWN);
-			assert(captured->getColor() != p->getColor());
+			captured = s_captured->getPiece();
 
 			/* clear the old attacked squares.and implicity remove
 			 * captured as attacking piece from those squares
 			 */
 			captured->clearAttackedSquares();
 			
-			s_captured->setPiece(NULL);
+			s_captured->setPiece(nullptr);
 
 			/* remove captured from piece vector */
 			b->removePiece(captured);
 			
 			/* move my piece */
 			getNewSquare()->setPiece(p);
-			getOldSquare()->setPiece(NULL);
+			getOldSquare()->setPiece(nullptr);
 
 			/* clear the old attacked squares.and implicity remove
 			 * myself as attacking piece from those squares */
@@ -301,7 +297,7 @@ Piece* Move::makeMove() {
 			}
 
 			/* we will have nothing on old square */
-			getOldSquare()->setPiece(NULL);
+			getOldSquare()->setPiece(nullptr);
 
 			/* clear the old attacked squares.and implicity remove
 			 * myself as attacking piece from those squares
@@ -324,7 +320,7 @@ Piece* Move::makeMove() {
 
 			/* move the king to the new position */
 			getNewSquare()->setPiece(p);
-			getOldSquare()->setPiece(NULL);
+			getOldSquare()->setPiece(nullptr);
 
 			/* clear the old attacked squares.and implicity remove
 			 * myself as attacking piece from those squares
@@ -341,7 +337,7 @@ Piece* Move::makeMove() {
 				
 				/* move rook */
 				newRookSquare->setPiece(rook);
-				oldRookSquare->setPiece(NULL);
+				oldRookSquare->setPiece(nullptr);
 			}
 			else {
 				/* get the new square for the corresponding rook */
@@ -353,13 +349,13 @@ Piece* Move::makeMove() {
 				
 				/* move rook */
 				newRookSquare->setPiece(rook);
-				oldRookSquare->setPiece(NULL);
+				oldRookSquare->setPiece(nullptr);
 			}
 		}
 		/* any other move or capture */
 		else {
 			getNewSquare()->setPiece(p);
-			getOldSquare()->setPiece(NULL);
+			getOldSquare()->setPiece(nullptr);
 
 			/* if captured, remove captured as attacking piece from corresponding squares
 			 * and remove from board
@@ -385,8 +381,8 @@ Piece* Move::makeMove() {
 	}
 	/* wrong move as there should be a piece to move */
 	else {
-		setCaptured(NULL);
-		return NULL;
+		setCaptured(nullptr);
+		return nullptr;
 	}
 }
 

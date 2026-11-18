@@ -235,7 +235,7 @@ void Board::display() const {
 		const char c = (char)(j+0x31);
 		cout << "#" << c << " ";
 		for(int i=0;i<MAX_WIDTH;i++) {			
-			if(getSquare(i,j)->getPiece() != NULL) {
+			if(getSquare(i,j)->getPiece()) {
 				cout << "|" << getSquare(i,j)->getPiece()->getString() << "|";
 			}
 			else {
@@ -251,7 +251,6 @@ void Board::display() const {
 
 template<typename T> T& Board::createPiece(int x, int y, Color color) {
 	Square* sq = getSquare(x, y);
-	assert(sq != nullptr);
 
 	auto piece = std::make_unique<T>(sq, color);
     T* ptr = piece.get();

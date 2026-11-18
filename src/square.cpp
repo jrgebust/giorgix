@@ -105,7 +105,7 @@ void Square::removeAttackingPiece(Piece* piece) {
 				}
 			//attackingWhitePieces.remove(piece);
 			if(piece == minAttWhitePiece)
-				setMinAttackingPiece(piece->getColor(), NULL);
+				setMinAttackingPiece(piece->getColor(), nullptr);
 		}
 		if(piece->getColor() == COLOR_BLACK) {
 			for(auto I = attackingBlackPieces.begin(); I != attackingBlackPieces.end(); I++)
@@ -115,7 +115,7 @@ void Square::removeAttackingPiece(Piece* piece) {
 				}
 			//attackingBlackPieces.remove(piece);
 			if(piece == minAttBlackPiece)
-				setMinAttackingPiece(piece->getColor(), NULL);
+				setMinAttackingPiece(piece->getColor(), nullptr);
 		}
 	}
 }
@@ -125,7 +125,7 @@ vector<Piece *>* Square::getAttackingPieces(Color color) {
 		return &attackingWhitePieces;
 	if(color == COLOR_BLACK)
 		return &attackingBlackPieces;
-	return NULL;
+	return nullptr;
 }
 
 void Square::displayAttackingPieces(Color color) {

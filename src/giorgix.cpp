@@ -77,7 +77,7 @@ int main() {
 	signal(SIGSEGV, my_signal_handler);
 	signal(SIGABRT, my_signal_handler);
 
-	GameState* game = NULL;
+	GameState* game = nullptr;
 
 	while (getline(cin, line)){
 		if(line.find("protover")==0) {
@@ -145,7 +145,7 @@ int main() {
 			go = true;
 			if(game) {
 				delete game;
-				game = NULL;
+				game = nullptr;
 			}
 			game = new GameState();
 			game->getRandomBitStrings();
