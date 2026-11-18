@@ -139,8 +139,6 @@ void GameState::copyObj(const GameState& gSource) {
                     King& king = dstBoard->createPiece<King>(x, y, p->getColor());
                     dstBoard->setKing(p->getColor(), king);
                     newPiece = &king;
-
-					std::cerr << "King copied: " << &king << ", color: " << p->getColor() << ", board: " << dstBoard << std::endl;
                     break;
                 }
             }
@@ -165,14 +163,6 @@ void GameState::copyObj(const GameState& gSource) {
 
 	assert(dstBoard->getKing(COLOR_WHITE) != nullptr);
 	assert(dstBoard->getKing(COLOR_BLACK) != nullptr);
-
-	std::cerr << "copyObj:" 
-          << " GameState=" << this
-          << " dstBoard=" << dstBoard
-          << " board=" << getBoard()
-          << " whiteKing=" << dstBoard->getKing(COLOR_WHITE)
-          << " blackKing=" << dstBoard->getKing(COLOR_BLACK)
-          << std::endl;
 }
 
 GameState::GameState(const GameState& gSource) : board(new Board()) {
@@ -796,15 +786,17 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta, Stats* stat
 	
 	sortedList = gameState->moveOptions;
 
-	int count = 0;
+	//int count = 0;
 	for(auto I = sortedList.begin(); I != sortedList.end(); I++) {
 		Move m(gameState->getBoard(), (*I));
 		move = &m;
 		if(move->getNewSquare()->getPiece() || (move->getOldSquare()->getPiece()->getType() == TYPE_PAWN && gameState->getSquareEnPassant() == move->getNewSquare())) {
 			//cout << "Trying move " << move->getString() << endl;
+			/*do we need this?
 			count++;
 
-			if(count == 2) return alpha;
+			if(count == 2) return alpha; */
+
 			if(move->getNewSquare()->getPiece()) {
 				if(stand_pat + move->getNewSquare()->getPiece()->getAbsoluteValue() + 200 < alpha) {
 					return alpha;
@@ -818,6 +810,18 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta, Stats* stat
 					
 			gameState->makeBlindMove(move);
 			gameState->calculatePartialOptions(move);
+
+			// Check whether the player who just moved left their own king in check.
+			Piece* king = gameState->getBoard()->getKing(gameState->getOppTurn());
+			bool illegal = !king->getSquare()->getAttackingPieces(gameState->getTurn())->empty();
+
+			if (illegal) {
+				gameState->undoMove(move);
+				gameState->calculatePartialOptions(move);
+
+				stats->illegalnodes++;
+				continue;
+			}
 
 			int score = -getQuiesce(gameState, -beta, -alpha, stats);
 
@@ -1214,12 +1218,29 @@ void GameState::calculatePartialOptions(Move* m) {
 
 	moveOptions.clear();
 
-	for(auto p : calculating) {
+	for (auto p : calculating) {
 		assert(p != nullptr);
 		assert(p->getSquare() != nullptr);
 		assert(p->getSquare()->getBoard() == b);
-		assert(p->getSquare()->getPiece() == p);
-	
+
+		Square* s = p->getSquare();
+
+		if (s->getPiece() != p) {
+			std::cerr << "Invalid piece in calculating:"
+					  << "\n  Move: " << m->getString()
+					  << "\n  After undo: " << !m->getConsumed()
+					  << "\n  Piece: " << p
+					  << "\n  Type: " << p->getType()
+					  << "\n  Color: " << p->getColor()
+					  << "\n  Square: " << s->getX()
+					  << ", " << s->getY()
+					  << "\n  Actual occupant: " << s->getPiece()
+					  << "\n  Captured: " << m->getCaptured()
+					  << std::endl;
+
+			assert(false);
+		}
+
 		p->calculate();
 	}
 
@@ -1292,14 +1313,6 @@ void GameState::calculateRawOptions() {
 void GameState::calculateOptions() {
 	vector<Square *>* ls;
 	Board* b = getBoard();
-
-	std::cerr << "calculateOptions:"
-          << " GameState=" << this
-          << " board=" << b
-          << " turn=" << getTurn()
-          << " whiteKing=" << b->getKing(COLOR_WHITE)
-          << " blackKing=" << b->getKing(COLOR_BLACK)
-          << std::endl;
 
 	Piece* king = b->getKing(getTurn());
 

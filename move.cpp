@@ -216,6 +216,13 @@ Piece* Move::makeMove() {
 
 	Piece* p = getOldSquare()->getPiece();
 	Piece* captured = getNewSquare()->getPiece();
+	
+	if (captured && captured->getType() == TYPE_KING) {
+		std::cerr << "King capture: " << getString() << std::endl;
+
+		assert(false);
+	}
+
 	Board* b = getOldSquare()->getBoard();
 	int oldx = getOldSquare()->getX();
 	int oldy = getOldSquare()->getY();
@@ -231,25 +238,7 @@ Piece* Move::makeMove() {
 
 			Square* ep = b->getGameState()->getSquareEnPassant();
 
-			std::cerr << "Invalid en passant attempt:"
-					  << "\n  From: " << oldx << ", " << oldy
-					  << "\n  To: " << newx << ", " << newy
-					  << "\n  Color: " << p->getColor()
-					  << "\n  Destination: " << getNewSquare()
-					  << "\n  En passant: " << ep;
-
-			if (ep) {
-				std::cerr << " (" << ep->getX()
-						  << ", " << ep->getY() << ")"
-						  << "\n  EP board: " << ep->getBoard();
-			}
-
-			std::cerr << "\n  Current board: " << b
-					  << std::endl;
-
 			assert(getNewSquare() == ep);
-
-
 			assert(getNewSquare() == b->getGameState()->getSquareEnPassant());
 
 			/* get piece captured and clear that square */
