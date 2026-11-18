@@ -1,10 +1,8 @@
 CXX = g++
 
-#CXXFLAGS = -Wall -Wextra -g3 -O0 -fno-omit-frame-pointer -std=c++23 -Iinclude -fsanitize=address,undefined
-CXXFLAGS = -Wall -Wextra -g3 -O3 -std=c++23 -Iinclude
+CXXFLAGS = -Wall -Wextra -g3 -O0 -fno-omit-frame-pointer -std=c++23 -Iinclude -fsanitize=address,undefined
 
-#LDFLAGS = -fsanitize=address,undefined -lstdc++
-LDFLAGS =
+LDFLAGS = -fsanitize=address,undefined
 
 SRC_DIR = src
 BUILD_DIR = build
