@@ -55,7 +55,6 @@ public:
 	int getHash() const;
 	void display() const;
 	void setInitialPosition();
-	void setRandomPosition();
 
 	bool getCheckMate();
 	bool getDraw();
