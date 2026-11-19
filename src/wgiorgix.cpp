@@ -75,6 +75,7 @@ int main() {
 
 
 	GameState* game = new GameState();
+	game->getRandomBitStrings();
 	cout << "***********************************************************" << endl;
 	updateGameInfo(game);
 	cout << "***********************************************************" << endl;

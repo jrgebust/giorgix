@@ -101,8 +101,7 @@ public:
 	void updateOtherStuff(Move* move);
 
 	MoveNode getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option*>* topOptions, int topdepth, unordered_map<unsigned int,transTableEntry>* transTable, unordered_map<unsigned int,int>* hisheuristics, Stats* stats);
-	void calculateHashKey();
-	void calculateHashLock();
+	void calculateHashes();
 	unsigned int getHashKey();
 	unsigned int getHashLock();
 	void setHashKey(unsigned int hash);
