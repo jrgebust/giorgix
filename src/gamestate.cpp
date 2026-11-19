@@ -1384,10 +1384,15 @@ void GameState::calculateOptions() {
 				const int ex = enemy->getSquare()->getX();
 				const int ey = enemy->getSquare()->getY();
 
-				const int dx = kx - ex;
-				const int dy = ky - ey;
+				const int diffx = kx - ex;
+				const int diffy = ky - ey;
 
-				unordered_set<Square*> blockingSquares;
+				// Direction toward the king: -1, 0, or 1
+				const int dx = (diffx > 0) - (diffx < 0);
+				const int dy = (diffy > 0) - (diffy < 0);
+
+				std::unordered_set<Square*> blockingSquares;
+
 				for (int x = ex + dx, y = ey + dy; x != kx || y != ky; x += dx, y += dy) {
 					blockingSquares.insert(getBoard()->getSquare(x, y));
 				}
@@ -1396,9 +1401,11 @@ void GameState::calculateOptions() {
 					Move m(getBoard(), moveId);
 
 					if (m.getOldSquare()->getPiece()->getType() == TYPE_KING) {
+						// Castling is illegal while in check.
 						return abs(m.getNewSquare()->getX() - m.getOldSquare()->getX()) == 2;
 					}
 
+					// Non-king moves must capture the attacker or block the check.
 					return m.getNewSquare() != enemy->getSquare() && !blockingSquares.contains(m.getNewSquare());
 				});
 		}
