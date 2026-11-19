@@ -1186,21 +1186,11 @@ void GameState::calculatePartialOptions(Move* m) {
 	king = b->getKing(getTurn());
 	if(me != king) {
 		calculating.push_back(king);
-		/*int kingx = king->getSquare()->getX();
-		int kingy = king->getSquare()->getY();
-		if((!king->getMoves() && (oldy == kingy || newy == kingy)) || !king->getSquare()->getAttackingPieces(getOppTurn())->empty())
-			king->calculate();*/
-		//if(king->getColor()==COLOR_WHITE) { cout << "kingmoves="; king->displayMoveOptions(); }
 	}
 
 	king = b->getKing(getOppTurn());
 	if(me != king) {
 		calculating.push_back(king);
-		/*int kingx = king->getSquare()->getX();
-		int kingy = king->getSquare()->getY();
-		if((!king->getMoves() && (oldy == kingy || newy == kingy)) || !king->getSquare()->getAttackingPieces(getTurn())->empty())
-			king->calculate();*/
-		//if(king->getColor()==COLOR_WHITE) { cout << "kingmoves="; king->displayMoveOptions(); }
 	}
 	
 	/* calculate pawn moves on same file as old and new square */
@@ -1241,64 +1231,7 @@ void GameState::calculatePartialOptions(Move* m) {
 
 	const auto& own = getBoard()->getPieces(getTurn());
 	for (const auto& p : own) {
-		assert(p != nullptr);
-		assert(p->getSquare() != nullptr);
-		assert(p->getSquare()->getPiece() == p);
-
-		for (auto option : *p->getMoveOptions()) {
-			Move move(b, option);
-
-			assert(move.getOldSquare()->getPiece() == p);
-
-			if (p->getType() == TYPE_PAWN &&
-				move.getOldSquare()->getX() !=
-					move.getNewSquare()->getX() &&
-				!move.getNewSquare()->getPiece()) {
-
-				//check added from AI
-				if (move.getNewSquare() != getSquareEnPassant()) {
-					bool recalculated = find(calculating.begin(), calculating.end(), p) != calculating.end();
-
-					// NEW: Check if the pawn is registered as an attacker.
-					Square* target = move.getNewSquare();
-
-					auto* attackers = target->getAttackingPieces(p->getColor());
-					bool registered = attackers && std::find(attackers->begin(), attackers->end(), p) != attackers->end();
-
-					std::cerr << "Invalid cached pawn move:"
-							  << "\n  Move: " << move.getString()
-							  << "\n  Previous move: " << m->getString()
-							  << "\n  After undo: " << !m->getConsumed()
-							  << "\n  Pawn recalculated: " << recalculated
-							  << "\n  Pawn: " << p
-							  << "\n  En passant: " << getSquareEnPassant()
-							  << "\n  Registered as attacker: " << registered
-							  << "\n  Previous en passant: " << m->getEnPassant()
-							  << "\n  Destination: " << target
-							  << std::endl;
-
-					std::cerr << "  Pawn moves: " << p->getMoves()
-							  << "\n  Pawn position: "
-							  << p->getSquare()->getX() << ", "
-							  << p->getSquare()->getY()
-							  << std::endl;
-
-					std::cerr << "Move history: ";
-
-					for (const auto& pastMove : *getPastMoves()) {
-						std::cerr << pastMove << " ";
-					}
-
-					std::cerr << std::endl;
-					
-					assert(false);
-				}
-			}
-		}
-
-		moveOptions.insert(moveOptions.begin(),
-						   p->getMoveOptions()->begin(),
-						   p->getMoveOptions()->end());
+		moveOptions.insert(moveOptions.end(), p->getMoveOptions()->begin(), p->getMoveOptions()->end());
 	}
 	//displayMoveOptions();
 }
