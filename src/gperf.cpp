@@ -89,12 +89,14 @@ int main(int, char **) {
 		GameState gs = *game;
 		GameState* newState = &gs;
 		newState->calculateOptions();
-		Move* m = new Move(newState->getBoard(), "h5g3");
-		newState->makeBlindMove(m);
-		game->calculatePartialOptions(m);
+		Move m(newState->getBoard(), "h5g3");
+		newState->makeBlindMove(&m);
+		newState->calculatePartialOptions(&m);
 	}
 	t2 = clock();
 	double parcalctime = ((double)t2-(double)t1)/(CLOCKS_PER_SEC*100) - (fullcalctime + copyTime);
 	cout << "Time for calculatePartialOptions() = " << parcalctime << "msec" << endl;
+
+	delete game;
 
 }
