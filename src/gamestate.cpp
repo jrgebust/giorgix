@@ -499,18 +499,6 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics) {
 
 		me->addAttackedSquares(m->getNewSquare());
 
-		/*Move* move = new Move(g->getBoard(), m->getString());
-		makeBlindMove(move);
-		calculatePartialOptions(move);
-		vector<Square*>::iterator sqi;
-		vector<Square*>* aSquares = me->getAttackedSquares();
-		for(sqi = aSquares->begin(); sqi != aSquares->end(); sqi++) {
-			Square* s = *sqi;
-			if(getBoard()->getKing(getTurn()) == s->getPiece())
-				val+= 1000; 
-		}
-		undoMove(move);
-		calculatePartialOptions(move);*/
 		if(val > 0xFFFF) {
 			val = 0xFFFF;
 			cout << "#overflow!!!" << endl;
@@ -1416,92 +1404,70 @@ void GameState::calculateOptions() {
 		}
 	}
 
-	/* Validate not moving if allowing king check */
-	vector<unsigned int> mOptions = moveOptions;
+	/* Validate not moving other piece if allowing king check */
+	std::erase_if(moveOptions, [&](unsigned int moveId) {
+		Move m(getBoard(), moveId);
 
-	for(auto I = mOptions.begin(); I != mOptions.end(); ++I) {
-		Move move(getBoard(), (*I));
-		Move* m = &move;
-		Piece* p = m->getOldSquare()->getPiece();
-		if(p->getType() != TYPE_KING) {
-			vector<Piece *>* ap = p->getSquare()->getAttackingPieces(getOppTurn());
-			if(!ap->empty()) {
-				for(auto J = ap->begin(); J != ap->end(); J++) {
-					Piece* op = *J;
-					bool foundOne = false;					
-					switch(op->getType()) {
-						default:
-							break;
-						case TYPE_BISHOP:
-						case TYPE_ROOK:
-						case TYPE_QUEEN:
-							int diffx = p->getSquare()->getX() - op->getSquare()->getX();
-							int diffy = p->getSquare()->getY() - op->getSquare()->getY();
-							int s1 = diffx > 0 ? 1 : -1;
-							int s2 = diffy > 0 ? 1 : -1;		
-							if((op->getType() == TYPE_BISHOP) || (op->getType() == TYPE_QUEEN && (diffx && diffy))) {
-								for(int i = 1; i < MAX_WIDTH; i++) {
-									Square* s = b->getSquare(op->getSquare()->getX()+(i*s1), op->getSquare()->getY()+(i*s2));
-									if(s && s != m->getNewSquare()) {
-										if(s == king->getSquare()) {
-												foundOne=true;
-												break;
-										}
-										else if(s->getPiece() && s->getPiece() != p)
-												break;
-									}
-									else {
-										break;
-									}
-								}
-							}
-							else {
-								for(int i = 1; i < MAX_WIDTH; i++) {
-									if(diffx) {
-										Square* s = b->getSquare(op->getSquare()->getX()+(i*s1), op->getSquare()->getY());
-										if(s && s != m->getNewSquare()) {
-											if(s == king->getSquare()) {
-													foundOne=true;
-													break;
-											}
-											else if(s->getPiece() && s->getPiece() != p)
-													break;
-										}
-										else {
-											break;
-										}
-									}
-									if(diffy) {
-										Square* s = b->getSquare(op->getSquare()->getX(), op->getSquare()->getY()+(i*s2));
-										if(s && s != m->getNewSquare()) {
-											if(s == king->getSquare()) {
-													foundOne=true;
-													break;
-											}
-											else if(s->getPiece() && s->getPiece() != p)
-													break;
-										}
-										else {
-											break;
-										}
-									}
-								}
-							}
-						
-							
-							break;
-					}
+		Square* from = m.getOldSquare();
+		Square* to = m.getNewSquare();
+		Piece* piece = from->getPiece();
 
-					if(foundOne && (m->getNewSquare()->getPiece() && m->getNewSquare()->getPiece() != op)) {
-						removeMoveOptions((*I));
-						break;
-					}
-				}
-			}
-			
+		if (piece->getType() == TYPE_KING)
+			return false;
+
+		Square* k = king->getSquare();
+
+		int dx = from->getX() - k->getX();
+		int dy = from->getY() - k->getY();
+
+		bool diagonal = abs(dx) == std::abs(dy);
+		bool straight = dx == 0 || dy == 0;
+
+		if (!diagonal && !straight)
+			return false;
+
+		int sx = (dx > 0) - (dx < 0);
+		int sy = (dy > 0) - (dy < 0);
+
+		// Check that nothing is between the king and the moving piece.
+		for (int x = k->getX() + sx, y = k->getY() + sy;
+			x != from->getX() || y != from->getY();
+			x += sx, y += sy) {
+
+			if (getBoard()->getSquare(x, y)->getPiece())
+				return false;
 		}
-	}
-	
+
+		// Find the first piece beyond the moving piece.
+		for (int x = from->getX() + sx, y = from->getY() + sy;
+			x >= 0 && x < MAX_WIDTH && y >= 0 && y < MAX_HEIGHT;
+			x += sx, y += sy) {
+
+			Piece* attacker = getBoard()->getSquare(x, y)->getPiece();
+
+			if (!attacker)
+				continue;
+
+			if (attacker->getColor() == piece->getColor())
+				return false;
+
+			bool slider = diagonal ?
+						attacker->getType() == TYPE_BISHOP || attacker->getType() == TYPE_QUEEN :
+						attacker->getType() == TYPE_ROOK || attacker->getType() == TYPE_QUEEN;
+
+			if (!slider)
+				return false;
+
+			// Is the destination still on the pin line?
+			int tx = to->getX() - k->getX();
+			int ty = to->getY() - k->getY();
+
+			return tx * sy != ty * sx ||
+				tx * dx + ty * dy <= 0;
+		}
+
+		return false;
+	});
 }
 
 void GameState::getRandomBitStrings() {
