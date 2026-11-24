@@ -65,7 +65,7 @@ int main(int, char **) {
 
 	cout << "started calculating" << endl;	
 
-	constexpr int iterations = 100000;
+	constexpr int iterations = 1000000;
 	clock_t t1, t2;
 
 	GameState gs = *game;
@@ -78,7 +78,7 @@ int main(int, char **) {
 		GameState gs = *game;
 	}
 	t2 = clock();
-	double copyTime = ((double)t2-(double)t1)/(CLOCKS_PER_SEC*100);
+	double copyTime = 1000.0 * (t2-t1) / (CLOCKS_PER_SEC * double(iterations));
 	cout << "Time per new GameState(copy constructor) = " << copyTime << "msec" << endl;
 
 	t1 = clock();	
