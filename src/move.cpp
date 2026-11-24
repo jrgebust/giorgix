@@ -249,7 +249,7 @@ Piece* Move::makeMove() {
 
 			captured = s_captured->getPiece();
 
-			/* clear the old attacked squares.and implicity remove
+			/* clear the old attacked squares and implicity remove
 			 * captured as attacking piece from those squares
 			 */
 			captured->clearAttackedSquares();
@@ -274,18 +274,18 @@ Piece* Move::makeMove() {
 
 			/* create new piece and assign it to the new square */
 			switch(getPromotion()) {
-				case PROMOTION_BISHOP:			
-					getNewSquare()->setPiece(new Bishop(getNewSquare(), p->getColor()));
+				case PROMOTION_BISHOP:
+					b->createPiece<Bishop>(newx, newy, p->getColor());
 					break;
-				case PROMOTION_KNIGHT:			
-					getNewSquare()->setPiece(new Knight(getNewSquare(), p->getColor()));
+				case PROMOTION_KNIGHT:
+					b->createPiece<Knight>(newx, newy, p->getColor());
 					break;
-				case PROMOTION_ROOK:			
-					getNewSquare()->setPiece(new Rook(getNewSquare(), p->getColor()));
+				case PROMOTION_ROOK:
+					b->createPiece<Rook>(newx, newy, p->getColor());
 					break;
 				case PROMOTION_QUEEN:
-				default:			
-					getNewSquare()->setPiece(new Queen(getNewSquare(), p->getColor()));
+				default:
+					b->createPiece<Queen>(newx, newy, p->getColor());
 					break;
 			}
 
