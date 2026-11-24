@@ -65,36 +65,71 @@ int main(int, char **) {
 
 	cout << "started calculating" << endl;	
 
+	constexpr int iterations = 100000;
 	clock_t t1, t2;
 
+	GameState gs = *game;
+	GameState* newState = &gs;
+	newState->calculateOptions();
+	Move m(newState->getBoard(), "h5g3");
+
 	t1 = clock();
-	for(int i=0;i < 100000;i++) {
-		//cout << "i" << endl;
+	for(int i=0; i < iterations; i++) {
 		GameState gs = *game;
 	}
 	t2 = clock();
 	double copyTime = ((double)t2-(double)t1)/(CLOCKS_PER_SEC*100);
 	cout << "Time per new GameState(copy constructor) = " << copyTime << "msec" << endl;
 
-	t1 = clock();
-	for(int i=0;i < 100000;i++) {
-		game->calculateOptions();
+	t1 = clock();	
+	for(int i=0; i < iterations; i++) {
+		newState->makeBlindMove(&m);
+		newState->undoMove(&m);
 	}
 	t2 = clock();
-	double fullcalctime = ((double)t2-(double)t1)/(CLOCKS_PER_SEC*100);
+	double moveundotime = 1000.0 * (t2-t1) / (CLOCKS_PER_SEC * double(iterations));
+	cout << "Time for makeBlindMove() + undoMove() = " << moveundotime << "msec" << endl;
+
+	t1 = clock();
+	for(int i=0; i < iterations; i++) {
+		newState->makeBlindMove(&m);
+		newState->calculateOptions();
+
+		newState->undoMove(&m);
+		newState->calculateOptions();
+	}
+	t2 = clock();
+	double fullcalctime = 1000.0 * (t2-t1) / (CLOCKS_PER_SEC * double(iterations));
+	fullcalctime-= moveundotime;
+	fullcalctime/= 2;
 	cout << "Time for calculateOptions() = " << fullcalctime << "msec" << endl;
 
 	t1 = clock();
-	for(int i=0;i < 100000;i++) {
-		GameState gs = *game;
-		GameState* newState = &gs;
-		newState->calculateOptions();
-		Move m(newState->getBoard(), "h5g3");
+	for(int i=0; i < iterations; i++) {
 		newState->makeBlindMove(&m);
-		newState->calculatePartialOptions(&m);
+		newState->calculateRawOptions();
+
+		newState->undoMove(&m);
+		newState->calculateRawOptions();
 	}
 	t2 = clock();
-	double parcalctime = ((double)t2-(double)t1)/(CLOCKS_PER_SEC*100) - (fullcalctime + copyTime);
+	double fullrawcalctime = 1000.0 * (t2-t1) / (CLOCKS_PER_SEC * double(iterations));
+	fullrawcalctime-= moveundotime;
+	fullrawcalctime/= 2;
+	cout << "Time for calculateRawOptions() = " << fullrawcalctime << "msec" << endl;
+	
+	t1 = clock();	
+	for(int i=0; i < iterations; i++) {
+		newState->makeBlindMove(&m);
+		newState->calculatePartialOptions(&m);
+
+		newState->undoMove(&m);
+    	newState->calculatePartialOptions(&m);
+	}
+	t2 = clock();
+	double parcalctime = 1000.0 * (t2-t1) / (CLOCKS_PER_SEC * double(iterations));
+	parcalctime-= moveundotime;
+	parcalctime/= 2;
 	cout << "Time for calculatePartialOptions() = " << parcalctime << "msec" << endl;
 
 	delete game;
