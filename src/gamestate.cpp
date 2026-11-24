@@ -1249,7 +1249,6 @@ void GameState::calculateRawOptions() {
 	const auto& ownPieces = b->getPieces(getTurn());
 	for(const auto& p : ownPieces) {
 		p->calculate();
-		//vector<unsigned int> pieceMoveOptions = *(p->getMoveOptions());
 		moveOptions.insert(moveOptions.begin(), p->getMoveOptions()->begin(), p->getMoveOptions()->end());
 	}
 }
@@ -1275,6 +1274,34 @@ void GameState::calculateOptions() {
 	vector<Piece *>* ap = king->getSquare()->getAttackingPieces(getOppTurn());
 
 	int attacking = ap->size();
+
+	/* Validate king moves against X-ray attacks */
+	std::erase_if(*king->getMoveOptions(), [&](unsigned int moveId) {
+		Move m(b, moveId);
+
+		Square* from = m.getOldSquare();
+		Square* to = m.getNewSquare();
+
+		for (const auto* attacker : *ap) {
+			const auto type = attacker->getType();
+			if (type != TYPE_QUEEN && type != TYPE_ROOK && type != TYPE_BISHOP)
+				continue;
+
+			Square* enemy = attacker->getSquare();
+
+			int dx = from->getX() - enemy->getX();
+			int dy = from->getY() - enemy->getY();
+
+			int tx = to->getX() - from->getX();
+			int ty = to->getY() - from->getY();
+
+			// Is the king moving along the same attack ray, away from the attacker?
+			if (dx * ty == dy * tx && dx * tx + dy * ty > 0)
+				return true;
+		}
+
+		return false;
+	});
 
 	if(attacking >= 2) {
 		moveOptions.insert(moveOptions.begin(), king->getMoveOptions()->begin(), king->getMoveOptions()->end());
