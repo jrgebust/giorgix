@@ -83,6 +83,7 @@ public:
 	Pawn(Color color);
 	Pawn(Square* square, Color color);
 	void calculate();
+	void calculateInternal(bool rebuildAttacks);
 	void update(Move* m);
 	int getPond();
 	int getPond(int x, int y);

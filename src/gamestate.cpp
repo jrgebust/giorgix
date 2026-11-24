@@ -1225,7 +1225,7 @@ void GameState::calculatePartialOptions(Move* m) {
 			assert(false);
 		}
 
-		p->calculate();
+		p->update(m);
 	}
 
 	const auto& own = getBoard()->getPieces(getTurn());
