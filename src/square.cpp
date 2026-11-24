@@ -86,38 +86,34 @@ bool Square::getEnPassant() {
 }
 
 void Square::addAttackingPiece(Piece* piece) {
-	if(piece) {
-		if(piece->getColor() == COLOR_WHITE)
-			attackingWhitePieces.push_back(piece);
-		if(piece->getColor() == COLOR_BLACK)
-			attackingBlackPieces.push_back(piece);
-		setMinAttackingPiece(piece->getColor(), piece);
-	}
+	if(!piece)
+		return;
+
+	const bool white = piece->getColor() == COLOR_WHITE;
+
+	auto& pieces = white ? attackingWhitePieces : attackingBlackPieces;
+	auto& minPiece = white ? minAttWhitePiece : minAttBlackPiece;
+
+	pieces.push_back(piece);
+
+	if (pieces.size() == 1 || (minPiece && piece->getAbsoluteValue() < minPiece->getAbsoluteValue())) {
+        minPiece = piece;
+    }
 }
 
 void Square::removeAttackingPiece(Piece* piece) {
-	if(piece) {
-		if(piece->getColor() == COLOR_WHITE) {
-			for(auto I = attackingWhitePieces.begin(); I != attackingWhitePieces.end(); I++)
-				if(*I == piece) {
-					attackingWhitePieces.erase(I);
-					break;
-				}
-			//attackingWhitePieces.remove(piece);
-			if(piece == minAttWhitePiece)
-				setMinAttackingPiece(piece->getColor(), nullptr);
-		}
-		if(piece->getColor() == COLOR_BLACK) {
-			for(auto I = attackingBlackPieces.begin(); I != attackingBlackPieces.end(); I++)
-				if(*I == piece) {
-					attackingBlackPieces.erase(I);
-					break;
-				}
-			//attackingBlackPieces.remove(piece);
-			if(piece == minAttBlackPiece)
-				setMinAttackingPiece(piece->getColor(), nullptr);
-		}
-	}
+	if(!piece)
+		return;
+
+	const bool white = piece->getColor() == COLOR_WHITE;
+
+	auto& pieces = white ? attackingWhitePieces : attackingBlackPieces;
+    auto& minPiece = white ? minAttWhitePiece : minAttBlackPiece;
+
+	std::erase(pieces, piece);
+
+	if (minPiece == piece)
+        minPiece = nullptr;
 }
 
 vector<Piece *>* Square::getAttackingPieces(Color color) {
@@ -158,37 +154,29 @@ string Square::getString() {
 }
 
 Piece* Square::getMinAttackingPiece(Color c) {
-	Piece* minPiece = (c == COLOR_WHITE) ? minAttWhitePiece : minAttBlackPiece;
-	if(minPiece) {
-		return minPiece;
-	}
-	else {
-		int min = 100000;
-		Piece* winner = nullptr;
-		vector<Piece*>* pieces = (c == COLOR_WHITE) ? &attackingWhitePieces : &attackingBlackPieces;
-		if(pieces) {
-			for(auto p : *pieces) {
-				if(p->getAbsoluteValue() < min) {
-					winner = p;
-					min = p->getAbsoluteValue();
-				}
-			}
-		}
-		setMinAttackingPiece(c, winner);
-		return winner;
-	}
+	const bool white = c == COLOR_WHITE;
+
+    auto& minPiece = white ? minAttWhitePiece : minAttBlackPiece;
+
+	if (minPiece)
+        return minPiece;
+
+    const auto& pieces = white ? attackingWhitePieces : attackingBlackPieces;
+
+    for (auto p : pieces) {
+        if (!minPiece || p->getAbsoluteValue() < minPiece->getAbsoluteValue()) {
+            minPiece = p;
+        }
+    }
+
+    return minPiece;
 }
  
 void Square::setMinAttackingPiece(Color c, Piece* piece) {
-	Piece* minPiece = (c == COLOR_WHITE) ? minAttWhitePiece : minAttBlackPiece;
+	Piece*& minPiece = (c == COLOR_WHITE) ? minAttWhitePiece : minAttBlackPiece;
 	if(!piece) {
 		minPiece = nullptr;
-	}
-	else if(!minPiece) {
+	} else if(!minPiece || piece->getAbsoluteValue() < minPiece->getAbsoluteValue()) {
 		minPiece = piece;
-	}
-	else {
-		if(piece->getAbsoluteValue() < minPiece->getAbsoluteValue())
-			minPiece = piece;
 	}
 }
