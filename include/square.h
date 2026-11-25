@@ -2,6 +2,7 @@
 #define SQUARE_H
 
 #include <vector>
+
 #include "piece.h"
 
 using namespace std;
@@ -9,27 +10,13 @@ using namespace std;
 class Board;
 class Piece;
 
-class Square
-{
-private:
-	Board* board = nullptr;
-	Piece* piece = nullptr;
-	vector<Piece*> attackingWhitePieces;
-	vector<Piece*> attackingBlackPieces;
-	int positionalValue;
-	int x = 0;
-	int y = 0;
-	Piece* minAttWhitePiece = nullptr;
-	Piece* minAttBlackPiece = nullptr;
-
+class Square {
 public:
 	Square() = default;
 	Square(int x, int y);
 	Square(Board* board, int x, int y);
 	Square(const Square& sSource);
 	~Square();
-
-	vector<Piece *>* getAttackingPieces(Color color);
 
 	Board* getBoard();
 	void setBoard(Board* board);
@@ -50,12 +37,26 @@ public:
 
 	void addAttackingPiece(Piece* piece);
 	void removeAttackingPiece(Piece* piece);
+	vector<Piece*>& getAttackingPieces(Color color);
 	void displayAttackingPieces(Color color);
-
-	string getString();
 
 	Piece* getMinAttackingPiece(Color c);
 	void setMinAttackingPiece(Color c, Piece* piece);
+
+	string getString();
+
+
+private:
+	Board* board = nullptr;
+	Piece* piece = nullptr;
+	vector<Piece*> attackingWhitePieces;
+	vector<Piece*> attackingBlackPieces;
+	int positionalValue;
+	int x = 0;
+	int y = 0;
+	Piece* minAttWhitePiece = nullptr;
+	Piece* minAttBlackPiece = nullptr;
+
 };
 
 #endif

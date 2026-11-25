@@ -4,11 +4,12 @@
 #include <vector>
 #include <forward_list>
 #include <list>
-#include <set>
 #include <string>
+#include <sstream>
+#include <unordered_map>
+
 #include "piece.h"
 #include "board.h"
-#include <unordered_map>
 
 #define MAX_EVAL 100000000
 
@@ -20,38 +21,21 @@ class Square;
 class Move;
 struct Stats;
 
-class MoveNode {
-public:
+struct MoveNode {
 	unsigned int move;
 	forward_list<string> moveString;
 	int eval;
 	bool valid;
 };
 
-class Option {
-public:
+struct Option {
 	forward_list<string> path;
 	int eval;
 };
 
 struct transTableEntry;
 
-class GameState 
-{
-private:
-	Board board;
-	Color turn;
-	//TODO: implement hashtable positions for checking repetitions
-	//Hashtable potitions;
-	
-	vector<unsigned int> moveOptions;
-	list<string> pastMoves;
-	Square* squareEnPassant = nullptr;
-	unsigned int hashkey;
-	unsigned int hashlock;
-
-	void copyObj(const GameState& gSource);
-	
+class GameState {
 public:
 	static unsigned int keybitstrings[1000];
 	static unsigned int lockbitstrings[1000];
@@ -77,7 +61,6 @@ public:
 	void addMoveOptions(unsigned int move);
 	void removeMoveOptions(unsigned int move);
 	vector<unsigned int>* getMoveOptions();
-	int getNumberOptions();
 	void orderList(unordered_map<unsigned int,int>* hisheuristics);
 	void orderQuiesceList();
 
@@ -110,5 +93,17 @@ public:
 	int getQuiesce(GameState* gameState, int alpha, int beta, Stats* stats);
 	bool getShortCastle(Color color);
 	bool getLongCastle(Color color);
+
+private:
+	void copyObj(const GameState& gSource);
+
+private:
+	Board board;
+	Color turn;
+	vector<unsigned int> moveOptions;
+	list<string> pastMoves;
+	Square* squareEnPassant = nullptr;
+	unsigned int hashkey;
+	unsigned int hashlock;
 };
 #endif

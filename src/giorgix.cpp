@@ -2,7 +2,6 @@
 #include <string>
 #include <cstdlib>
 #include <cstdio>
-#include <sstream>
 #include <signal.h>
 
 #include "board.h"
@@ -15,53 +14,55 @@ using namespace std;
 
 bool go;
 bool force;
+Move lastMove;
 
 void my_signal_handler(int sig)
 {
 	if(sig == SIGSEGV)
-		cout << "SEGFAULT!!" << endl;
+		cout << "SEGFAULT!" << endl;
 	else if(sig == SIGABRT) {
-		cout << "SEGABORT!!" << endl;
+		cout << "SEGABORT!" << endl;
 		abort();
 	}
-	signal(sig, my_signal_handler); // reset the signal handler
+
+	// Reset the signal handler
+	signal(sig, my_signal_handler); 
 }
 
 /******************
  * INTERFACE
  ******************/
-Move* moveplayed;
 
-int playMove(GameState* game, string move) {
+int playMove(GameState& game, const string& move) {
 
-	Move moveplayed(game->getBoard(), move);
-	
-	if(game->makeMove(&moveplayed)) {
+	Move movePlayed(game.getBoard(), move);
+	lastMove = movePlayed;
+	if(game.makeMove(&movePlayed)) {
 		return -1;	
 	}
 	return 0;
 }
 
-int updateGameInfo(GameState* game) {
+int updateGameInfo(GameState& game) {
 	cout << "#calculate options" << endl;
-	game->calculateOptions();
-	game->displayBoard();
-	game->getBoard()->displayWhitePieces();
-	game->getBoard()->displayBlackPieces();
-	game->displayPastMoves();
-	if(game->getMoveOptions()->empty()) {
-		if(game->getBoard()->getCheckMate()) {
+	game.calculateOptions();
+	game.displayBoard();
+	game.getBoard()->displayWhitePieces();
+	game.getBoard()->displayBlackPieces();
+	game.displayPastMoves();
+	if(game.getMoveOptions()->empty()) {
+		if(game.getBoard()->getCheckMate()) {
 			cout << "checkmated!!!" << endl;
 		}
 		else
 			cout << "draw!!!" << endl;
 	}
 	else {
-		game->displayMoveOptions();
-		game->getBoard()->calculateEval();
-		cout << "#Eval=" << ((game->getTurn() == COLOR_WHITE) ? game->getBoard()->getEval() : -game->getBoard()->getEval()) << endl;
-		cout << "#Hash=" << game->getHashKey() << endl;
-		cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
+		game.displayMoveOptions();
+		game.getBoard()->calculateEval();
+		cout << "#Eval=" << ((game.getTurn() == COLOR_WHITE) ? game.getBoard()->getEval() : -game.getBoard()->getEval()) << endl;
+		cout << "#Hash=" << game.getHashKey() << endl;
+		cout << ((game.getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
 	}
 	return 0;
 }
@@ -77,7 +78,7 @@ int main() {
 	signal(SIGSEGV, my_signal_handler);
 	signal(SIGABRT, my_signal_handler);
 
-	GameState* game = nullptr;
+	GameState game;
 
 	while (getline(cin, line)){
 		if(line.find("protover")==0) {
@@ -99,10 +100,11 @@ int main() {
 			omove = line.substr(9);
 			if(!playMove(game, omove)) {
 				updateGameInfo(game);
-				if(go && !game->getMoveOptions()->empty()) {
-					m = game->makeBestMove();
+				if(go && !game.getMoveOptions()->empty()) {
+					m = game.makeBestMove();
 					if(m) {
-						Move move(game->getBoard(), m);
+						Move move(game.getBoard(), m);
+						lastMove = move;
 						cout << "move " << move.getString() << endl;
 					}
 					else {
@@ -127,10 +129,10 @@ int main() {
 			force = false;
 			unsigned int m = 0;
 			updateGameInfo(game);
-			if(!game->getMoveOptions()->empty()) {
-				m = game->makeBestMove();
+			if(!game.getMoveOptions()->empty()) {
+				m = game.makeBestMove();
 				if(m) {
-					Move move(game->getBoard(), m);
+					Move move(game.getBoard(), m);
 					cout << "move " << move.getString() << endl;
 				}
 				else {
@@ -143,12 +145,8 @@ int main() {
 		else if(line.find("new")==0) {
 			force = false;
 			go = true;
-			if(game) {
-				delete game;
-				game = nullptr;
-			}
-			game = new GameState();
-			game->getRandomBitStrings();
+			game = GameState{};
+			game.getRandomBitStrings();
 			updateGameInfo(game);
 		}
 		else if(line.find("quit")==0) { 
@@ -157,7 +155,7 @@ int main() {
 			exit(0);
 		}
 		else if(line.find("undo")==0) {
-			game->undoMove(moveplayed);
+			game.undoMove(&lastMove);
 			updateGameInfo(game);
 		}
 		else {

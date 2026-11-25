@@ -15,20 +15,7 @@ class GameState;
 class Piece;
 class King;
 
-class Board
-{
-private:
-	Square square[MAX_WIDTH][MAX_HEIGHT];
-
-	vector<unique_ptr<Piece>> ownedPieces;
-
-	vector<Piece*> whitePieces;
-	vector<Piece*> blackPieces;
-	GameState* gameState = nullptr;
-	int eval;
-	King* whiteKing = nullptr;
-	King* blackKing = nullptr;
-
+class Board {
 public:
 	template<typename T> T& createPiece(int x, int y, Color color);
 
@@ -58,6 +45,18 @@ public:
 
 	bool getCheckMate();
 	bool getDraw();
+
+private:
+	Square square[MAX_WIDTH][MAX_HEIGHT];
+
+	vector<unique_ptr<Piece>> ownedPieces;
+
+	vector<Piece*> whitePieces;
+	vector<Piece*> blackPieces;
+	GameState* gameState = nullptr;
+	int eval;
+	King* whiteKing = nullptr;
+	King* blackKing = nullptr;
 };
 
 #endif

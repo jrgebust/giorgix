@@ -14,8 +14,7 @@ enum PieceType { TYPE_PAWN, TYPE_KNIGHT, TYPE_BISHOP, TYPE_ROOK, TYPE_QUEEN, TYP
 class Square;
 class Move;
 
-class Piece
-{
+class Piece {
 private:
 	Color color;
 	PieceType type;
@@ -38,8 +37,8 @@ public:
 
 	Color getColor() const;
 	void setColor(Color color);
-
 	Color getOppColor() const;
+
 	int getMoves();
 	void setMoves(int moves);
 
@@ -128,6 +127,5 @@ public:
 	void calculate();
 	void update(Move* m);
 };
-
 
 #endif

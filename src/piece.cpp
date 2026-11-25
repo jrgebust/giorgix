@@ -1,12 +1,9 @@
 #include <iostream>
 #include <string>
-#include <cstdlib>
-#include <cstdio>
 #include <sstream>
-#include <iterator>
 #include <cmath>
 #include <algorithm>
-#include <cassert>
+
 #include "piece.h"
 #include "square.h"
 #include "move.h"
@@ -315,7 +312,7 @@ void Pawn::calculateInternal(bool rebuildAttacks) {
 				captureSquare == b->getGameState()->getSquareEnPassant() &&
 				b->getGameState()->getTurn() == getColor();
 
-			//if there is an opponent piece on this square or if the square is an en passant option from previous move
+			// If there is an opponent piece on this square or if the square is an en passant option from previous move
 			if (opponentPieceOnCaptureSquare || squareAvailableForEnPassant) {
 				unsigned int move = 0;
 				move |= ((unsigned int)thisSquare->getX() << 9);
@@ -377,7 +374,6 @@ void Pawn::update(Move* m) {
     const bool rebuildAttacks = thisSquare == m->getOldSquare() || thisSquare == m->getNewSquare() || getAttackedSquares()->empty();
 
     calculateInternal(rebuildAttacks);
-	//calculate();
 }
 
 /*********/
@@ -437,7 +433,7 @@ void Knight::update(Move* m) {
     Square* oldS = m->getOldSquare();
     Square* newS = m->getNewSquare();
 
-	// If the knight itself moved, recalculate everything.
+	// If the knight itself moved, recalculate everything
     if (thisSquare == oldS || thisSquare == newS) {
         calculate();
         return;
@@ -548,7 +544,7 @@ void Bishop::update(Move* m) {
     Square* oldS = m->getOldSquare();
     Square* newS = m->getNewSquare();
 
-    // Full calculation if the bishop moved or was restored.
+    // Full calculation if the bishop moved or was restored
     if (thisSquare == oldS || thisSquare == newS || getAttackedSquares()->empty()) {
         calculate();
         return;
@@ -574,7 +570,7 @@ void Bishop::update(Move* m) {
     if (!dirtyMask)
         return;
 
-    // Remove attacked squares belonging to affected rays.
+    // Remove attacked squares belonging to affected rays
     std::erase_if(*getAttackedSquares(), [&](Square* s) {
         if (dirtyMask & getDirectionMask(s->getX(), s->getY())) {
             s->removeAttackingPiece(this);
@@ -584,7 +580,7 @@ void Bishop::update(Move* m) {
         return false;
     });
 
-    // Remove move options belonging to affected rays.
+    // Remove move options belonging to affected rays
     std::erase_if(*getMoveOptions(), [&](unsigned int move) {
         const int nx = (move >> 3) & 7;
         const int ny = move & 7;
@@ -603,7 +599,7 @@ void Bishop::update(Move* m) {
 
     const Color color = getColor();
 
-    // Recalculate only affected rays.
+    // Recalculate only affected rays
     for (int d = 0; d < 4; ++d) {
         if (!(dirtyMask & (1u << d)))
             continue;
@@ -735,7 +731,7 @@ void Rook::update(Move* m) {
     if (!dirtyMask)
         return;
 
-    // Remove attack associations for affected rays.
+    // Remove attack associations for affected rays
     std::erase_if(*getAttackedSquares(), [&](Square* s) {
         if (dirtyMask & getDirectionMask(s->getX(), s->getY())) {
             s->removeAttackingPiece(this);
@@ -745,7 +741,7 @@ void Rook::update(Move* m) {
         return false;
     });
 
-    // Remove move options for affected rays.
+    // Remove move options for affected rays
     std::erase_if(*getMoveOptions(), [&](unsigned int move) {
         const int nx = (move >> 3) & 7;
         const int ny = move & 7;
@@ -764,7 +760,7 @@ void Rook::update(Move* m) {
 
     const Color color = getColor();
 
-    // Recalculate only affected rays.
+    // Recalculate only affected rays
     for (int d = 0; d < 4; ++d) {
         if (!(dirtyMask & (1u << d)))
             continue;
@@ -864,7 +860,7 @@ Square* thisSquare = getSquare();
     Square* oldS = m->getOldSquare();
     Square* newS = m->getNewSquare();
 
-    // Full calculation if the queen moved or was restored.
+    // Full calculation if the queen moved or was restored
     if (thisSquare == oldS || thisSquare == newS || getAttackedSquares()->empty()) {
         calculate();
         return;
@@ -879,7 +875,7 @@ Square* thisSquare = getSquare();
         const int dx = nx - x;
         const int dy = ny - y;
 
-        // Orthogonal directions.
+        // Orthogonal directions
         if (dy == 0) {
             if (dx > 0) return 16u;
             if (dx < 0) return 64u;
@@ -892,7 +888,7 @@ Square* thisSquare = getSquare();
             return 0;
         }
 
-        // Diagonal directions.
+        // Diagonal directions
         if (std::abs(dx) == std::abs(dy)) {
             return 1u << ((dx > 0 ? 2 : 0) | (dy > 0 ? 1 : 0));
         }
@@ -907,7 +903,7 @@ Square* thisSquare = getSquare();
     if (!dirtyMask)
         return;
 
-    // Remove attack associations for affected rays.
+    // Remove attack associations for affected rays
     std::erase_if(*getAttackedSquares(), [&](Square* s) {
         if (dirtyMask & getDirectionMask(s->getX(), s->getY())) {
             s->removeAttackingPiece(this);
@@ -917,7 +913,7 @@ Square* thisSquare = getSquare();
         return false;
     });
 
-    // Remove move options for affected rays.
+    // Remove move options for affected rays
     std::erase_if(*getMoveOptions(), [&](unsigned int move) {
         const int nx = (move >> 3) & 7;
         const int ny = move & 7;
@@ -940,7 +936,7 @@ Square* thisSquare = getSquare();
 
     const Color color = getColor();
 
-    // Recalculate only affected rays.
+    // Recalculate only affected rays
     for (int d = 0; d < 8; ++d) {
         if (!(dirtyMask & (1u << d)))
             continue;
@@ -1000,11 +996,11 @@ void King::calculate() {
 			if(i != 0 || j != 0) {
 					Square* checkingSquare = b->getSquare(x+i,y+j);
 					if(checkingSquare) {
-						vector<Piece *>* l = checkingSquare->getAttackingPieces(getOppColor());
+						vector<Piece *>& attackingPieces = checkingSquare->getAttackingPieces(getOppColor());
 							addAttackedSquares(checkingSquare);
 							Piece* checkingPiece = checkingSquare->getPiece();
 							if(((checkingPiece &&
-								(checkingPiece->getColor() != getColor())) || (!checkingPiece)) && l->empty()) {
+								(checkingPiece->getColor() != getColor())) || (!checkingPiece)) && attackingPieces.empty()) {
 								unsigned int move = 0;
 								move |= ((unsigned int)thisSquare->getX() << 9);
 								move |= ((unsigned int)thisSquare->getY() << 6);
@@ -1015,11 +1011,11 @@ void King::calculate() {
 					}
 				}
 
-	/* Check castles */
+	// Check castles
 	if(!getMoves() && x == 4 && y == (getColor() == COLOR_WHITE ? 0 : 7) &&
-		thisSquare->getAttackingPieces(getOppColor())->empty()) {
+		thisSquare->getAttackingPieces(getOppColor()).empty()) {
 	
-		/* Check long castle */
+		// Check long castle
 		Piece* pieceOnCorner = b->getSquare(0,y)->getPiece();
 		Square* minus1Square = b->getSquare(x-1,y);
 		Square* minus2Square = b->getSquare(x-2,y);
@@ -1027,8 +1023,8 @@ void King::calculate() {
 		if (!minus1Square->getPiece() &&
 			!minus2Square->getPiece() &&
 			!minus3Square->getPiece() &&
-			minus1Square->getAttackingPieces(getOppColor())->empty() &&
-			minus2Square->getAttackingPieces(getOppColor())->empty() &&
+			minus1Square->getAttackingPieces(getOppColor()).empty() &&
+			minus2Square->getAttackingPieces(getOppColor()).empty() &&
 			pieceOnCorner &&
 			pieceOnCorner->getType() == TYPE_ROOK &&
 			pieceOnCorner->getColor() == getColor() &&
@@ -1041,14 +1037,14 @@ void King::calculate() {
 			addMoveOptions(move);
 		}
 
-		/* Check short castle */
+		// Check short castle
 		pieceOnCorner = b->getSquare(MAX_WIDTH-1,y)->getPiece();
 		Square* plus1Square = b->getSquare(x+1,y);
 		Square* plus2Square = b->getSquare(x+2,y);
 		if (!plus1Square->getPiece() &&
 			!plus2Square->getPiece() &&
-			plus1Square->getAttackingPieces(getOppColor())->empty() &&
-			plus2Square->getAttackingPieces(getOppColor())->empty() &&
+			plus1Square->getAttackingPieces(getOppColor()).empty() &&
+			plus2Square->getAttackingPieces(getOppColor()).empty() &&
 			pieceOnCorner &&
 			pieceOnCorner->getType() == TYPE_ROOK &&
 			pieceOnCorner->getColor() == getColor() &&
@@ -1065,8 +1061,8 @@ void King::calculate() {
 
 void King::update(Move*) {
 	calculate();
-	//TODO: update piece state with just the last 
-	//move to avoid calculating everything again
+
+	//TODO: update piece state incrementally instead of recalculating everything again
 }
 
 

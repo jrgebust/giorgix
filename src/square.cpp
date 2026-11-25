@@ -1,13 +1,11 @@
 #include <iostream>
 #include <string>
-#include <cstdlib>
-#include <cstdio>
 #include <sstream>
 #include <vector>
+
 #include "square.h"
 #include "board.h"
 #include "gamestate.h"
-
 #include "constants.h"
 
 using namespace std;
@@ -32,7 +30,7 @@ Square::Square(Board* board, int x, int y) {
 Square::~Square() = default;
 
 Square::Square(const Square& sSource) {
-	/* Swallow copy */	
+	// Swallow copy
 	x = sSource.x;
 	y = sSource.y;
 	positionalValue = sSource.positionalValue;
@@ -116,27 +114,21 @@ void Square::removeAttackingPiece(Piece* piece) {
         minPiece = nullptr;
 }
 
-vector<Piece *>* Square::getAttackingPieces(Color color) {
-	if(color == COLOR_WHITE)
-		return &attackingWhitePieces;
-	if(color == COLOR_BLACK)
-		return &attackingBlackPieces;
-	return nullptr;
+vector<Piece*>& Square::getAttackingPieces(Color color) {
+    return color == COLOR_WHITE ? attackingWhitePieces : attackingBlackPieces;
 }
 
 void Square::displayAttackingPieces(Color color) {
 	if(color == COLOR_WHITE) {
 		cout << "#AttackingWhitePieces=[ ";
-		for(auto I = attackingWhitePieces.begin(); I != attackingWhitePieces.end(); I++) {
-			Piece *p = *I;
+		for(auto* p : attackingWhitePieces) {
 			cout << p->getLongString() << " "; 
 		}
 		cout << "]" << endl;
 	}
 	if(color == COLOR_BLACK) {
 		cout << "#AttackingBlackPieces=[ ";
-		for(auto I = attackingBlackPieces.begin(); I != attackingBlackPieces.end(); I++) {
-			Piece *p = *I;
+		for(auto* p : attackingBlackPieces) {
 			cout << p->getLongString() << " "; 
 		}
 		cout << "]" << endl;

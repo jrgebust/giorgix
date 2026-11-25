@@ -1,11 +1,10 @@
 #include <iostream>
 #include <string>
-#include <cstdlib>
-#include <cstdio>
 #include <sstream>
 #include <vector>
 #include <cassert>
 #include <algorithm>
+
 #include "board.h"
 #include "square.h"
 #include "piece.h"
@@ -32,14 +31,14 @@ void Board::reset() {
         for (int y = 0; y < MAX_HEIGHT; ++y) {
             Square* s = getSquare(x, y);
 
-            // Remove piece occupancy.
+            // Remove piece occupancy
             s->setPiece(nullptr);
 
-            // Clear cached attacking pieces.
-            s->getAttackingPieces(COLOR_WHITE)->clear();
-            s->getAttackingPieces(COLOR_BLACK)->clear();
+            // Clear cached attacking pieces
+            s->getAttackingPieces(COLOR_WHITE).clear();
+            s->getAttackingPieces(COLOR_BLACK).clear();
 
-            // Clear cached minimum attackers.
+            // Clear cached minimum attackers
             s->setMinAttackingPiece(COLOR_WHITE, nullptr);
             s->setMinAttackingPiece(COLOR_BLACK, nullptr);
         }
@@ -51,7 +50,7 @@ void Board::reset() {
     whiteKing = nullptr;
     blackKing = nullptr;
 
-    // Destroy all pieces after clearing references.
+    // Destroy all pieces after clearing references
     ownedPieces.clear();
 
     eval = 0;
@@ -104,7 +103,6 @@ void Board::setKing(Color color, King& king) {
 		blackKing = &king;
 }
 
-
 GameState* Board::getGameState() const {
 	return gameState;
 }
@@ -127,19 +125,19 @@ int Board::calculateEval() {
 	if(getCheckMate()) {
 		setEval(-MAX_EVAL);
 		return getEval();
-	}
-	else if(getDraw()) {
+	} else if(getDraw()) {
 		setEval(0);
 		return getEval();
 	}
 	else {
+
+		// Evaluate castle rights
 		if(getGameState()->getShortCastle(getGameState()->getTurn())) {
 			centipawns+=6;
 		}
 		if(getGameState()->getLongCastle(getGameState()->getTurn())) {
 			centipawns+=5;
 		}
-
 		if(getGameState()->getShortCastle(getGameState()->getOppTurn())) {
 			centipawns-=6;
 		}
@@ -149,8 +147,9 @@ int Board::calculateEval() {
 		
 		int bishops=0;
 
+		// Evaluate white pieces values and their position values
 		for(const auto& p : whitePieces) {
-			//material
+			//Material
 			if(getGameState()->getTurn() == COLOR_WHITE) {
 				centipawns+= p->getAbsoluteValue();
 				centipawns+= p->getPond();
@@ -163,15 +162,20 @@ int Board::calculateEval() {
 			if(p->getType() == TYPE_BISHOP)
 				bishops++;
 		}
-		if(bishops == 2 && getGameState()->getTurn() == COLOR_WHITE)
-			centipawns+=20;
-		else if (bishops == 2 && getGameState()->getOppTurn() == COLOR_WHITE)
-			centipawns-=20;
+
+		// Evaluate white bishop pair if exists
+		if(bishops == 2) {
+			if(getGameState()->getTurn() == COLOR_WHITE)
+				centipawns+=20;
+			else if(getGameState()->getOppTurn() == COLOR_WHITE)
+				centipawns-=20;
+		}
 
 		bishops = 0;
 		
+		// Evaluate white pieces values and their position values
 		for(const auto& p : blackPieces) {
-			//material
+			//Material
 			if(getGameState()->getTurn() == COLOR_BLACK) {
 				centipawns+= p->getAbsoluteValue();
 				centipawns+= p->getPond();
@@ -185,58 +189,58 @@ int Board::calculateEval() {
 				bishops++;
 		}
 		
-		if(bishops == 2 && getGameState()->getTurn() == COLOR_BLACK)
-			centipawns+=20;
-		else if (bishops == 2 && getGameState()->getOppTurn() == COLOR_BLACK)
-			centipawns-=20;
+		// Evaluate black bishop pair if exists
+		if(bishops == 2) {
+			if(getGameState()->getTurn() == COLOR_BLACK)
+				centipawns+=20;
+			else if(getGameState()->getOppTurn() == COLOR_BLACK)
+				centipawns-=20;
+		}
 			
 		setEval(centipawns);
-		return getEval();
+
+		return centipawns;
 	}
 }
 
 bool Board::getCheckMate() {
 	return getGameState()->getMoveOptions()->empty() &&
-		!getKing(getGameState()->getTurn())->getSquare()->getAttackingPieces(getGameState()->getOppTurn())->empty();
+		!getKing(getGameState()->getTurn())->getSquare()->getAttackingPieces(getGameState()->getOppTurn()).empty();
 }
 
 bool Board::getDraw() {
 	return getGameState()->getMoveOptions()->empty() &&
-		getKing(getGameState()->getTurn())->getSquare()->getAttackingPieces(getGameState()->getOppTurn())->empty();
+		getKing(getGameState()->getTurn())->getSquare()->getAttackingPieces(getGameState()->getOppTurn()).empty();
 }
 
 Square* Board::getSquare(int x, int y) {
-	if (x >= 0 && x < MAX_WIDTH &&
-		y >= 0 && y < MAX_HEIGHT) {
+	if (x >= 0 && x < MAX_WIDTH && y >= 0 && y < MAX_HEIGHT)
 		return &square[x][y];
-	}
 
 	return nullptr;
 }
 
 const Square* Board::getSquare(int x, int y) const {
-	if (x >= 0 && x < MAX_WIDTH &&
-		y >= 0 && y < MAX_HEIGHT) {
+	if (x >= 0 && x < MAX_WIDTH && y >= 0 && y < MAX_HEIGHT)
 		return &square[x][y];
-	}
 
 	return nullptr;
 }
 
 int Board::getHash() const {
-	//TODO: implement
+	// TODO: implement
 	return 0;
 }
 
 void Board::display() const {
 	cout << "#  --------------------------------" << endl;
 
-	for(int j=MAX_HEIGHT-1;j>=0;j--) {
+	for(int j = MAX_HEIGHT-1; j >= 0; j--) {
 		const char c = (char)(j+0x31);
 		cout << "#" << c << " ";
-		for(int i=0;i<MAX_WIDTH;i++) {			
-			if(getSquare(i,j)->getPiece()) {
-				cout << "|" << getSquare(i,j)->getPiece()->getString() << "|";
+		for(int i = 0; i < MAX_WIDTH; i++) {	
+			if(getSquare(i, j)->getPiece()) {
+				cout << "|" << getSquare(i, j)->getPiece()->getString() << "|";
 			}
 			else {
 				cout << "|--|";
@@ -279,13 +283,13 @@ template Knight& Board::createPiece<Knight>(int, int, Color);
 template Pawn&   Board::createPiece<Pawn>(int, int, Color);
 
 void Board::setInitialPosition() {
-	//Pawns
+	// Pawns
 	for(int i=0;i<MAX_WIDTH;i++) {
 		createPiece<Pawn>(i, 1, COLOR_WHITE);
 		createPiece<Pawn>(i, 6, COLOR_BLACK);	
 	}
 
-	//White pieces
+	// White pieces
 	createPiece<Rook>(0, 0, COLOR_WHITE);
 	createPiece<Knight>(1, 0, COLOR_WHITE);
 	createPiece<Bishop>(2, 0, COLOR_WHITE);
@@ -295,7 +299,7 @@ void Board::setInitialPosition() {
 	createPiece<Knight>(6, 0, COLOR_WHITE);
 	createPiece<Rook>(7, 0, COLOR_WHITE);
 
-	//Black pieces
+	// Black pieces
 	createPiece<Rook>(0, 7, COLOR_BLACK);
 	createPiece<Knight>(1, 7, COLOR_BLACK);
 	createPiece<Bishop>(2, 7, COLOR_BLACK);

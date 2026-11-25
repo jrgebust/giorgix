@@ -1,7 +1,6 @@
 #include <iostream>
 #include <string>
 #include <cstdlib>
-#include <cstdio>
 #include <sstream>
 
 #include "board.h"
@@ -16,7 +15,6 @@ using namespace std;
  * INTERFACE
  ******************/
 
-//TODO: implement play function
 int play(string &omove, string &move) {
 	char t;
 	stringstream s,r;
@@ -33,35 +31,35 @@ int play(string &omove, string &move) {
 	return 0;
 }
 
-int playMove(GameState* game, string move) {
+int playMove(GameState& game, const string& move) {
 
-	Move m(game->getBoard(), move);
+	Move m(game.getBoard(), move);
 	
-	if(game->makeMove(&m)) {
+	if(game.makeMove(&m)) {
 		return -1;	
 	}
 	return 0;
 }
 
-int updateGameInfo(GameState* game) {
-	game->calculateOptions();
-	game->displayBoard();
-	game->getBoard()->displayWhitePieces();
-	game->getBoard()->displayBlackPieces();
-	game->displayPastMoves();
-	if(game->getMoveOptions()->empty()) {
-		if(game->getBoard()->getCheckMate()) {
+int updateGameInfo(GameState& game) {
+	game.calculateOptions();
+	game.displayBoard();
+	game.getBoard()->displayWhitePieces();
+	game.getBoard()->displayBlackPieces();
+	game.displayPastMoves();
+	if(game.getMoveOptions()->empty()) {
+		if(game.getBoard()->getCheckMate()) {
 			cout << "checkmated!!!" << endl;
 		}
 		else
 			cout << "draw!!!" << endl;
 	}
 	else {
-		game->displayMoveOptions();
-		game->getBoard()->calculateEval();
-		cout << "#Eval=" << ((game->getTurn() == COLOR_WHITE) ? game->getBoard()->getEval() : -game->getBoard()->getEval()) << endl;
-		cout << "#Hash=" << game->getHashKey() << endl;
-		cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
+		game.displayMoveOptions();
+		game.getBoard()->calculateEval();
+		cout << "#Eval=" << ((game.getTurn() == COLOR_WHITE) ? game.getBoard()->getEval() : -game.getBoard()->getEval()) << endl;
+		cout << "#Hash=" << game.getHashKey() << endl;
+		cout << ((game.getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
 	}
 	return 0;
 }
@@ -71,9 +69,9 @@ int main() {
 
 	cout.flush();
 
+	GameState game;
 
-	GameState* game = new GameState();
-	game->getRandomBitStrings();
+	game.getRandomBitStrings();
 	cout << "***********************************************************" << endl;
 	updateGameInfo(game);
 	cout << "***********************************************************" << endl;
@@ -87,9 +85,9 @@ int main() {
 				updateGameInfo(game);
 				cout << "***********************************************************" << endl;		
 				cout << "The engine is thinking............" << endl << endl;
-				unsigned int m = game->makeBestMove();
+				unsigned int m = game.makeBestMove();
 				if(m) {
-					Move move(game->getBoard(), m);
+					Move move(game.getBoard(), m);
 					cout << endl << "The engine moved: " << move.getString() << endl;
 				}
 				cout << "***********************************************************" << endl;

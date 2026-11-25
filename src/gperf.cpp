@@ -1,12 +1,9 @@
 #include <iostream>
 #include <string>
-#include <cstdlib>
-#include <cstdio>
 #include <sstream>
 #include <ctime>
 
 #include "board.h"
-#include "square.h"
 #include "piece.h"
 #include "gamestate.h"
 #include "move.h"
@@ -17,49 +14,44 @@ using namespace std;
  * INTERFACE
  ******************/
 
-int playMove(GameState* game, string move) {
+int playMove(GameState& game, const string& move) {
 
-	Move *m = new Move(game->getBoard(), move);
+	Move m(game.getBoard(), move);
 	
-	if(game->makeMove(m)) {
-		delete m;
+	if(game.makeMove(&m)) {
 		return -1;	
 	}
-	delete m;
 	return 0;
 }
 
 int main(int, char **) {
 	string line;
+	stringstream s_str;
 
 	cout.flush();
 
-	GameState* game = nullptr;
-
-	stringstream s_str;
-
 	s_str << "f2f4 g8f6 e2e4 e7e5 f4e5 d7d6 f1c4 c8g4 d1e2 g7g5 e2f3 f6h5 g1e2 g4c8 e2g3 g5g4 a2a3";
 
-	game = new GameState();
-	game->calculateOptions();
-	game->displayBoard();
-	game->getBoard()->displayWhitePieces();
-	game->getBoard()->displayBlackPieces();			
-	game->displayPastMoves();
-	game->displayMoveOptions();
-	game->getBoard()->calculateEval();
+	GameState game;
+	game.calculateOptions();
+	game.displayBoard();
+	game.getBoard()->displayWhitePieces();
+	game.getBoard()->displayBlackPieces();			
+	game.displayPastMoves();
+	game.displayMoveOptions();
+	game.getBoard()->calculateEval();
 
 	while (getline(s_str, line, ' ')) {
 		if(!playMove(game, line)) {
-			game->calculateOptions();
-			game->displayBoard();
-			game->getBoard()->displayWhitePieces();
-			game->getBoard()->displayBlackPieces();			
-			game->displayPastMoves();
-			game->displayMoveOptions();
-			game->getBoard()->calculateEval();
-			cout << "#Eval=" << game->getBoard()->getEval() << endl;
-			cout << ((game->getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
+			game.calculateOptions();
+			game.displayBoard();
+			game.getBoard()->displayWhitePieces();
+			game.getBoard()->displayBlackPieces();			
+			game.displayPastMoves();
+			game.displayMoveOptions();
+			game.getBoard()->calculateEval();
+			cout << "#Eval=" << game.getBoard()->getEval() << endl;
+			cout << ((game.getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
 		}
 	}
 
@@ -68,14 +60,13 @@ int main(int, char **) {
 	constexpr int iterations = 100000;
 	clock_t t1, t2;
 
-	GameState gs = *game;
-	GameState* newState = &gs;
-	newState->calculateOptions();
-	Move m(newState->getBoard(), "h5g3");
+	GameState gs = game;
+	gs.calculateOptions();
+	Move m(gs.getBoard(), "h5g3");
 
 	t1 = clock();
 	for(int i=0; i < iterations; i++) {
-		GameState gs = *game;
+		GameState gs = game;
 	}
 	t2 = clock();
 	double copyTime = 1000.0 * (t2-t1) / (CLOCKS_PER_SEC * double(iterations));
@@ -83,8 +74,8 @@ int main(int, char **) {
 
 	t1 = clock();	
 	for(int i=0; i < iterations; i++) {
-		newState->makeBlindMove(&m);
-		newState->undoMove(&m);
+		gs.makeBlindMove(&m);
+		gs.undoMove(&m);
 	}
 	t2 = clock();
 	double moveundotime = 1000.0 * (t2-t1) / (CLOCKS_PER_SEC * double(iterations));
@@ -92,11 +83,11 @@ int main(int, char **) {
 
 	t1 = clock();
 	for(int i=0; i < iterations; i++) {
-		newState->makeBlindMove(&m);
-		newState->calculateOptions();
+		gs.makeBlindMove(&m);
+		gs.calculateOptions();
 
-		newState->undoMove(&m);
-		newState->calculateOptions();
+		gs.undoMove(&m);
+		gs.calculateOptions();
 	}
 	t2 = clock();
 	double fullcalctime = 1000.0 * (t2-t1) / (CLOCKS_PER_SEC * double(iterations));
@@ -106,11 +97,11 @@ int main(int, char **) {
 
 	t1 = clock();
 	for(int i=0; i < iterations; i++) {
-		newState->makeBlindMove(&m);
-		newState->calculateRawOptions();
+		gs.makeBlindMove(&m);
+		gs.calculateRawOptions();
 
-		newState->undoMove(&m);
-		newState->calculateRawOptions();
+		gs.undoMove(&m);
+		gs.calculateRawOptions();
 	}
 	t2 = clock();
 	double fullrawcalctime = 1000.0 * (t2-t1) / (CLOCKS_PER_SEC * double(iterations));
@@ -120,18 +111,15 @@ int main(int, char **) {
 	
 	t1 = clock();	
 	for(int i=0; i < iterations; i++) {
-		newState->makeBlindMove(&m);
-		newState->calculatePartialOptions(&m);
+		gs.makeBlindMove(&m);
+		gs.calculatePartialOptions(&m);
 
-		newState->undoMove(&m);
-    	newState->calculatePartialOptions(&m);
+		gs.undoMove(&m);
+    	gs.calculatePartialOptions(&m);
 	}
 	t2 = clock();
 	double parcalctime = 1000.0 * (t2-t1) / (CLOCKS_PER_SEC * double(iterations));
 	parcalctime-= moveundotime;
 	parcalctime/= 2;
 	cout << "Time for calculatePartialOptions() = " << parcalctime << "msec" << endl;
-
-	delete game;
-
 }
