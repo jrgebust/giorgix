@@ -47,8 +47,8 @@ bool MyDataSortPredicate(unsigned int m1, unsigned int m2) {
   return (m1>>16) > (m2>>16);
 }
 
-bool TopOptionsSortPredicate(Option*& o1, Option*& o2) {
-  return o1->eval < o2->eval;
+bool TopOptionsSortPredicate(Option& a, Option& b) {
+  return a.eval < b.eval;
 }
 
 int bestEval;
@@ -514,7 +514,7 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics) {
 	//moveOptions.sort(MyDataSortPredicate);
 }
 
-MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option*>* topOptions, int topdepth, unordered_map<unsigned int,transTableEntry>* transTable, unordered_map<unsigned int,int>* hisheuristics, Stats* stats) {
+MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option>* topOptions, int topdepth, unordered_map<unsigned int,transTableEntry>* transTable, unordered_map<unsigned int,int>* hisheuristics, Stats* stats) {
 	vector<unsigned int> sortedList;
 	vector<Piece*>* attackingPieces;
 	MoveNode node, analyzedNode;
@@ -661,16 +661,15 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 				if(depth==topdepth)
 				{
-					Option* o = new Option();
+					Option& o = topOptions->emplace_front();
 					if(!analyzedNode.moveString.empty())
-						o->path = analyzedNode.moveString;
-					o->path.push_front(move->getString());
-					o->eval = -analyzedNode.eval;
-					topOptions->push_front(o);
+						o.path = analyzedNode.moveString;
+					o.path.push_front(move->getString());
+					o.eval = -analyzedNode.eval;
 					cout << " [ ";
-					for(auto I = o->path.begin(); I != o->path.end(); I++)
-						cout << (*I) << " ";
-					cout << "] " << -analyzedNode.eval << endl;
+					for (const auto& s : o.path)
+						cout << s << " ";
+					cout << "] " << o.eval << endl;
 				}
 
 				node.move = (*I);
@@ -815,7 +814,7 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta, Stats* stat
 
 unsigned int GameState::makeBestMove() {
 	int depth = 5;
-	forward_list<Option*> topOptions;
+	forward_list<Option> topOptions;
 	Stats totalstats;
 	MoveNode node;
 	unsigned int best = 0;
@@ -932,25 +931,27 @@ unsigned int GameState::makeBestMove() {
 	
 	topOptions.sort(TopOptionsSortPredicate);
 
-	Option* o = nullptr;
 	Move bestMove(getBoard(), best);
-	forward_list<string> path;
-	for(auto I = topOptions.begin(); I != topOptions.end(); I++) {
-		o = *I;
-		if(o->path.front() == bestMove.getString()) {
-			path = o->path;
+	const auto bestString = bestMove.getString();
+
+	auto previous = topOptions.before_begin();
+
+	for (auto it = topOptions.begin(); it != topOptions.end(); ++it) {
+		if (!it->path.empty() && it->path.front() == bestString) {
+			it->eval = node.eval;
+
+			if (it != topOptions.begin()) {
+				topOptions.splice_after(topOptions.before_begin(), topOptions, previous);
+			}
+
 			break;
 		}
-	}
-	topOptions.remove(o);
 
-	o = new Option();
-	o->eval = node.eval;
-	o->path = path;
-	topOptions.push_front(o);
+		++previous;
+	}
 
 	cout << "#PV = [ ";
-	forward_list<string> spath = topOptions.front()->path;
+	forward_list<string> spath = topOptions.front().path;
 	for(auto I = spath.begin(); I != spath.end(); I++) {
 			string s = *I;
 			cout << s << " ";
@@ -970,11 +971,9 @@ unsigned int GameState::makeBestMove() {
 	
 	
 	int c = 0;
-	for(auto I = topOptions.begin(); I != topOptions.end(); I++) {
-		Option* o = *I;
-		cout << "5 " << o->eval << " 0 0 ";
-		for(auto J = o->path.begin(); J != o->path.end(); J++) {
-			string s = *J;
+	for(const auto& o : topOptions) {
+		cout << "5 " << o.eval << " 0 0 ";
+		for(auto s : o.path) {
 			cout << s << " ";
 		}
 		cout << endl;

@@ -34,9 +34,9 @@ Move* moveplayed;
 
 int playMove(GameState* game, string move) {
 
-	moveplayed = new Move(game->getBoard(), move);
+	Move moveplayed(game->getBoard(), move);
 	
-	if(game->makeMove(moveplayed)) {
+	if(game->makeMove(&moveplayed)) {
 		return -1;	
 	}
 	return 0;

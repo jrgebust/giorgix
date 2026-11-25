@@ -35,13 +35,11 @@ int play(string &omove, string &move) {
 
 int playMove(GameState* game, string move) {
 
-	Move *m = new Move(game->getBoard(), move);
+	Move m(game->getBoard(), move);
 	
-	if(game->makeMove(m)) {
-		delete m;
+	if(game->makeMove(&m)) {
 		return -1;	
 	}
-	delete m;
 	return 0;
 }
 
