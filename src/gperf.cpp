@@ -65,7 +65,7 @@ int main(int, char **) {
 
 	cout << "started calculating" << endl;	
 
-	constexpr int iterations = 1000000;
+	constexpr int iterations = 100000;
 	clock_t t1, t2;
 
 	GameState gs = *game;
