@@ -237,9 +237,6 @@ Piece* Move::makeMove() {
 			newx != oldx &&
 			!captured) {
 
-			Square* ep = b->getGameState()->getSquareEnPassant();
-
-			assert(getNewSquare() == ep);
 			assert(getNewSquare() == b->getGameState()->getSquareEnPassant());
 
 			// Get piece captured and clear that square
