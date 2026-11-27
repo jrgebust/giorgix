@@ -78,6 +78,7 @@ public:
 	void setSquareEnPassant(Square* square);
 
 	bool isLegal(Move* move);
+	void rebuildMoveOptions();
 	void calculateOptions();
 	void calculateRawOptions();
 	void calculatePartialOptions(Move* m);

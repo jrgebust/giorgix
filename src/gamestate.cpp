@@ -974,11 +974,7 @@ bool GameState::makeMove(Move* move, bool validate) {
 	updateOtherStuff(move);
 	
 	// Switch turn
-	if(getTurn() == COLOR_WHITE) {
-		setTurn(COLOR_BLACK);
-	} else {
-		setTurn(COLOR_WHITE);
-	}
+	setTurn(getOppTurn());
 
 	return true;
 }
@@ -991,13 +987,11 @@ bool GameState::undoMove(Move* move) {
 	move->undoMove();
 
 	// Switch turn
-	if(getTurn() == COLOR_WHITE) {
-		setTurn(COLOR_BLACK);
-	}
-	else {
-		setTurn(COLOR_WHITE);
-	}
+	setTurn(getOppTurn());
 	
+	// Restore move-generation state
+    calculatePartialOptions(move);
+
 	return true;
 }
 
@@ -1021,6 +1015,189 @@ bool GameState::makeBlindMove(Move* move) {
 	}
 
 	return true;
+}
+
+
+void GameState::rebuildMoveOptions() {
+	Board* b = getBoard();
+	Piece* king = b->getKing(getTurn());
+
+	assert(king != nullptr);
+
+	moveOptions.clear();
+
+	// Calculate king moves using updated attack information
+	king->calculate();
+
+	vector<Piece *>& ap = king->getSquare()->getAttackingPieces(getOppTurn());
+
+	const auto attacking = ap.size();
+
+	// Collect pseudo-legal moves
+    if (attacking >= 2) {
+        // Double check: only king moves are allowed
+        const auto& options = *king->getMoveOptions();
+        moveOptions.insert(moveOptions.end(), options.begin(), options.end());
+    } else {
+        const auto& ownPieces = b->getPieces(getTurn());
+
+        for (const auto& p : ownPieces) {
+            const auto& options = *p->getMoveOptions();
+
+            moveOptions.insert(moveOptions.end(), options.begin(), options.end());
+        }
+    }
+
+	// Validate king moves against X-ray attacks
+	std::erase_if(moveOptions, [&](unsigned int moveId) {
+		Move m(b, moveId);
+
+		Square* from = m.getOldSquare();
+		Square* to = m.getNewSquare();
+
+		if (from->getPiece() != king)
+            return false;
+
+		for (const auto* attacker : ap) {
+			const auto type = attacker->getType();
+			if (type != TYPE_QUEEN && type != TYPE_ROOK && type != TYPE_BISHOP)
+				continue;
+
+			Square* enemy = attacker->getSquare();
+
+			int dx = from->getX() - enemy->getX();
+			int dy = from->getY() - enemy->getY();
+
+			int tx = to->getX() - from->getX();
+			int ty = to->getY() - from->getY();
+
+			// Is the king moving along the same attack ray, away from the attacker?
+			if (dx * ty == dy * tx && dx * tx + dy * ty > 0)
+				return true;
+		}
+
+		return false;
+	});
+
+	if (attacking >= 2) {
+		return;
+	}
+
+	// Validate single check
+	if (attacking == 1) {
+		Piece* enemy = ap.front();
+		switch(enemy->getType()) {
+			case TYPE_KING:
+			case TYPE_PAWN:
+			case TYPE_KNIGHT:
+				erase_if(moveOptions, [&](unsigned int moveId) {
+					Move m(b, moveId);
+
+					bool isKing = m.getOldSquare()->getPiece()->getType() == TYPE_KING;
+
+					// Remove the move if it is castle or not capturing the knight
+					return isKing ? abs(m.getNewSquare()->getX() - m.getOldSquare()->getX()) == 2 : enemy->getSquare() != m.getNewSquare();
+				});
+				break;
+			case TYPE_BISHOP:
+			case TYPE_ROOK:
+			case TYPE_QUEEN:
+				const int kx = king->getSquare()->getX();
+				const int ky = king->getSquare()->getY();
+
+				const int ex = enemy->getSquare()->getX();
+				const int ey = enemy->getSquare()->getY();
+
+				const int diffx = kx - ex;
+				const int diffy = ky - ey;
+
+				// Direction toward the king: -1, 0, or 1
+				const int dx = (diffx > 0) - (diffx < 0);
+				const int dy = (diffy > 0) - (diffy < 0);
+
+				std::unordered_set<Square*> blockingSquares;
+
+				for (int x = ex + dx, y = ey + dy; x != kx || y != ky; x += dx, y += dy) {
+					blockingSquares.insert(b->getSquare(x, y));
+				}
+
+				erase_if(moveOptions, [&](unsigned int moveId) {
+					Move m(b, moveId);
+
+					if (m.getOldSquare()->getPiece()->getType() == TYPE_KING) {
+						// Castling is illegal while in check.
+						return abs(m.getNewSquare()->getX() - m.getOldSquare()->getX()) == 2;
+					}
+
+					// Non-king moves must capture the attacker or block the check
+					return m.getNewSquare() != enemy->getSquare() && !blockingSquares.contains(m.getNewSquare());
+				});
+		}
+	}
+
+	// Validate not moving other piece if allowing king check (absolute pins)
+	std::erase_if(moveOptions, [&](unsigned int moveId) {
+		Move m(b, moveId);
+
+		Square* from = m.getOldSquare();
+		Square* to = m.getNewSquare();
+		Piece* piece = from->getPiece();
+
+		if (piece->getType() == TYPE_KING)
+			return false;
+
+		Square* k = king->getSquare();
+
+		int dx = from->getX() - k->getX();
+		int dy = from->getY() - k->getY();
+
+		bool diagonal = abs(dx) == abs(dy);
+		bool straight = dx == 0 || dy == 0;
+
+		if (!diagonal && !straight)
+			return false;
+
+		int sx = (dx > 0) - (dx < 0);
+		int sy = (dy > 0) - (dy < 0);
+
+		// Check that nothing is between the king and the moving piece
+		for (int x = k->getX() + sx, y = k->getY() + sy;
+			x != from->getX() || y != from->getY();
+			x += sx, y += sy) {
+
+			if (b->getSquare(x, y)->getPiece())
+				return false;
+		}
+
+		// Find the first piece beyond the moving piece
+		for (int x = from->getX() + sx, y = from->getY() + sy;
+			x >= 0 && x < MAX_WIDTH && y >= 0 && y < MAX_HEIGHT;
+			x += sx, y += sy) {
+
+			Piece* attacker = b->getSquare(x, y)->getPiece();
+
+			if (!attacker)
+				continue;
+
+			if (attacker->getColor() == piece->getColor())
+				return false;
+
+			bool slider = diagonal ?
+						attacker->getType() == TYPE_BISHOP || attacker->getType() == TYPE_QUEEN :
+						attacker->getType() == TYPE_ROOK || attacker->getType() == TYPE_QUEEN;
+
+			if (!slider)
+				return false;
+
+			// Is the destination still on the pin line?
+			int tx = to->getX() - k->getX();
+			int ty = to->getY() - k->getY();
+
+			return tx * sy != ty * sx || tx * dx + ty * dy <= 0;
+		}
+
+		return false;
+	});
 }
 
 void GameState::calculatePartialOptions(Move* m) {
@@ -1147,10 +1324,8 @@ void GameState::calculatePartialOptions(Move* m) {
 		p->update(m);
 	}
 
-	const auto& own = getBoard()->getPieces(getTurn());
-	for (const auto& p : own) {
-		moveOptions.insert(moveOptions.end(), p->getMoveOptions()->begin(), p->getMoveOptions()->end());
-	}
+	// Generate and filter legal moves
+	rebuildMoveOptions();
 }
 
 void GameState::calculateRawOptions() {
@@ -1171,7 +1346,6 @@ void GameState::calculateRawOptions() {
 	}
 }
 
-// TODO: improve king check validation cycles
 void GameState::calculateOptions() {
 	Board* b = getBoard();
 
@@ -1187,170 +1361,16 @@ void GameState::calculateOptions() {
 		p->calculate();
 	}
 
-	king->calculate();
-	vector<Piece *>& ap = king->getSquare()->getAttackingPieces(getOppTurn());
-
-	int attacking = ap.size();
-
-	// Validate king moves against X-ray attacks
-	std::erase_if(*king->getMoveOptions(), [&](unsigned int moveId) {
-		Move m(b, moveId);
-
-		Square* from = m.getOldSquare();
-		Square* to = m.getNewSquare();
-
-		for (const auto* attacker : ap) {
-			const auto type = attacker->getType();
-			if (type != TYPE_QUEEN && type != TYPE_ROOK && type != TYPE_BISHOP)
-				continue;
-
-			Square* enemy = attacker->getSquare();
-
-			int dx = from->getX() - enemy->getX();
-			int dy = from->getY() - enemy->getY();
-
-			int tx = to->getX() - from->getX();
-			int ty = to->getY() - from->getY();
-
-			// Is the king moving along the same attack ray, away from the attacker?
-			if (dx * ty == dy * tx && dx * tx + dy * ty > 0)
-				return true;
-		}
-
-		return false;
-	});
-
-	if(attacking >= 2) {
-		moveOptions.insert(moveOptions.begin(), king->getMoveOptions()->begin(), king->getMoveOptions()->end());
-		return;
-	}
-
-	// Get own move options
+	// Calculate own pieces move options except king
 	const auto& ownPieces = b->getPieces(getTurn());
 	for(const auto& p : ownPieces) {
 		if(p != king) {
 			p->calculate();
 		}
-		moveOptions.insert(moveOptions.begin(), p->getMoveOptions()->begin(), p->getMoveOptions()->end());
 	}
 
-	// Validate king check
-	if(attacking == 1) {
-		vector<unsigned int> mOptions;
-		Piece* enemy = ap.front();
-		switch(enemy->getType()) {
-			case TYPE_KING:
-			case TYPE_PAWN:
-			case TYPE_KNIGHT:
-				erase_if(moveOptions, [&](unsigned int moveId) {
-					Move m(getBoard(), moveId);
-
-					bool isKing = m.getOldSquare()->getPiece()->getType() == TYPE_KING;
-
-					// Remove the move if it is castle or not capturing the knight
-					return isKing ? abs(m.getNewSquare()->getX() - m.getOldSquare()->getX()) == 2 : enemy->getSquare() != m.getNewSquare();
-				});
-				break;
-			case TYPE_BISHOP:
-			case TYPE_ROOK:
-			case TYPE_QUEEN:
-				const int kx = king->getSquare()->getX();
-				const int ky = king->getSquare()->getY();
-
-				const int ex = enemy->getSquare()->getX();
-				const int ey = enemy->getSquare()->getY();
-
-				const int diffx = kx - ex;
-				const int diffy = ky - ey;
-
-				// Direction toward the king: -1, 0, or 1
-				const int dx = (diffx > 0) - (diffx < 0);
-				const int dy = (diffy > 0) - (diffy < 0);
-
-				std::unordered_set<Square*> blockingSquares;
-
-				for (int x = ex + dx, y = ey + dy; x != kx || y != ky; x += dx, y += dy) {
-					blockingSquares.insert(getBoard()->getSquare(x, y));
-				}
-
-				erase_if(moveOptions, [&](unsigned int moveId) {
-					Move m(getBoard(), moveId);
-
-					if (m.getOldSquare()->getPiece()->getType() == TYPE_KING) {
-						// Castling is illegal while in check.
-						return abs(m.getNewSquare()->getX() - m.getOldSquare()->getX()) == 2;
-					}
-
-					// Non-king moves must capture the attacker or block the check
-					return m.getNewSquare() != enemy->getSquare() && !blockingSquares.contains(m.getNewSquare());
-				});
-		}
-	}
-
-	// Validate not moving other piece if allowing king check
-	std::erase_if(moveOptions, [&](unsigned int moveId) {
-		Move m(getBoard(), moveId);
-
-		Square* from = m.getOldSquare();
-		Square* to = m.getNewSquare();
-		Piece* piece = from->getPiece();
-
-		if (piece->getType() == TYPE_KING)
-			return false;
-
-		Square* k = king->getSquare();
-
-		int dx = from->getX() - k->getX();
-		int dy = from->getY() - k->getY();
-
-		bool diagonal = abs(dx) == std::abs(dy);
-		bool straight = dx == 0 || dy == 0;
-
-		if (!diagonal && !straight)
-			return false;
-
-		int sx = (dx > 0) - (dx < 0);
-		int sy = (dy > 0) - (dy < 0);
-
-		// Check that nothing is between the king and the moving piece
-		for (int x = k->getX() + sx, y = k->getY() + sy;
-			x != from->getX() || y != from->getY();
-			x += sx, y += sy) {
-
-			if (getBoard()->getSquare(x, y)->getPiece())
-				return false;
-		}
-
-		// Find the first piece beyond the moving piece
-		for (int x = from->getX() + sx, y = from->getY() + sy;
-			x >= 0 && x < MAX_WIDTH && y >= 0 && y < MAX_HEIGHT;
-			x += sx, y += sy) {
-
-			Piece* attacker = getBoard()->getSquare(x, y)->getPiece();
-
-			if (!attacker)
-				continue;
-
-			if (attacker->getColor() == piece->getColor())
-				return false;
-
-			bool slider = diagonal ?
-						attacker->getType() == TYPE_BISHOP || attacker->getType() == TYPE_QUEEN :
-						attacker->getType() == TYPE_ROOK || attacker->getType() == TYPE_QUEEN;
-
-			if (!slider)
-				return false;
-
-			// Is the destination still on the pin line?
-			int tx = to->getX() - k->getX();
-			int ty = to->getY() - k->getY();
-
-			return tx * sy != ty * sx ||
-				tx * dx + ty * dy <= 0;
-		}
-
-		return false;
-	});
+	// Generate and filter legal moves
+	rebuildMoveOptions();
 }
 
 void GameState::getRandomBitStrings() {

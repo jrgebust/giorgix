@@ -4,6 +4,7 @@
 #include <ctime>
 #include <map>
 #include <iomanip>
+#include <algorithm>
 
 #include "board.h"
 #include "piece.h"
@@ -76,18 +77,29 @@ void setPosition(GameState& game, const string& moveList, bool display=true) {
 	}
 }
 
-uint64_t perft(GameState& game, int remainingDepth) {
+uint64_t perft(GameState& game, int remainingDepth, Move* previousMove = nullptr, bool bulkCount = false) {
     if (remainingDepth == 0)
         return 1;
 
     uint64_t nodes = 0;
 
-	game.calculateOptions();
+	if (previousMove) {
+		game.calculatePartialOptions(previousMove);
+	} else {
+		game.calculateOptions();
+	}
+
+	// Bulk counting
+    if (bulkCount && remainingDepth == 1)
+        return game.getMoveOptions()->size();
+
     auto moves = *game.getMoveOptions();
+
     for (auto moveId : moves) {
-		Move move(game.getBoard(), moveId);
-		game.makeMove(&move, false);
-        nodes += perft(game, remainingDepth - 1);
+        Move move(game.getBoard(), moveId);
+
+        game.makeMove(&move, false);
+        nodes += perft(game, remainingDepth - 1, &move);
         game.undoMove(&move);
     }
 
