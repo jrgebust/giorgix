@@ -770,7 +770,11 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta, Stats* stat
 }
 
 unsigned int GameState::makeBestMove() {
+#ifdef NDEBUG
+	int depth = 6;
+#else
 	int depth = 5;
+#endif
 	forward_list<Option> topOptions;
 	Stats totalstats;
 	MoveNode node;
