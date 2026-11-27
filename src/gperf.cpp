@@ -24,38 +24,51 @@ int playMove(GameState& game, const string& move) {
 	return 0;
 }
 
+void setPosition(GameState& game, const string& moveList, bool display=true) {
+	string move;
+	stringstream moveListStream(moveList);
+
+	game.calculateOptions();
+	if(display) {
+		game.displayBoard();
+		game.getBoard()->displayWhitePieces();
+		game.getBoard()->displayBlackPieces();
+		game.displayPastMoves();
+		game.displayMoveOptions();
+	}
+
+	game.getBoard()->calculateEval();
+
+	while (getline(moveListStream, move, ' ')) {
+		if(!playMove(game, move)) {
+			game.calculateOptions();
+			if(display) {
+				game.displayBoard();
+				game.getBoard()->displayWhitePieces();
+				game.getBoard()->displayBlackPieces();
+				game.displayPastMoves();
+				game.displayMoveOptions();
+			}
+
+			game.getBoard()->calculateEval();
+
+			if(display) {
+				cout << "#Eval=" << game.getBoard()->getEval() << endl;
+				cout << ((game.getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
+			}
+		}
+	}
+}
+
 int main(int, char **) {
-	string line;
-	stringstream s_str;
 
 	cout.flush();
 
-	s_str << "f2f4 g8f6 e2e4 e7e5 f4e5 d7d6 f1c4 c8g4 d1e2 g7g5 e2f3 f6h5 g1e2 g4c8 e2g3 g5g4 a2a3";
-
 	GameState game;
-	game.calculateOptions();
-	game.displayBoard();
-	game.getBoard()->displayWhitePieces();
-	game.getBoard()->displayBlackPieces();			
-	game.displayPastMoves();
-	game.displayMoveOptions();
-	game.getBoard()->calculateEval();
 
-	while (getline(s_str, line, ' ')) {
-		if(!playMove(game, line)) {
-			game.calculateOptions();
-			game.displayBoard();
-			game.getBoard()->displayWhitePieces();
-			game.getBoard()->displayBlackPieces();			
-			game.displayPastMoves();
-			game.displayMoveOptions();
-			game.getBoard()->calculateEval();
-			cout << "#Eval=" << game.getBoard()->getEval() << endl;
-			cout << ((game.getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
-		}
-	}
+	setPosition(game, "f2f4 g8f6 e2e4 e7e5 f4e5 d7d6 f1c4 c8g4 d1e2 g7g5 e2f3 f6h5 g1e2 g4c8 e2g3 g5g4 a2a3", false);
 
-	cout << "started calculating" << endl;	
+	cout << "started calculating" << endl;
 
 	constexpr int iterations = 100000;
 	clock_t t1, t2;
