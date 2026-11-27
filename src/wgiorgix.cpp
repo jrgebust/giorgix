@@ -31,14 +31,10 @@ int play(string &omove, string &move) {
 	return 0;
 }
 
-int playMove(GameState& game, const string& move) {
-
+bool playMove(GameState& game, const string& move) {
 	Move m(game.getBoard(), move);
 	
-	if(game.makeMove(&m)) {
-		return -1;	
-	}
-	return 0;
+	return game.makeMove(&m);
 }
 
 int updateGameInfo(GameState& game) {
@@ -65,7 +61,7 @@ int updateGameInfo(GameState& game) {
 }
 
 int main() {
-	string line;
+	string move;
 
 	cout.flush();
 
@@ -77,10 +73,10 @@ int main() {
 	cout << "***********************************************************" << endl;
 	cout << "It's your turn!... type your move..." << endl;
 
-	while(getline(cin, line)){
-		if((line.length() <=5) && (line.length() >=4)) {	
-			if(!playMove(game, line)) {
-				cout << endl << "You moved: " << line << endl;
+	while(getline(cin, move)){
+		if((move.length() <=5) && (move.length() >=4)) {
+			if(playMove(game, move)) {
+				cout << endl << "You moved: " << move << endl;
 				cout << "***********************************************************" << endl;
 				updateGameInfo(game);
 				cout << "***********************************************************" << endl;		
@@ -94,8 +90,9 @@ int main() {
 				updateGameInfo(game);
 				cout << "***********************************************************" << endl;
 				cout << "It's your turn!... type your move..." << endl;
+			} else {
+				cout << "Illegal move!!!" << endl;
 			}
-			else cout << "Illegal move!!!" << endl;
 		}
 	}
 }

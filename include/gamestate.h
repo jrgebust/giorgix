@@ -64,9 +64,9 @@ public:
 	void orderList(unordered_map<unsigned int,int>* hisheuristics);
 	void orderQuiesceList();
 
-	int makeMove(Move* move);
-	int undoMove(Move* move);
-	int makeBlindMove(Move* move);
+	bool makeMove(Move* move, bool validate=true);
+	bool undoMove(Move* move);
+	bool makeBlindMove(Move* move);
 	unsigned int makeBestMove();
 
 	void displayBoard();

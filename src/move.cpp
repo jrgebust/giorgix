@@ -245,7 +245,8 @@ Piece* Move::makeMove() {
 			captured = s_captured->getPiece();
 
 			// Clear the old attacked squares and implicity remove captured as attacking piece from those squares
-			captured->clearAttackedSquares();
+			if(captured)
+				captured->clearAttackedSquares();
 			
 			s_captured->setPiece(nullptr);
 

@@ -216,7 +216,8 @@ void GameState::removePastMoves(string move) {
 }
 
 void GameState::removePastMoves() {
-	pastMoves.pop_back();
+	if(!pastMoves.empty())
+		pastMoves.pop_back();
 }
 
 list<string>* GameState::getPastMoves() {
@@ -951,16 +952,17 @@ unsigned int GameState::makeBestMove() {
 	return best;
 }
 
-int GameState::makeMove(Move* move) {
+bool GameState::makeMove(Move* move, bool validate) {
 	// Old Square should exist, have a piece to move, and the piece should be our color
 	if(!move->getOldSquare() ||
 		!move->getOldSquare()->getPiece() ||
 		move->getOldSquare()->getPiece()->getColor() != getTurn())
-		return -1;
+		return false;
 
 	// Validate legal move
-	if(!isLegal(move))
-		return -1;
+	if(validate && !isLegal(move)) {
+		return false;
+	}
 
 	// Add move to history
 	addPastMoves(move->getString());
@@ -978,10 +980,10 @@ int GameState::makeMove(Move* move) {
 		setTurn(COLOR_WHITE);
 	}
 
-	return 0;
+	return true;
 }
 
-int GameState::undoMove(Move* move) {
+bool GameState::undoMove(Move* move) {
 	// Remove last move from history
 	removePastMoves();
 
@@ -996,10 +998,10 @@ int GameState::undoMove(Move* move) {
 		setTurn(COLOR_WHITE);
 	}
 	
-	return 0;
+	return true;
 }
 
-int GameState::makeBlindMove(Move* move) {
+bool GameState::makeBlindMove(Move* move) {
 
 	// Add move to history
 	addPastMoves(move->getString());
@@ -1018,7 +1020,7 @@ int GameState::makeBlindMove(Move* move) {
 		setTurn(COLOR_WHITE);
 	}
 
-	return 0;
+	return true;
 }
 
 void GameState::calculatePartialOptions(Move* m) {

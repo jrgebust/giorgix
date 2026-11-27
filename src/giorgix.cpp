@@ -33,14 +33,11 @@ void my_signal_handler(int sig)
  * INTERFACE
  ******************/
 
-int playMove(GameState& game, const string& move) {
+bool playMove(GameState& game, const string& move) {
 
 	Move movePlayed(game.getBoard(), move);
 	lastMove = movePlayed;
-	if(game.makeMove(&movePlayed)) {
-		return -1;	
-	}
-	return 0;
+	return game.makeMove(&movePlayed);
 }
 
 int updateGameInfo(GameState& game) {
@@ -68,7 +65,7 @@ int updateGameInfo(GameState& game) {
 }
 
 int main() {
-	string line;
+	string move;
 
 	cout.flush();
 
@@ -80,8 +77,8 @@ int main() {
 
 	GameState game;
 
-	while (getline(cin, line)){
-		if(line.find("protover")==0) {
+	while (getline(cin, move)){
+		if(move.find("protover")==0) {
 			cout << "feature myname=\"Giorgix 2011.09.18\"" << endl;
 			cout << "feature sigint=0" << endl;
 			cout << "feature usermove=1" << endl;
@@ -94,16 +91,16 @@ int main() {
 			cout << "feature option=\"Use opening book -check 1\"" << endl;
 			cout << "feature done=1" << endl;
 		}	
-		else if(line.find("usermove")==0) {
+		else if(move.find("usermove")==0) {
 			string omove;
-			unsigned int m = 0;
-			omove = line.substr(9);
-			if(!playMove(game, omove)) {
+			unsigned int moveId = 0;
+			omove = move.substr(9);
+			if(playMove(game, omove)) {
 				updateGameInfo(game);
 				if(go && !game.getMoveOptions()->empty()) {
-					m = game.makeBestMove();
-					if(m) {
-						Move move(game.getBoard(), m);
+					moveId = game.makeBestMove();
+					if(moveId) {
+						Move move(game.getBoard(), moveId);
 						lastMove = move;
 						cout << "move " << move.getString() << endl;
 					}
@@ -113,18 +110,14 @@ int main() {
 					}
 					updateGameInfo(game);
 				}
-			}
-			else {
-				cout << "Illegal move: " << omove << endl;
+			} else {
 				cout << "#Illegal move: " << omove << endl;
 			}
 			
-		}
-		else if(line.find("force")==0) {
+		} else if(move.find("force")==0) {
 			force = true;
 			go = false;
-		}
-		else if(line.find("go")==0) {
+		} else if(move.find("go")==0) {
 			go = true;
 			force = false;
 			unsigned int m = 0;
@@ -141,26 +134,21 @@ int main() {
 				}
 				updateGameInfo(game);
 			}
-		}
-		else if(line.find("new")==0) {
+		} else if(move.find("new")==0) {
 			force = false;
 			go = true;
 			game = GameState{};
 			game.getRandomBitStrings();
 			updateGameInfo(game);
-		}
-		else if(line.find("quit")==0) { 
+		} else if(move.find("quit")==0) {
 			cout.flush();
 			fflush(stdout);
 			exit(0);
-		}
-		else if(line.find("undo")==0) {
+		} else if(move.find("undo")==0) {
 			game.undoMove(&lastMove);
 			updateGameInfo(game);
 		}
-		else {
-			
-		}
+
 		cout.flush();
 		fflush(stdout);
 	}

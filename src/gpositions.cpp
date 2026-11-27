@@ -31,14 +31,10 @@ void my_signal_handler(int sig)
  * INTERFACE
  ******************/
 
-int playMove(GameState& game, const string& move) {
-
+bool playMove(GameState& game, const string& move) {
 	Move m(game.getBoard(), move);
-	
-	if(game.makeMove(&m)) {
-		return -1;	
-	}
-	return 0;
+
+	return game.makeMove(&m);
 }
 
 int updateGameInfo(GameState& game) {
@@ -67,7 +63,7 @@ int updateGameInfo(GameState& game) {
 }
 
 int main(int, char **) {
-	string line;
+	string move;
 	stringstream s_str;
 
 	signal(SIGSEGV, my_signal_handler);
@@ -81,24 +77,24 @@ int main(int, char **) {
 	game.getRandomBitStrings();
 	updateGameInfo(game);
 
-	while (getline(s_str, line, ' ')) {
-		if(!playMove(game, line)) {
+	while (getline(s_str, move, ' ')) {
+		if(playMove(game, move)) {
 			updateGameInfo(game);
 		}
 	}
 
-	while(getline(cin, line)){
-		if((line.length() <=5) && (line.length() >=4)) {	
-			if(!playMove(game, line)) {
-				cout << endl << "You moved: " << line << endl;
+	while(getline(cin, move)){
+		if((move.length() <=5) && (move.length() >=4)) {
+			if(playMove(game, move)) {
+				cout << endl << "You moved: " << move << endl;
 				cout << "***********************************************************" << endl;
 				updateGameInfo(game);
 				cout << "***********************************************************" << endl;		
 				cout << "The engine is thinking............" << endl << endl;
 				unsigned int m = game.makeBestMove();
 				if(m) {
-					Move move(game.getBoard(), m);
-					cout << endl << "The engine moved: " << move.getString() << endl;
+					Move moveId(game.getBoard(), m);
+					cout << endl << "The engine moved: " << moveId.getString() << endl;
 				}
 				cout << "***********************************************************" << endl;
 				updateGameInfo(game);
