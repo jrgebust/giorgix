@@ -1093,10 +1093,34 @@ void GameState::rebuildMoveOptions() {
 				erase_if(moveOptions, [&](unsigned int moveId) {
 					Move m(b, moveId);
 
-					bool isKing = m.getOldSquare()->getPiece()->getType() == TYPE_KING;
+					Square* from = m.getOldSquare();
+					Square* to = m.getNewSquare();
+					Piece* piece = from->getPiece();
 
-					// Remove the move if it is castle or not capturing the knight
-					return isKing ? abs(m.getNewSquare()->getX() - m.getOldSquare()->getX()) == 2 : enemy->getSquare() != m.getNewSquare();
+					// Castling is illegal while in check
+					if (piece->getType() == TYPE_KING)
+						return abs(to->getX() - from->getX()) == 2;
+
+					// Normal capture of the checking piece
+					if (to == enemy->getSquare())
+						return false;
+
+					// En passant capture of the checking pawn
+					if (enemy->getType() == TYPE_PAWN &&
+						piece->getType() == TYPE_PAWN &&
+						to == getSquareEnPassant() &&
+						!to->getPiece() &&
+						from->getX() != to->getX()) {
+
+						Square* capturedSquare =
+							b->getSquare(to->getX(), from->getY());
+
+						if (capturedSquare == enemy->getSquare())
+							return false;
+					}
+
+					// The move does not resolve the check
+					return true;
 				});
 				break;
 			case TYPE_BISHOP:
@@ -1147,6 +1171,58 @@ void GameState::rebuildMoveOptions() {
 			return false;
 
 		Square* k = king->getSquare();
+
+		// Special legality validation for en passant captures
+		if (piece->getType() == TYPE_PAWN && to == getSquareEnPassant() && !to->getPiece() && from->getX() != to->getX()) {
+
+			Square* captured = b->getSquare(to->getX(), from->getY());
+
+			// Check sliding attacks using the resulting board occupancy
+			for (int sx = -1; sx <= 1; ++sx) {
+				for (int sy = -1; sy <= 1; ++sy) {
+					if (sx == 0 && sy == 0)
+						continue;
+
+					const bool diagonal = sx != 0 && sy != 0;
+
+					for (int x = k->getX() + sx, y = k->getY() + sy;
+						x >= 0 && x < MAX_WIDTH && y >= 0 && y < MAX_HEIGHT;
+						x += sx, y += sy) {
+
+						Square* square = b->getSquare(x, y);
+
+						// Both squares become empty after en passant
+						if (square == from || square == captured)
+							continue;
+
+						// The destination becomes occupied by our pawn
+						if (square == to)
+							break;
+
+						Piece* attacker = square->getPiece();
+
+						if (!attacker)
+							continue;
+
+						if (attacker->getColor() != piece->getColor()) {
+							const auto type = attacker->getType();
+
+							if (type == TYPE_QUEEN ||
+								(diagonal && type == TYPE_BISHOP) ||
+								(!diagonal && type == TYPE_ROOK)) {
+								return true;
+							}
+						}
+
+						// The first occupied square blocks the ray
+						break;
+					}
+				}
+			}
+
+			// No sliding attack against the king after en passant
+			return false;
+		}
 
 		int dx = from->getX() - k->getX();
 		int dy = from->getY() - k->getY();
