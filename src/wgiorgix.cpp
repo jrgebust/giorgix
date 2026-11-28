@@ -37,6 +37,42 @@ bool playMove(GameState& game, const string& move) {
 	return game.makeMove(&m);
 }
 
+void setPosition(GameState& game, const string& moveList, bool display=true) {
+	string move;
+	stringstream moveListStream(moveList);
+
+	game.calculateOptions();
+	if(display) {
+		game.displayBoard();
+		game.getBoard()->displayWhitePieces();
+		game.getBoard()->displayBlackPieces();
+		game.displayPastMoves();
+		game.displayMoveOptions();
+	}
+
+	game.getBoard()->calculateEval();
+
+	while (getline(moveListStream, move, ' ')) {
+		if(playMove(game, move)) {
+			game.calculateOptions();
+			if(display) {
+				game.displayBoard();
+				game.getBoard()->displayWhitePieces();
+				game.getBoard()->displayBlackPieces();
+				game.displayPastMoves();
+				game.displayMoveOptions();
+			}
+
+			game.getBoard()->calculateEval();
+
+			if(display) {
+				cout << "#Eval=" << game.getBoard()->getEval() << endl;
+				cout << ((game.getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
+			}
+		}
+	}
+}
+
 int updateGameInfo(GameState& game) {
 	game.calculateOptions();
 	game.displayBoard();
