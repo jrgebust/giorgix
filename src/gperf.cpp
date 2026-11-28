@@ -31,14 +31,11 @@ map<unsigned int, uint64_t> perft_expected_nodes = {
  * INTERFACE
  ******************/
 
-int playMove(GameState& game, const string& move) {
+bool playMove(GameState& game, const string& move) {
 
 	Move m(game.getBoard(), move);
 	
-	if(game.makeMove(&m)) {
-		return -1;	
-	}
-	return 0;
+	return game.makeMove(&m);
 }
 
 void setPosition(GameState& game, const string& moveList, bool display=true) {
@@ -57,7 +54,7 @@ void setPosition(GameState& game, const string& moveList, bool display=true) {
 	game.getBoard()->calculateEval();
 
 	while (getline(moveListStream, move, ' ')) {
-		if(!playMove(game, move)) {
+		if(playMove(game, move)) {
 			game.calculateOptions();
 			if(display) {
 				game.displayBoard();
@@ -115,8 +112,6 @@ int main(int, char **) {
 	cout.flush();
 	cout << fixed << setprecision(3);
 
-	//setPosition(game, "f2f4 g8f6 e2e4 e7e5 f4e5 d7d6 f1c4 c8g4 d1e2 g7g5 e2f3 f6h5 g1e2 g4c8 e2g3 g5g4 a2a3", false);
-
 	cout << "Starting correctness and performance tests..." << endl << endl;
 
 	cout << "Starting move generation tests..." << endl;
@@ -147,17 +142,24 @@ int main(int, char **) {
 		cout << "FAILED" << endl;
 	}
 
+	setPosition(game, "f2f4 g8f6 e2e4 e7e5 f4e5 d7d6 f1c4 c8g4 d1e2 g7g5 e2f3 f6h5 g1e2 g4c8 e2g3 g5g4 a2a3", false);
+
 	GameState gs = game;
 	gs.calculateOptions();
 	Move m(gs.getBoard(), "h5g3");
+
+	if(!m.getOldSquare() || !m.getOldSquare()->getPiece()) {
+		cerr << "Move is invalid, aborting tests" << endl;
+		abort();
+	}
 
 	t1 = clock();
 	for(int i=0; i < iterations; i++) {
 		GameState gs = game;
 	}
 	t2 = clock();
-	double copyTime = 1000.0 * (t2-t1) / (CLOCKS_PER_SEC * double(iterations));
-	cout << "Time per new GameState(copy constructor) = " << copyTime << "msec" << endl;
+	double copyTime = 1000000.0 * (t2-t1) / (CLOCKS_PER_SEC * double(iterations));
+	cout << "Time per new GameState(copy constructor) = " << copyTime << "usec" << endl;
 
 	t1 = clock();	
 	for(int i=0; i < iterations; i++) {
@@ -165,8 +167,8 @@ int main(int, char **) {
 		gs.undoMove(&m);
 	}
 	t2 = clock();
-	double moveundotime = 1000.0 * (t2-t1) / (CLOCKS_PER_SEC * double(iterations));
-	cout << "Time for makeBlindMove() + undoMove() = " << moveundotime << "msec" << endl;
+	double moveundotime = 1000000.0 * (t2-t1) / (CLOCKS_PER_SEC * double(iterations));
+	cout << "Time for makeBlindMove() + undoMove() = " << moveundotime << "usec" << endl;
 
 	t1 = clock();
 	for(int i=0; i < iterations; i++) {
@@ -177,10 +179,10 @@ int main(int, char **) {
 		gs.calculateOptions();
 	}
 	t2 = clock();
-	double fullcalctime = 1000.0 * (t2-t1) / (CLOCKS_PER_SEC * double(iterations));
+	double fullcalctime = 1000000.0 * (t2-t1) / (CLOCKS_PER_SEC * double(iterations));
 	fullcalctime-= moveundotime;
 	fullcalctime/= 2;
-	cout << "Time for calculateOptions() = " << fullcalctime << "msec" << endl;
+	cout << "Time for calculateOptions() = " << fullcalctime << "usec" << endl;
 
 	t1 = clock();
 	for(int i=0; i < iterations; i++) {
@@ -191,10 +193,10 @@ int main(int, char **) {
 		gs.calculateRawOptions();
 	}
 	t2 = clock();
-	double fullrawcalctime = 1000.0 * (t2-t1) / (CLOCKS_PER_SEC * double(iterations));
+	double fullrawcalctime = 1000000.0 * (t2-t1) / (CLOCKS_PER_SEC * double(iterations));
 	fullrawcalctime-= moveundotime;
 	fullrawcalctime/= 2;
-	cout << "Time for calculateRawOptions() = " << fullrawcalctime << "msec" << endl;
+	cout << "Time for calculateRawOptions() = " << fullrawcalctime << "usec" << endl;
 	
 	t1 = clock();	
 	for(int i=0; i < iterations; i++) {
@@ -205,8 +207,8 @@ int main(int, char **) {
     	gs.calculatePartialOptions(&m);
 	}
 	t2 = clock();
-	double parcalctime = 1000.0 * (t2-t1) / (CLOCKS_PER_SEC * double(iterations));
+	double parcalctime = 1000000.0 * (t2-t1) / (CLOCKS_PER_SEC * double(iterations));
 	parcalctime-= moveundotime;
 	parcalctime/= 2;
-	cout << "Time for calculatePartialOptions() = " << parcalctime << "msec" << endl;
+	cout << "Time for calculatePartialOptions() = " << parcalctime << "usec" << endl;
 }
