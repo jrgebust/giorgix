@@ -73,6 +73,7 @@ public:
 	void displayPastMoves();
 	void displayMoveOptions();
 	string getFEN();
+	bool setFEN(const std::string& fen);
 
 	Square* getSquareEnPassant();
 	void setSquareEnPassant(Square* square);

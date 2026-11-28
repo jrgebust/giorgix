@@ -301,6 +301,169 @@ string GameState::getFEN() {
 	return fen.str();
 }
 
+bool GameState::setFEN(const std::string& fen) {
+	std::istringstream stream(fen);
+
+	std::string placement;
+	std::string activeColor;
+	std::string castling;
+	std::string enPassant;
+
+	int halfmoveClock;
+	int fullmoveNumber;
+
+	if (!(stream >> placement >> activeColor >> castling >> enPassant
+		>> halfmoveClock >> fullmoveNumber)) {
+		return false;
+	}
+
+	auto board = getBoard();
+	if(!board)
+		return false;
+
+	board->reset();
+
+	// Piece placement
+	int whiteKingCount = 0;
+	int blackKingCount = 0;
+	int row = 0;
+	int col = 0;
+	for(auto c : placement) {
+		if(c == '/') {
+			if(col != 8 || row >= 7)
+				return false;
+			row++;
+			col = 0;
+		} else if(c >= '1' && c <= '8') {
+			col += c - '0';
+			if(col > 8)
+				return false;
+		} else {
+			if(row >= 8 || col >= 8)
+				return false;
+
+			Color color = isupper(c) ? COLOR_WHITE : COLOR_BLACK;
+
+			switch(toupper(c)) {
+				case 'K': {
+					King& king = board->createPiece<King>(col, 7 - row, color);
+					if(color == COLOR_WHITE)
+						whiteKingCount++;
+					else
+						blackKingCount++;
+
+					if(whiteKingCount > 1 || blackKingCount > 1)
+						return false;
+
+					// By default, increase count so castle is not allowed.
+					// This will be overwritten by castling part in FEN.
+					king.setMoves(1);
+					break;
+				}
+				case 'Q':
+					board->createPiece<Queen>(col, 7 - row, color);
+					break;
+				case 'B':
+					board->createPiece<Bishop>(col, 7 - row, color);
+					break;
+				case 'N':
+					board->createPiece<Knight>(col, 7 - row, color);
+					break;
+				case 'R': {
+					Rook& rook = board->createPiece<Rook>(col, 7 - row, color);
+					// By default, increase count so castle is not allowed.
+					// This will be overwritten by castling part in FEN.
+					rook.setMoves(1);
+					break;
+				}
+				case 'P':
+					board->createPiece<Pawn>(col, 7 - row, color);
+					break;
+				default:
+					return false;
+			}
+
+			col++;
+		}
+	}
+
+	if(row != 7 || col != 8)
+		return false;
+
+	if(whiteKingCount != 1 || blackKingCount != 1)
+		return false;
+
+	// Turn
+	if(activeColor.size() != 1)
+		return false;
+
+	char turn = toupper(activeColor[0]);
+	if(turn == 'W')
+		setTurn(COLOR_WHITE);
+	else if (turn == 'B')
+		setTurn(COLOR_BLACK);
+	else
+		return false;
+
+	// Castling
+	if(castling.size() < 1 || castling.size() > 4)
+		return false;
+
+	if(castling != "-") {
+		for(auto c : castling) {
+			Color color = isupper(c) ? COLOR_WHITE : COLOR_BLACK;
+			Piece* king = getBoard()->getKing(color);
+			const int y = (color == COLOR_WHITE) ? 0 : 7;
+			int x = 0;
+			switch(toupper(c)) {
+				case 'K':
+					x = 7;
+					break;
+				case 'Q':
+					x = 0;
+					break;
+				default:
+					return false;
+			}
+			Piece* rook = getBoard()->getSquare(x, y)->getPiece();
+			if(!king)
+				return false;
+			king->setMoves(0);
+			if(rook)
+				rook->setMoves(0);
+		}
+	}
+
+	// En passant
+	if(enPassant.size() != 2)
+		return false;
+
+	if(enPassant[0] < 'a' || enPassant[0] > 'h')
+		return false;
+
+	if(enPassant[1] < '1' || enPassant[1] > '8')
+		return false;
+
+	const char expectedRank = getTurn() == COLOR_WHITE ? '6' : '3';
+	if(enPassant[1] != expectedRank)
+		return false;
+
+	if(enPassant == "-") {
+		setSquareEnPassant(nullptr);
+	} else {
+		int x = enPassant[0] - 'a';
+		int y = enPassant[1] - '1';
+		setSquareEnPassant(board->getSquare(x, y));
+	}
+
+	// HalfmoveClock and fullMoveNumber
+	if(halfmoveClock < 0 || fullmoveNumber < 1)
+    return false;
+	// TODO: what to do with halfMoveClock and fullmoveNumber?
+
+	return true;
+}
+
 Square* GameState::getSquareEnPassant() {
 	return squareEnPassant;
 }
