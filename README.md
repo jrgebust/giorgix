@@ -6,6 +6,12 @@ Originally developed in 2011, the project was revisited in 2026 to modernize the
 
 Giorgix can be played directly in a terminal or integrated with graphical chess interfaces such as XBoard and WinBoard through the Chess Engine Communication Protocol (CECP).
 
+## Giorgix in Action
+
+![Giorgix Chess Engine](docs/images/giorgix.png)
+
+*Giorgix running through XBoard, displaying real-time search diagnostics, principal variations, transposition table statistics, and performance metrics.*
+
 ## Features
 
 -   Interactive command-line interface.
@@ -94,7 +100,7 @@ xboard -fcp "./bin/giorgix"
 Alternatively, use the XBoard launcher script, if included in the checkout:
 
 ``` bash
-./giorgix_xboard
+./giorgix_xboard.sh
 ```
 
 ### Other chess interfaces
@@ -121,6 +127,7 @@ giorgix/
 ├── include/             # Header files
 ├── build/               # Generated object files
 ├── bin/                 # Generated executables
+├── docs/                # Documentation files
 ├── Makefile             # Build configuration
 ├── giorgix-xboard.sh    # XBoard launcher script
 └── README.md            # Project documentation
