@@ -115,9 +115,7 @@ The examples above assume the executables are generated in `bin/`. Adjust the pa
 |---|---|
 | `giorgix` | CECP-compatible chess engine |
 | `wgiorgix` | Standalone interactive console interface |
-| `gdebug` | Debugging build |
 | `gperf` | Performance profiling build |
-| `gpositions` | Chess position testing utility |
   
 ## Project Structure
 

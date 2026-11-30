@@ -26,7 +26,7 @@ endif
 COMMON_SRCS = gamestate.cpp board.cpp piece.cpp square.cpp move.cpp
 COMMON_OBJS = $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(COMMON_SRCS))
 
-TARGETS = wgiorgix giorgix gdebug gperf gpositions
+TARGETS = wgiorgix giorgix gperf
 TARGET_OBJS = $(addprefix $(BUILD_DIR)/,$(addsuffix .o,$(TARGETS)))
 
 all: $(addprefix $(BIN_DIR)/,$(TARGETS))
