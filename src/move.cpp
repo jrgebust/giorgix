@@ -136,6 +136,58 @@ void Move::setEnPassant(Square* square){
 	enPassant = square;
 }
 
+bool Move::isEnPassantCapture() {
+    Square* oldS = getOldSquare();
+    Square* newS = getNewSquare();
+
+    if (newS != getEnPassant())
+        return false;
+
+    if (oldS->getX() == newS->getX())
+        return false;
+
+    Piece* p = getConsumed() ? newS->getPiece() : oldS->getPiece();
+
+    return p && p->getType() == TYPE_PAWN;
+}
+
+bool Move::isCastling() {
+    Square* oldS = getOldSquare();
+    Square* newS = getNewSquare();
+
+    if (oldS->getY() != newS->getY() || std::abs(newS->getX() - oldS->getX()) != 2)
+        return false;
+
+    Piece* p = getConsumed() ? newS->getPiece() : oldS->getPiece();
+
+    return p && p->getType() == TYPE_KING;
+}
+
+std::vector<Square*> Move::getAffectedSquares() {
+    Square* oldS = getOldSquare();
+    Square* newS = getNewSquare();
+    Board* b = oldS->getBoard();
+
+    std::vector<Square*> affected;
+    affected.reserve(4);
+
+    affected.push_back(oldS);
+    affected.push_back(newS);
+
+    if (isEnPassantCapture()) {
+        affected.push_back(b->getSquare(newS->getX(), oldS->getY()));
+    }
+    else if (isCastling()) {
+        const bool kingside = newS->getX() > oldS->getX();
+        const int y = oldS->getY();
+
+        affected.push_back(b->getSquare(kingside ? 7 : 0, y));
+        affected.push_back(b->getSquare(kingside ? 5 : 3, y));
+    }
+
+    return affected;
+}
+
 Piece* Move::getPromoted(){
 	return promoted;
 }

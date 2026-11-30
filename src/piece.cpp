@@ -430,52 +430,58 @@ void Knight::calculate() {
 
 void Knight::update(Move* m) {
 	Square* thisSquare = getSquare();
-    Square* oldS = m->getOldSquare();
-    Square* newS = m->getNewSquare();
+	Square* oldS = m->getOldSquare();
+	Square* newS = m->getNewSquare();
 
 	// If the knight itself moved, recalculate everything
-    if (thisSquare == oldS || thisSquare == newS) {
-        calculate();
-        return;
-    }
+	if (thisSquare == oldS || thisSquare == newS) {
+		calculate();
+		return;
+	}
 
- 	const int x = thisSquare->getX();
-    const int y = thisSquare->getY();
+	const int x = thisSquare->getX();
+	const int y = thisSquare->getY();
 
 	const unsigned int source = (static_cast<unsigned int>(x) << 9) | (static_cast<unsigned int>(y) << 6);
 	auto& options = *getMoveOptions();
 
 	auto updateSquare = [&](Square* target) {
-        const int nx = target->getX();
-        const int ny = target->getY();
+		const int nx = target->getX();
+		const int ny = target->getY();
 
-        const int dx = std::abs(nx - x);
-        const int dy = std::abs(ny - y);
+		const int dx = std::abs(nx - x);
+		const int dy = std::abs(ny - y);
 
-        // Is this square attacked by the knight?
-        if (!((dx == 1 && dy == 2) || (dx == 2 && dy == 1))) {
-            return;
-        }
+		// Is this square attacked by the knight?
+		if (!((dx == 1 && dy == 2) || (dx == 2 && dy == 1))) {
+			return;
+		}
 
-        const unsigned int move = source | (static_cast<unsigned int>(nx) << 3) | static_cast<unsigned int>(ny);
+		const unsigned int move = source | (static_cast<unsigned int>(nx) << 3) | static_cast<unsigned int>(ny);
 
-        Piece* occupant = target->getPiece();
+		Piece* occupant = target->getPiece();
 
-        const bool available = !occupant || occupant->getColor() != getColor();
+		const bool available = !occupant || occupant->getColor() != getColor();
 
-        auto it = std::ranges::find(options, move);
-        if (available) {
-            if (it == options.end())
-                options.push_back(move);
-        }
-        else {
-            if (it != options.end())
-                options.erase(it);
-        }
-    };
+		auto it = std::ranges::find(options, move);
+		if (available) {
+			if (it == options.end()) {
+				options.push_back(move);
+			}
+		} else {
+			if (it != options.end()) {
+				options.erase(it);
+			}
+		}
+	};
 
-    updateSquare(oldS);
-    updateSquare(newS);
+	updateSquare(oldS);
+	updateSquare(newS);
+
+	// Update extra affected squares
+	for (auto* square : m->getAffectedSquares()) {
+		updateSquare(square);
+	}
 }
 
 /*********/
@@ -541,92 +547,99 @@ void Bishop::calculate() {
 
 void Bishop::update(Move* m) {
 	Square* thisSquare = getSquare();
-    Square* oldS = m->getOldSquare();
-    Square* newS = m->getNewSquare();
+	Square* oldS = m->getOldSquare();
+	Square* newS = m->getNewSquare();
 
-    // Full calculation if the bishop moved or was restored
-    if (thisSquare == oldS || thisSquare == newS || getAttackedSquares()->empty()) {
-        calculate();
-        return;
-    }
+	// Full calculation if the bishop moved or was restored
+	if (thisSquare == oldS || thisSquare == newS || getAttackedSquares()->empty()) {
+		calculate();
+		return;
+	}
 
-    Board* b = thisSquare->getBoard();
+	Board* b = thisSquare->getBoard();
 
-    const int x = thisSquare->getX();
-    const int y = thisSquare->getY();
+	const int x = thisSquare->getX();
+	const int y = thisSquare->getY();
 
-    auto getDirectionMask = [&](int nx, int ny) -> unsigned int {
-        const int dx = nx - x;
-        const int dy = ny - y;
+	auto getDirectionMask = [&](int nx, int ny) -> unsigned int {
+		const int dx = nx - x;
+		const int dy = ny - y;
 
-        if (dx == 0 || std::abs(dx) != std::abs(dy))
-            return 0;
+		if (dx == 0 || std::abs(dx) != std::abs(dy))
+			return 0;
 
-        return 1u << ((dx > 0 ? 2 : 0) | (dy > 0 ? 1 : 0));
-    };
+		return 1u << ((dx > 0 ? 2 : 0) | (dy > 0 ? 1 : 0));
+	};
 
-    const unsigned int dirtyMask = getDirectionMask(oldS->getX(), oldS->getY()) | getDirectionMask(newS->getX(), newS->getY());
+    unsigned int dirtyMask =
+		getDirectionMask(oldS->getX(), oldS->getY()) |
+		getDirectionMask(newS->getX(), newS->getY());
 
-    if (!dirtyMask)
-        return;
+	// Include rays through affected squares
+	for (auto* square : m->getAffectedSquares()) {
+		dirtyMask |= getDirectionMask(square->getX(), square->getY());
+	}
 
-    // Remove attacked squares belonging to affected rays
-    std::erase_if(*getAttackedSquares(), [&](Square* s) {
-        if (dirtyMask & getDirectionMask(s->getX(), s->getY())) {
-            s->removeAttackingPiece(this);
-            return true;
-        }
+	if (!dirtyMask)
+		return;
 
-        return false;
-    });
+	// Remove attacked squares belonging to affected rays
+	std::erase_if(*getAttackedSquares(), [&](Square* s) {
+		if (dirtyMask & getDirectionMask(s->getX(), s->getY())) {
+			s->removeAttackingPiece(this);
+			return true;
+		}
 
-    // Remove move options belonging to affected rays
-    std::erase_if(*getMoveOptions(), [&](unsigned int move) {
-        const int nx = (move >> 3) & 7;
-        const int ny = move & 7;
+		return false;
+	});
 
-        return (dirtyMask & getDirectionMask(nx, ny)) != 0;
-    });
+	// Remove move options belonging to affected rays
+	std::erase_if(*getMoveOptions(), [&](unsigned int move) {
+		const int nx = (move >> 3) & 7;
+		const int ny = move & 7;
 
-    static constexpr int directions[4][2] = {
-        {-1, -1},
-        {-1,  1},
-        { 1, -1},
-        { 1,  1}
-    };
+		return (dirtyMask & getDirectionMask(nx, ny)) != 0;
+	});
 
-    const unsigned int source = (static_cast<unsigned int>(x) << 9) | (static_cast<unsigned int>(y) << 6);
+	static constexpr int directions[4][2] = {
+		{-1, -1},
+		{-1,  1},
+		{ 1, -1},
+		{ 1,  1}
+	};
 
-    const Color color = getColor();
+	const unsigned int source = (static_cast<unsigned int>(x) << 9) | (static_cast<unsigned int>(y) << 6);
 
-    // Recalculate only affected rays
-    for (int d = 0; d < 4; ++d) {
-        if (!(dirtyMask & (1u << d)))
-            continue;
+	const Color color = getColor();
 
-        const auto& [dx, dy] = directions[d];
+	// Recalculate only affected rays
+	for (int d = 0; d < 4; ++d) {
+		if (!(dirtyMask & (1u << d)))
+			continue;
 
-        int nx = x + dx;
-        int ny = y + dy;
+		const auto& [dx, dy] = directions[d];
 
-        while (Square* target = b->getSquare(nx, ny)) {
-            addAttackedSquares(target);
+		int nx = x + dx;
+		int ny = y + dy;
 
-            Piece* occupant = target->getPiece();
+		while (Square* target = b->getSquare(nx, ny)) {
+			addAttackedSquares(target);
 
-            if (!occupant || occupant->getColor() != color) {
-                const unsigned int move = source | (static_cast<unsigned int>(nx) << 3) | static_cast<unsigned int>(ny);
+			Piece* occupant = target->getPiece();
 
-                addMoveOptions(move);
-            }
+			if (!occupant || occupant->getColor() != color) {
+				const unsigned int move = source | (static_cast<unsigned int>(nx) << 3) | static_cast<unsigned int>(ny);
 
-            if (occupant)
-                break;
+				addMoveOptions(move);
+			}
 
-            nx += dx;
-            ny += dy;
-        }
-    }
+			if (occupant)
+				break;
+
+			nx += dx;
+			ny += dy;
+		}
+	}
 }
 
 /*********/
@@ -692,102 +705,106 @@ void Rook::calculate() {
 
 void Rook::update(Move* m) {
 	Square* thisSquare = getSquare();
-    Square* oldS = m->getOldSquare();
-    Square* newS = m->getNewSquare();
+	Square* oldS = m->getOldSquare();
+	Square* newS = m->getNewSquare();
 
-    Piece* movedPiece = m->getConsumed() ? newS->getPiece() : oldS->getPiece();
+	const auto affected = m->getAffectedSquares();
+	if (std::ranges::find(affected, thisSquare) != affected.end() || getAttackedSquares()->empty()) {
+		calculate();
+		return;
+	}
 
-    const bool isCastling = movedPiece && movedPiece->getType() == TYPE_KING && std::abs(newS->getX() - oldS->getX()) == 2;
+	Board* b = thisSquare->getBoard();
 
-    if (isCastling || thisSquare == oldS || thisSquare == newS || getAttackedSquares()->empty()) {
-        calculate();
-        return;
-    }
+	const int x = thisSquare->getX();
+	const int y = thisSquare->getY();
 
-    Board* b = thisSquare->getBoard();
+	auto getDirectionMask = [&](int nx, int ny) -> unsigned int {
+		const int dx = nx - x;
+		const int dy = ny - y;
 
-    const int x = thisSquare->getX();
-    const int y = thisSquare->getY();
+		if (dy == 0) {
+			if (dx > 0) return 1u;
+			if (dx < 0) return 4u;
+		}
 
-    auto getDirectionMask = [&](int nx, int ny) -> unsigned int {
-        const int dx = nx - x;
-        const int dy = ny - y;
+		if (dx == 0) {
+			if (dy > 0) return 2u;
+			if (dy < 0) return 8u;
+		}
 
-        if (dy == 0) {
-            if (dx > 0) return 1u;
-            if (dx < 0) return 4u;
-        }
+		return 0;
+	};
 
-        if (dx == 0) {
-            if (dy > 0) return 2u;
-            if (dy < 0) return 8u;
-        }
+    unsigned int dirtyMask =
+		getDirectionMask(oldS->getX(), oldS->getY()) |
+		getDirectionMask(newS->getX(), newS->getY());
 
-        return 0;
-    };
+	// Include rays through affected squares
+	for (auto* square : m->getAffectedSquares()) {
+		dirtyMask |= getDirectionMask(square->getX(), square->getY());
+	}
 
-    const unsigned int dirtyMask = getDirectionMask(oldS->getX(), oldS->getY()) | getDirectionMask(newS->getX(), newS->getY());
+	if (!dirtyMask)
+		return;
 
-    if (!dirtyMask)
-        return;
+	// Remove attack associations for affected rays
+	std::erase_if(*getAttackedSquares(), [&](Square* s) {
+		if (dirtyMask & getDirectionMask(s->getX(), s->getY())) {
+			s->removeAttackingPiece(this);
+			return true;
+		}
 
-    // Remove attack associations for affected rays
-    std::erase_if(*getAttackedSquares(), [&](Square* s) {
-        if (dirtyMask & getDirectionMask(s->getX(), s->getY())) {
-            s->removeAttackingPiece(this);
-            return true;
-        }
+		return false;
+	});
 
-        return false;
-    });
+	// Remove move options for affected rays
+	std::erase_if(*getMoveOptions(), [&](unsigned int move) {
+		const int nx = (move >> 3) & 7;
+		const int ny = move & 7;
 
-    // Remove move options for affected rays
-    std::erase_if(*getMoveOptions(), [&](unsigned int move) {
-        const int nx = (move >> 3) & 7;
-        const int ny = move & 7;
+		return (dirtyMask & getDirectionMask(nx, ny)) != 0;
+	});
 
-        return (dirtyMask & getDirectionMask(nx, ny)) != 0;
-    });
+	static constexpr int directions[4][2] = {
+		{ 1,  0},
+		{ 0,  1},
+		{-1,  0},
+		{ 0, -1}
+	};
 
-    static constexpr int directions[4][2] = {
-        { 1,  0},
-        { 0,  1},
-        {-1,  0},
-        { 0, -1}
-    };
+	const unsigned int source = (static_cast<unsigned int>(x) << 9) | (static_cast<unsigned int>(y) << 6);
 
-    const unsigned int source = (static_cast<unsigned int>(x) << 9) | (static_cast<unsigned int>(y) << 6);
+	const Color color = getColor();
 
-    const Color color = getColor();
+	// Recalculate only affected rays
+	for (int d = 0; d < 4; ++d) {
+		if (!(dirtyMask & (1u << d)))
+		continue;
 
-    // Recalculate only affected rays
-    for (int d = 0; d < 4; ++d) {
-        if (!(dirtyMask & (1u << d)))
-            continue;
+		const auto& [dx, dy] = directions[d];
 
-        const auto& [dx, dy] = directions[d];
+		int nx = x + dx;
+		int ny = y + dy;
 
-        int nx = x + dx;
-        int ny = y + dy;
+		while (Square* target = b->getSquare(nx, ny)) {
+			addAttackedSquares(target);
 
-        while (Square* target = b->getSquare(nx, ny)) {
-            addAttackedSquares(target);
+			Piece* occupant = target->getPiece();
 
-            Piece* occupant = target->getPiece();
+			if (!occupant || occupant->getColor() != color) {
+				const unsigned int move = source | (static_cast<unsigned int>(nx) << 3) | static_cast<unsigned int>(ny);
 
-            if (!occupant || occupant->getColor() != color) {
-                const unsigned int move = source | (static_cast<unsigned int>(nx) << 3) | static_cast<unsigned int>(ny);
+				addMoveOptions(move);
+			}
 
-                addMoveOptions(move);
-            }
+			if (occupant)
+				break;
 
-            if (occupant)
-                break;
-
-            nx += dx;
-            ny += dy;
-        }
-    }
+			nx += dx;
+			ny += dy;
+		}
+	}
 }
 
 /*********/
@@ -856,114 +873,119 @@ void Queen::calculate() {
 }
 
 void Queen::update(Move* m) {
-Square* thisSquare = getSquare();
-    Square* oldS = m->getOldSquare();
-    Square* newS = m->getNewSquare();
+	Square* thisSquare = getSquare();
+	Square* oldS = m->getOldSquare();
+	Square* newS = m->getNewSquare();
 
-    // Full calculation if the queen moved or was restored
-    if (thisSquare == oldS || thisSquare == newS || getAttackedSquares()->empty()) {
-        calculate();
-        return;
-    }
+	// Full calculation if the queen moved or was restored
+	if (thisSquare == oldS || thisSquare == newS || getAttackedSquares()->empty()) {
+		calculate();
+		return;
+	}
 
-    Board* b = thisSquare->getBoard();
+	Board* b = thisSquare->getBoard();
 
-    const int x = thisSquare->getX();
-    const int y = thisSquare->getY();
+	const int x = thisSquare->getX();
+	const int y = thisSquare->getY();
 
-    auto getDirectionMask = [&](int nx, int ny) -> unsigned int {
-        const int dx = nx - x;
-        const int dy = ny - y;
+	auto getDirectionMask = [&](int nx, int ny) -> unsigned int {
+		const int dx = nx - x;
+		const int dy = ny - y;
 
-        // Orthogonal directions
-        if (dy == 0) {
-            if (dx > 0) return 16u;
-            if (dx < 0) return 64u;
-            return 0;
-        }
+		// Orthogonal directions
+		if (dy == 0) {
+			if (dx > 0) return 16u;
+			if (dx < 0) return 64u;
+			return 0;
+		}
 
-        if (dx == 0) {
-            if (dy > 0) return 32u;
-            if (dy < 0) return 128u;
-            return 0;
-        }
+		if (dx == 0) {
+			if (dy > 0) return 32u;
+			if (dy < 0) return 128u;
+			return 0;
+		}
 
-        // Diagonal directions
-        if (std::abs(dx) == std::abs(dy)) {
-            return 1u << ((dx > 0 ? 2 : 0) | (dy > 0 ? 1 : 0));
-        }
+		// Diagonal directions
+		if (std::abs(dx) == std::abs(dy)) {
+			return 1u << ((dx > 0 ? 2 : 0) | (dy > 0 ? 1 : 0));
+		}
 
-        return 0;
-    };
+		return 0;
+	};
 
-    const unsigned int dirtyMask =
-        getDirectionMask(oldS->getX(), oldS->getY()) |
-        getDirectionMask(newS->getX(), newS->getY());
+	unsigned int dirtyMask =
+		getDirectionMask(oldS->getX(), oldS->getY()) |
+		getDirectionMask(newS->getX(), newS->getY());
 
-    if (!dirtyMask)
-        return;
+	// Include rays through affected squares
+	for (auto* square : m->getAffectedSquares()) {
+		dirtyMask |= getDirectionMask(square->getX(), square->getY());
+	}
 
-    // Remove attack associations for affected rays
-    std::erase_if(*getAttackedSquares(), [&](Square* s) {
-        if (dirtyMask & getDirectionMask(s->getX(), s->getY())) {
-            s->removeAttackingPiece(this);
-            return true;
-        }
+	if (!dirtyMask)
+		return;
 
-        return false;
-    });
+	// Remove attack associations for affected rays
+	std::erase_if(*getAttackedSquares(), [&](Square* s) {
+		if (dirtyMask & getDirectionMask(s->getX(), s->getY())) {
+			s->removeAttackingPiece(this);
+			return true;
+		}
 
-    // Remove move options for affected rays
-    std::erase_if(*getMoveOptions(), [&](unsigned int move) {
-        const int nx = (move >> 3) & 7;
-        const int ny = move & 7;
+		return false;
+	});
 
-        return (dirtyMask & getDirectionMask(nx, ny)) != 0;
-    });
+	// Remove move options for affected rays
+	std::erase_if(*getMoveOptions(), [&](unsigned int move) {
+		const int nx = (move >> 3) & 7;
+		const int ny = move & 7;
 
-    static constexpr int directions[8][2] = {
-        {-1, -1},
-        {-1,  1},
-        { 1, -1},
-        { 1,  1},
-        { 1,  0},
-        { 0,  1},
-        {-1,  0},
-        { 0, -1}
-    };
+		return (dirtyMask & getDirectionMask(nx, ny)) != 0;
+	});
 
-    const unsigned int source = (static_cast<unsigned int>(x) << 9) | (static_cast<unsigned int>(y) << 6);
+	static constexpr int directions[8][2] = {
+		{-1, -1},
+		{-1,  1},
+		{ 1, -1},
+		{ 1,  1},
+		{ 1,  0},
+		{ 0,  1},
+		{-1,  0},
+		{ 0, -1}
+	};
 
-    const Color color = getColor();
+	const unsigned int source = (static_cast<unsigned int>(x) << 9) | (static_cast<unsigned int>(y) << 6);
 
-    // Recalculate only affected rays
-    for (int d = 0; d < 8; ++d) {
-        if (!(dirtyMask & (1u << d)))
-            continue;
+	const Color color = getColor();
 
-        const auto& [dx, dy] = directions[d];
+	// Recalculate only affected rays
+	for (int d = 0; d < 8; ++d) {
+		if (!(dirtyMask & (1u << d)))
+			continue;
 
-        int nx = x + dx;
-        int ny = y + dy;
+		const auto& [dx, dy] = directions[d];
 
-        while (Square* target = b->getSquare(nx, ny)) {
-            addAttackedSquares(target);
+		int nx = x + dx;
+		int ny = y + dy;
 
-            Piece* occupant = target->getPiece();
+		while (Square* target = b->getSquare(nx, ny)) {
+			addAttackedSquares(target);
 
-            if (!occupant || occupant->getColor() != color) {
-                const unsigned int move = source | (static_cast<unsigned int>(nx) << 3) | static_cast<unsigned int>(ny);
+			Piece* occupant = target->getPiece();
 
-                addMoveOptions(move);
-            }
+			if (!occupant || occupant->getColor() != color) {
+				const unsigned int move = source | (static_cast<unsigned int>(nx) << 3) | static_cast<unsigned int>(ny);
 
-            if (occupant)
-                break;
+				addMoveOptions(move);
+			}
 
-            nx += dx;
-            ny += dy;
-        }
-    }
+			if (occupant)
+				break;
+
+			nx += dx;
+			ny += dy;
+		}
+	}
 }
 
 /*********/

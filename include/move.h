@@ -2,6 +2,7 @@
 #define MOVE_H
 
 #include <string>
+#include <vector>
 
 using namespace std;
 
@@ -36,6 +37,10 @@ public:
 
 	Square* getEnPassant();
 	void setEnPassant(Square* square);
+
+	bool isEnPassantCapture();
+	bool isCastling();
+	vector<Square*> getAffectedSquares();
 
 	Piece* getPromoted();
 	void setPromoted(Piece* piece);
