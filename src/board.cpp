@@ -73,7 +73,7 @@ void Board::removePiece(Piece* piece) {
 }
 
 void Board::displayWhitePieces() const {
-	cout << "#WhitePieces=[ ";
+	cout << "# WhitePieces=[ ";
 	for(const auto& piece : whitePieces) {
 		cout << piece->getString() << " "; 
 	}
@@ -81,7 +81,7 @@ void Board::displayWhitePieces() const {
 }
 
 void Board::displayBlackPieces() const {
-	cout << "#BlackPieces=[ ";
+	cout << "# BlackPieces=[ ";
 	for(const auto& piece : blackPieces) {
 		cout << piece->getString() << " "; 
 	}
@@ -233,11 +233,11 @@ int Board::getHash() const {
 }
 
 void Board::display() const {
-	cout << "#  --------------------------------" << endl;
+	cout << "#   --------------------------------" << endl;
 
 	for(int j = MAX_HEIGHT-1; j >= 0; j--) {
 		const char c = (char)(j+0x31);
-		cout << "#" << c << " ";
+		cout << "# " << c << " ";
 		for(int i = 0; i < MAX_WIDTH; i++) {	
 			if(getSquare(i, j)->getPiece()) {
 				cout << "|" << getSquare(i, j)->getPiece()->getString() << "|";
@@ -249,8 +249,8 @@ void Board::display() const {
 		cout << endl;
 	}
 
-	cout << "#  --------------------------------" << endl;
-	cout << "#    a   b   c   d   e   f   g   h" << endl;
+	cout << "#   --------------------------------" << endl;
+	cout << "#     a   b   c   d   e   f   g   h" << endl;
 }
 
 template<typename T> T& Board::createPiece(int x, int y, Color color) {

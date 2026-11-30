@@ -11,6 +11,7 @@
 #include <algorithm>
 #include <random>
 #include <cassert>
+#include <format>
 
 #include "gamestate.h"
 #include "board.h"
@@ -57,13 +58,15 @@ typedef pair <unsigned int, int> int_pair;
 typedef pair <unsigned int, transTableEntry> tentry_pair;
 
 struct Stats{
-	int totalnodes;
-	int illegalnodes;
-	int leafnodes;
-	int terminalnodes;
-	int cutoffs;
-	int transpositions;
-	int quiescenodes;
+	uint64_t totalnodes;
+	uint64_t illegalnodes;
+	uint64_t leafnodes;
+	uint64_t terminalnodes;
+	uint64_t cutoffs;
+	uint64_t ttProbes;
+	uint64_t ttHits;
+	uint64_t ttCutoffs;
+	uint64_t quiescenodes;
 
 	Stats();
 	void update(Stats &stats);
@@ -75,7 +78,9 @@ Stats::Stats() {
 	leafnodes = 0;
 	terminalnodes = 0;
 	cutoffs = 0;
-	transpositions = 0;
+	ttProbes = 0;
+	ttHits = 0;
+	ttCutoffs = 0;
 	quiescenodes = 0;
 }
 
@@ -85,7 +90,9 @@ void Stats::update(Stats &stats) {
 	leafnodes = stats.leafnodes;
 	terminalnodes = stats.terminalnodes;
 	cutoffs = stats.cutoffs;
-	transpositions = stats.transpositions;
+	ttProbes = stats.ttProbes;
+	ttHits = stats.ttHits;
+	ttCutoffs = stats.ttCutoffs;
 	quiescenodes = stats.quiescenodes;
 }
 
@@ -241,7 +248,7 @@ void GameState::displayBoard() {
 }
 
 void GameState::displayPastMoves() {
-	cout << "#PastMoves=[ ";
+	cout << "# PastMoves=[ ";
 	for(auto s : pastMoves) {
 		cout << s << " "; 
 	}
@@ -249,7 +256,7 @@ void GameState::displayPastMoves() {
 }
 
 void GameState::displayMoveOptions() {
-	cout << "#MoveOptions=[ ";
+	cout << "# MoveOptions=[ ";
 	for(auto moveOption : moveOptions) {
 		Move m(getBoard(), moveOption);
 		cout << m.getString() << " ";
@@ -674,6 +681,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		return node;
 	}
 
+	// Base case
 	if (depth <= 0) {
 		node.eval = getQuiesce(gameState, alpha, beta, stats);
 		node.move = 0;
@@ -708,26 +716,29 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		const int childBeta = -alpha;
 
 		unordered_map<unsigned int,transTableEntry>::iterator hi = transTable->end();
+
+		stats->ttProbes++;
 		hi = transTable->find(hash);
 
 		bool found = false;
 
 		if(hi != transTable->end() &&
 			((*hi).second).lock == lock &&
-			((*hi).second).depth >= childDepth &&
 			((*hi).second).valid) {
+				stats->ttHits++;
 
 				const auto& tt = hi->second;
 
-				if (tt.flag == TTFlag::EXACT ||
+				if (tt.depth == childDepth &&
+					(tt.flag == TTFlag::EXACT ||
 					(tt.flag == TTFlag::LOWER_BOUND && tt.eval >= childBeta) ||
-					(tt.flag == TTFlag::UPPER_BOUND && tt.eval <= childAlpha)) {
+					(tt.flag == TTFlag::UPPER_BOUND && tt.eval <= childAlpha))) {
 					analyzedNode.eval = tt.eval;
 					analyzedNode.valid = true;
 					analyzedNode.move = 0;
 					analyzedNode.moveString.clear();
 
-					stats->transpositions++;
+					stats->ttCutoffs++;
 					found = true;
 				}
 		}
@@ -763,25 +774,14 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		}
 
 		gameState->undoMove(move);
-		gameState->calculatePartialOptions(move);
 
 		if (analyzedNode.valid) {
 			anyvalid = true;
 		}
 
-		// Base case
-		if(depth <= 0) {
-			node.valid = true;
-			node.move = 0;
-			node.eval = getQuiesce(gameState, alpha, beta, stats);
-
-			stats->leafnodes++;
-			return node;
-		}
-
 		if((-analyzedNode.eval) > alpha && analyzedNode.valid) {
 
-			if(depth==topdepth)
+			if(depth == topdepth)
 			{
 				Option& o = topOptions->emplace_front();
 				if(!analyzedNode.moveString.empty())
@@ -1075,25 +1075,48 @@ unsigned int GameState::makeBestMove() {
 		++previous;
 	}
 
-	cout << "#PV = [ ";
+	cout << "# PV = [ ";
 	forward_list<string> spath = topOptions.front().path;
 	for(auto s : spath) {
 		cout << s << " ";
 	}
 	cout << "]" << endl;
 
-	cout << "#no. of move options=" << moveOptions.size() << endl;
-	cout << "#total nodes=" << totalstats.totalnodes << endl;
-	cout << "#illegal nodes=" << totalstats.illegalnodes << endl;
-	cout << "#terminal nodes=" << totalstats.terminalnodes << endl;
-	cout << "#leaf nodes=" << totalstats.leafnodes << endl;
-	cout << "#quiesce nodes=" << totalstats.quiescenodes << endl;
-	cout << "#cut-offs=" << totalstats.cutoffs << endl;
-	cout << "#transpositions=" << totalstats.transpositions << endl;
-	cout << "#time elapsed=" << elapsed*1000 << "msecs" << endl;
-	cout << "#knods/s=" << (int)(totalstats.totalnodes)/(elapsed*1000) << endl;
-	
-	
+	const uint64_t searchNodes = totalstats.totalnodes + totalstats.quiescenodes - totalstats.leafnodes;
+	const double knps = searchNodes / (elapsed * 1000);
+	const double ttHitRate = totalstats.ttProbes > 0 ? 100.0 * totalstats.ttHits / totalstats.ttProbes : 0.0;
+	const double ttCutoffRate = totalstats.ttProbes > 0 ? 100.0 * totalstats.ttCutoffs / totalstats.ttProbes : 0.0;
+	const double ttHitUtilization = totalstats.ttHits > 0 ? 100.0 * totalstats.ttCutoffs / totalstats.ttHits : 0.0;
+	const uint64_t internalNodes = totalstats.totalnodes - totalstats.leafnodes - totalstats.illegalnodes - totalstats.terminalnodes;
+	const double internalCutoffRate = internalNodes > 0 ? 100.0 * totalstats.cutoffs / internalNodes : 0.0;
+
+	cout << "# --- Search statistics ---" << endl;
+	cout << format("# Search depth:           {:>12}\n", depth);
+	cout << format("# Alpha-beta nodes:       {:>12}\n", totalstats.totalnodes);
+	cout << format("# Quiescence nodes:       {:>12}\n", totalstats.quiescenodes);
+	cout << format("# Leaf nodes:             {:>12}\n", totalstats.leafnodes);
+	cout << format("# Total search nodes:     {:>12}\n", searchNodes);
+	cout << format("# Illegal moves rejected: {:>12}\n", totalstats.illegalnodes);
+	cout << format("# Terminal nodes:         {:>12}\n", totalstats.terminalnodes);
+	cout << format("# Beta cutoffs:           {:>12}\n", totalstats.cutoffs);
+	cout << format("# Internal nodes:         {:>12}\n", internalNodes);
+	cout << format("# Internal cutoff rate:   {:>11.2f}%\n", internalCutoffRate);
+
+	cout << "# --- Transposition table ---" << endl;
+
+	cout << format("# TT entries:             {:>12}\n", transtable.size());
+	cout << format("# TT hit utilization:     {:>11.2f}%\n", ttHitUtilization);
+	cout << format("# TT probes:              {:>12}\n", totalstats.ttProbes);
+	cout << format("# TT hits:                {:>12}\n", totalstats.ttHits);
+	cout << format("# TT cutoffs:             {:>12}\n", totalstats.ttCutoffs);
+	cout << format("# TT hit rate:            {:>11.2f}%\n", ttHitRate);
+	cout << format("# TT cutoff rate:         {:>11.2f}%\n", ttCutoffRate);
+
+	cout << "# --- Performance ---" << endl;
+
+	cout << format("# Search time:            {:>9.2f} ms\n", elapsed*1000);
+	cout << format("# Search speed:           {:>9.2f} kN/s\n", knps);
+
 	int c = 0;
 	for(const auto& o : topOptions) {
 		cout << "5 " << o.eval << " 0 0 ";

@@ -41,25 +41,25 @@ bool playMove(GameState& game, const string& move) {
 }
 
 int updateGameInfo(GameState& game) {
-	cout << "#calculate options" << endl;
-	game.calculateOptions();
 	game.displayBoard();
 	game.getBoard()->displayWhitePieces();
 	game.getBoard()->displayBlackPieces();
 	game.displayPastMoves();
+	cout << "# Calculating options..." << endl;
+	game.calculateOptions();
 	if(game.getMoveOptions()->empty()) {
 		if(game.getBoard()->getCheckMate()) {
-			cout << "checkmated!!!" << endl;
+			cout << "CHECKMATED!" << endl;
 		}
 		else
-			cout << "draw!!!" << endl;
-	}
-	else {
+			cout << "DRAW!" << endl;
+	} else {
 		game.displayMoveOptions();
 		game.getBoard()->calculateEval();
-		cout << "#Eval=" << ((game.getTurn() == COLOR_WHITE) ? game.getBoard()->getEval() : -game.getBoard()->getEval()) << endl;
-		cout << "#Hash=" << game.getHashKey() << endl;
-		cout << ((game.getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
+		game.calculateHashes();
+		cout << "# Eval=" << ((game.getTurn() == COLOR_WHITE) ? game.getBoard()->getEval() : -game.getBoard()->getEval()) << endl;
+		cout << "# Hash=0x" << std::hex << game.getHashKey() << std::dec << endl;
+		cout << ((game.getTurn() == COLOR_WHITE) ? "# White" : "# Black") << " to move" << endl;
 	}
 	return 0;
 }
@@ -79,7 +79,7 @@ int main() {
 
 	while (getline(cin, move)){
 		if(move.find("protover")==0) {
-			cout << "feature myname=\"Giorgix 2011.09.18\"" << endl;
+			cout << "feature myname=\"Giorgix 2026.11.30\"" << endl;
 			cout << "feature sigint=0" << endl;
 			cout << "feature usermove=1" << endl;
 			cout << "feature variants=\"normal\"" << endl;
@@ -105,13 +105,13 @@ int main() {
 						cout << "move " << move.getString() << endl;
 					}
 					else {
-						cout << "#engine can't make any move!" << endl;
+						cout << "# Engine can't make any move!" << endl;
 						continue;
 					}
 					updateGameInfo(game);
 				}
 			} else {
-				cout << "#Illegal move: " << omove << endl;
+				cout << "# Illegal move: " << omove << endl;
 			}
 			
 		} else if(move.find("force")==0) {
@@ -129,7 +129,7 @@ int main() {
 					cout << "move " << move.getString() << endl;
 				}
 				else {
-					cout << "#engine can't make any move!" << endl;
+					cout << "# Engine can't make any move!" << endl;
 					continue;
 				}
 				updateGameInfo(game);
