@@ -1,4 +1,5 @@
 #include <iostream>
+#include <iomanip>
 #include <iterator>
 #include <cmath>
 #include <ctime>
@@ -791,7 +792,8 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				cout << " [ ";
 				for (const auto& s : o.path)
 					cout << s << " ";
-				cout << "] " << o.eval << endl;
+				float eval = o.eval / 100.0;
+				cout << "] " << showpos << fixed << setprecision(2) << eval << noshowpos << defaultfloat << endl;
 			}
 
 			node.move = moveOption;
@@ -838,7 +840,6 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			return node;
 		}
 		else {
-			cout << "#this case!!! " << endl;
 			node.eval = 0;
 			stats->terminalnodes++;
 			node.move = 0;
@@ -977,7 +978,7 @@ unsigned int GameState::makeBestMove() {
 		else {
 			node = getAlphaBeta(pTestGame, d, oldeval-aspiration, oldeval+aspiration, &topOptions, d, &transtable, &hisheuristics, &stats);
 			if((node.eval > oldeval+aspiration)) {
-				cout << "#recalculating" << endl;
+				cout << "# Recalculating" << endl;
 				testGame = *this;
 				pTestGame = &testGame;
 				pTestGame->calculateOptions();
@@ -991,7 +992,7 @@ unsigned int GameState::makeBestMove() {
 				}
 				node = getAlphaBeta(pTestGame, d, oldeval-aspiration, MAX_EVAL+1000, &topOptions, d, &transtable, &hisheuristics, &stats);
 				if((node.eval < oldeval-aspiration) || (!node.move)) {
-					cout << "#recalculating" << endl;
+					cout << "# Recalculating" << endl;
 					testGame = *this;
 					pTestGame = &testGame;
 					pTestGame->calculateOptions();
@@ -1007,7 +1008,7 @@ unsigned int GameState::makeBestMove() {
 				}
 			}
 			else if((node.eval < oldeval-aspiration) || (!node.move)) {
-				cout << "#recalculating" << endl;
+				cout << "# Recalculating" << endl;
 				testGame = *this;
 				pTestGame = &testGame;
 				pTestGame->calculateOptions();
@@ -1021,7 +1022,7 @@ unsigned int GameState::makeBestMove() {
 				}
 				node = getAlphaBeta(pTestGame, d, -(MAX_EVAL+1000), oldeval+aspiration, &topOptions, d, &transtable, &hisheuristics, &stats);
 				if((node.eval > oldeval+aspiration) || (!node.move)) {
-					cout << "#recalculating" << endl;
+					cout << "# Recalculating" << endl;
 					testGame = *this;
 					pTestGame = &testGame;
 					pTestGame->calculateOptions();
@@ -1051,7 +1052,9 @@ unsigned int GameState::makeBestMove() {
 		best = node.move;
 		totalstats.update(stats);
 
-		cout << "#depth=" << d << ", move=" << m.getString() << ", eval=" << oldeval << ", nodes=" << stats.totalnodes << endl;
+		float eval = oldeval / 100.0;
+		cout << "# depth=" << d << ", move=" << m.getString() << ", eval=" <<
+			showpos << fixed << setprecision(2) << eval << noshowpos << defaultfloat << ", nodes=" << stats.totalnodes << endl;
 	}
 	
 	topOptions.sort(TopOptionsSortPredicate);
@@ -1081,6 +1084,9 @@ unsigned int GameState::makeBestMove() {
 		cout << s << " ";
 	}
 	cout << "]" << endl;
+
+	float eval = (getTurn() == COLOR_WHITE ? topOptions.front().eval : -topOptions.front().eval) / 100.0;
+	cout << "# Eval=" << showpos << fixed << setprecision(2) << eval << noshowpos << defaultfloat << endl;
 
 	const uint64_t searchNodes = totalstats.totalnodes + totalstats.quiescenodes - totalstats.leafnodes;
 	const double knps = searchNodes / (elapsed * 1000);

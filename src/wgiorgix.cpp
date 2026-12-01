@@ -1,4 +1,5 @@
 #include <iostream>
+#include <iomanip>
 #include <string>
 #include <cstdlib>
 #include <sstream>
@@ -66,8 +67,8 @@ void setPosition(GameState& game, const string& moveList, bool display=true) {
 			game.getBoard()->calculateEval();
 
 			if(display) {
-				cout << "#Eval=" << game.getBoard()->getEval() << endl;
-				cout << ((game.getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
+				cout << "# Eval=" << game.getBoard()->getEval() << endl;
+				cout << ((game.getTurn() == COLOR_WHITE) ? "# White" : "# Black") << " to move" << endl;
 			}
 		}
 	}
@@ -81,17 +82,17 @@ int updateGameInfo(GameState& game) {
 	game.displayPastMoves();
 	if(game.getMoveOptions()->empty()) {
 		if(game.getBoard()->getCheckMate()) {
-			cout << "checkmated!!!" << endl;
+			cout << "CHECKMATED!" << endl;
 		}
 		else
-			cout << "draw!!!" << endl;
+			cout << "DRAW!" << endl;
 	}
 	else {
 		game.displayMoveOptions();
 		game.getBoard()->calculateEval();
-		cout << "#Eval=" << ((game.getTurn() == COLOR_WHITE) ? game.getBoard()->getEval() : -game.getBoard()->getEval()) << endl;
-		cout << "#Hash=" << game.getHashKey() << endl;
-		cout << ((game.getTurn() == COLOR_WHITE) ? "#White" : "#Black") << " to move" << endl;
+		float eval = game.getTurn() == COLOR_WHITE ? game.getBoard()->getEval() : -game.getBoard()->getEval();
+		cout << "# Eval=" << showpos << fixed << setprecision(2) << eval / 100.0 << noshowpos << defaultfloat << endl;		cout << "#Hash=" << game.getHashKey() << endl;
+		cout << ((game.getTurn() == COLOR_WHITE) ? "# White" : "# Black") << " to move" << endl;
 	}
 	return 0;
 }

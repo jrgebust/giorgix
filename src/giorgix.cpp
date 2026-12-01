@@ -2,6 +2,7 @@
 #include <string>
 #include <cstdlib>
 #include <cstdio>
+#include <iomanip>
 #include <signal.h>
 
 #include "board.h"
@@ -57,7 +58,9 @@ int updateGameInfo(GameState& game) {
 		game.displayMoveOptions();
 		game.getBoard()->calculateEval();
 		game.calculateHashes();
-		cout << "# Eval=" << ((game.getTurn() == COLOR_WHITE) ? game.getBoard()->getEval() : -game.getBoard()->getEval()) << endl;
+
+		float eval = game.getTurn() == COLOR_WHITE ? game.getBoard()->getEval() : -game.getBoard()->getEval();
+		cout << "# Eval=" << showpos << fixed << setprecision(2) << eval / 100.0 << noshowpos << defaultfloat << endl;
 		cout << "# Hash=0x" << std::hex << game.getHashKey() << std::dec << endl;
 		cout << ((game.getTurn() == COLOR_WHITE) ? "# White" : "# Black") << " to move" << endl;
 	}
