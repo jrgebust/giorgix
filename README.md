@@ -59,6 +59,122 @@ Giorgix can be played directly in a terminal or integrated with graphical chess 
 -   Chess Engine Communication Protocol (CECP).
 -	XBoard / WinBoard (optional graphical interfaces).
 
+## Performance & Validation
+### Move Generation Correctness
+Giorgix uses Perft (Performance Test) to validate the correctness of its move-generation implementation by recursively enumerating legal move paths and comparing the resulting node counts against established reference values.
+
+These tests help verify move legality, castling, en passant, pawn promotion, check evasion, and board state consistency during move execution and reversal.
+
+#### Standard Starting Position
+| Depth | Expected Nodes | Actual Nodes |   Time (ms) | Speed (kN/s) | Result |
+| ----: | -------------: | -----------: | ----------: | -----------: | :----: |
+|     1 |             20 |           20 |       0.398 |        50.25 | PASS |
+|     2 |            400 |          400 |       1.034 |       386.85 | PASS |
+|     3 |          8,902 |        8,902 |      23.708 |       375.49 | PASS |
+|     4 |        197,281 |      197,281 |     455.188 |       433.40 | PASS |
+|     5 |      4,865,609 |    4,865,609 |  13,689.142 |       355.44 | PASS |
+
+#### Kiwipete Position
+| Depth | Expected Nodes | Actual Nodes |   Time (ms) | Speed (kN/s) | Result |
+| ----: | -------------: | -----------: | ----------: | -----------: | :----: |
+|     1 |             48 |           48 |       0.406 |       118.23 | PASS |
+|     2 |          2,039 |        2,039 |       8.493 |       240.08 | PASS |
+|     3 |         97,862 |       97,862 |     384.525 |       254.50 | PASS |
+|     4 |      4,085,603 |    4,085,603 |  15,086.890 |       270.80 | PASS |
+|     5 |    193,690,890 |  193,690,890 | 803,057.390 |       241.19 | PASS |
+
+#### Rook and Pawn Endgame Position
+| Depth | Expected Nodes | Actual Nodes |   Time (ms) | Speed (kN/s) | Result |
+| ----: | -------------: | -----------: | ----------: | -----------: | :----: |
+|     1 |             14 |           14 |       0.090 |       155.56 | PASS |
+|     2 |            191 |          191 |       0.665 |       287.22 | PASS |
+|     3 |          2,812 |        2,812 |       5.971 |       470.94 | PASS |
+|     4 |         43,238 |       43,238 |      97.305 |       444.36 | PASS |
+|     5 |        674,624 |      674,624 |   1,325.308 |       509.03 | PASS |
+
+#### Promotions and Check Evasions Position
+| Depth | Expected Nodes | Actual Nodes |   Time (ms) | Speed (kN/s) | Result |
+| ----: | -------------: | -----------: | ----------: | -----------: | :----: |
+|     1 |              6 |            6 |       0.089 |        67.42 | PASS |
+|     2 |            264 |          264 |       1.459 |       180.95 | PASS |
+|     3 |          9,467 |        9,467 |      35.314 |       268.08 | PASS |
+|     4 |        422,333 |      422,333 |   1,473.743 |       286.57 | PASS |
+|     5 |     15,833,292 |   15,833,292 |  57,578.635 |       274.99 | PASS |
+
+#### Promotions and Check Evasions Mirrored Position
+| Depth | Expected Nodes | Actual Nodes |   Time (ms) | Speed (kN/s) | Result |
+| ----: | -------------: | -----------: | ----------: | -----------: | :----: |
+|     1 |              6 |            6 |       0.085 |        70.59 | PASS |
+|     2 |            264 |          264 |       1.197 |       220.55 | PASS |
+|     3 |          9,467 |        9,467 |      34.915 |       271.14 | PASS |
+|     4 |        422,333 |      422,333 |   1,488.221 |       283.79 | PASS |
+|     5 |     15,833,292 |   15,833,292 |  56,912.252 |       278.20 | PASS |
+
+#### Tactical Middlegame Position
+| Depth | Expected Nodes | Actual Nodes |   Time (ms) | Speed (kN/s) | Result |
+| ----: | -------------: | -----------: | ----------: | -----------: | :----: |
+|     1 |           44 |             44 |       0.296 |       148.65 | PASS |
+|     2 |        1,486 |          1,486 |       5.826 |       255.06 | PASS |
+|     3 |       62,379 |         62,379 |     223.082 |       279.62 | PASS |
+|     4 |    2,103,487 |      2,103,487 |   6,820.963 |       308.39 | PASS |
+|     5 |   89,941,194 |     89,941,194 | 329,986.699 |       272.56 | PASS |
+
+#### Complex Middlegame Position
+| Depth | Expected Nodes | Actual Nodes |   Time (ms) | Speed (kN/s) | Result |
+| ----: | -------------: | -----------: | ----------: | -----------: | :----: |
+|     1 |           46 |             46 |       0.345 |       133.33 | PASS |
+|     2 |        2,079 |          2,079 |       8.456 |       245.86 | PASS |
+|     3 |       89,890 |         89,890 |     311.901 |       288.20 | PASS |
+|     4 |    3,894,594 |      3,894,594 |  13,574.400 |       286.90 | PASS |
+|     5 |  164,075,551 |    164,075,551 | 561,386.357 |       292.27 | PASS |
+
+### Core Engine Microbenchmarks
+
+The following microbenchmarks measure the execution time of fundamental engine operations, including game state management and move generation.
+
+|                   Operation |                           Method | Avg. Time (µs) |
+|                        :--- |                             :--- |           ---: |
+|             Game state copy |     `GameState` copy constructor |          4.215 |
+| Move execution and reversal | `makeBlindMove()` + `undoMove()` |          4.130 |
+|        Full move generation |             `calculateOptions()` |          5.335 |
+| Incremental move generation |      `calculatePartialOptions()` |      **2.184** |
+
+Incremental move generation selectively recalculates move options for affected pieces rather than recomputing the
+entire board.
+
+This approach achieves a **2.44× speedup** over full move generation, representing a **59.1% reduction in execution
+time**.
+
+### Search Optimization Effectiveness
+
+Giorgix implements several search optimization techniques to reduce the number of explored nodes and improve search
+efficiency.
+
+The following benchmarks evaluate the cumulative impact of each optimization using the same position, search depth,
+and execution environment.
+
+|  Search Configuration | Nodes | Time (ms) | Node Reduction | Speedup |
+|                  :--- |  ---: |      ---: |           ---: |    ---: |
+|   Alpha-beta baseline |   TBD |       TBD |              — |   1.00× |
+| + Move ordering | TBD |   TBD |       TBD |            TBD |     TBD |
+| + Transposition table |   TBD |       TBD |            TBD |     TBD |
+|   + History heuristic |   TBD |       TBD |            TBD |     TBD |
+
+All configurations use the same evaluation function and quiescence search implementation to ensure a consistent
+comparison.
+
+Node reduction and speedup are calculated relative to the alpha-beta baseline.
+
+### Benchmark Environment
+
+- CPU: Intel Core i7-7820HQ CPU @ 2.90 Ghz, 4 cores.
+- OS: Ubuntu 24.04 (WSL2)
+- Compiler: GCC 13.3.0
+- Language standard: C++23
+- Optimization level: -O3
+- Search threads: 1
+- Build configuration: Release
+
 ## Building
 
 ### Requirements

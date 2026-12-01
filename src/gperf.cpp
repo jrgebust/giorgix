@@ -242,7 +242,7 @@ int main(int, char **) {
 	}
 	cout << "=======================================" << endl;
 
-	correctness_depth = 4;
+	//correctness_depth = 4;
 	game.setFEN("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
 	cout << "Starting perft correctness test for 2. KiwiPete Position..." << endl;
 	if(iterativePerft(game, correctness_depth, kiwipete_expected)) {
