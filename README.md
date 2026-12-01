@@ -141,3 +141,10 @@ The project continues to evolve with an emphasis on improving playing strength, 
 
 -   **2011:** Initial development as a personal exploration of chess programming and clasic artificial intelligence.
 -   **2026:** Development resumed, with an emphasis on modern C++, performance optimization, and search improvements.
+
+## License
+
+Copyright (C) 2011–2026 Jorge Bustamante.
+
+Giorgix is licensed under the GNU General Public License v3.0.
+See the [LICENSE](LICENSE) file for details.

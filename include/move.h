@@ -1,3 +1,6 @@
+// Copyright (C) 2011-2026 Jorge Bustamante
+// SPDX-License-Identifier: GPL-3.0-only
+
 #ifndef MOVE_H
 #define MOVE_H
 
