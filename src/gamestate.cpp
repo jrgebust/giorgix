@@ -13,6 +13,7 @@
 #include <random>
 #include <cassert>
 #include <format>
+#include <chrono>
 
 #include "gamestate.h"
 #include "board.h"
@@ -38,6 +39,8 @@ struct transTableEntry {
 	bool valid;
 };
 
+
+
 class Compare {
 	public:
     bool operator()(Move* m1, Move* m2) { return m1->getEval() >= m2->getEval(); }
@@ -57,6 +60,7 @@ unsigned int GameState::lockbitstrings[1000];
 unordered_map <unsigned int, transTableEntry> transtable;
 typedef pair <unsigned int, int> int_pair;
 typedef pair <unsigned int, transTableEntry> tentry_pair;
+std::chrono::steady_clock::time_point searchStart;
 
 struct Stats{
 	uint64_t totalnodes;
@@ -792,8 +796,15 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				cout << " [ ";
 				for (const auto& s : o.path)
 					cout << s << " ";
-				float eval = o.eval / 100.0;
+				float eval = (getTurn() == COLOR_WHITE ? o.eval : -o.eval) / 100.0;
+
 				cout << "] " << showpos << fixed << setprecision(2) << eval << noshowpos << defaultfloat << endl;
+				const uint64_t searchNodes = stats->totalnodes + stats->quiescenodes - stats->leafnodes;
+				auto elapsed = std::chrono::duration_cast<std::chrono::duration<int64_t, std::centi>>(std::chrono::steady_clock::now() - searchStart).count();
+				cout << depth << " " << (getTurn() == COLOR_WHITE ? o.eval : -o.eval) << " " << elapsed << " " << searchNodes;
+				for (const auto& s : o.path)
+					cout << " " << s;
+				cout << endl;
 			}
 
 			node.move = moveOption;
@@ -971,6 +982,7 @@ unsigned int GameState::makeBestMove() {
 		}
 
 		t1 = clock();
+		searchStart = std::chrono::steady_clock::now();
 
 		if(d <= 1) {
 			node = getAlphaBeta(pTestGame, d, -(MAX_EVAL+1000), MAX_EVAL+1000, &topOptions, d, &transtable, &hisheuristics, &stats);
@@ -1052,7 +1064,7 @@ unsigned int GameState::makeBestMove() {
 		best = node.move;
 		totalstats.update(stats);
 
-		float eval = oldeval / 100.0;
+		float eval = (getTurn() == COLOR_WHITE ? oldeval : -oldeval) / 100.0;
 		cout << "# depth=" << d << ", move=" << m.getString() << ", eval=" <<
 			showpos << fixed << setprecision(2) << eval << noshowpos << defaultfloat << ", nodes=" << stats.totalnodes << endl;
 	}
@@ -1122,16 +1134,6 @@ unsigned int GameState::makeBestMove() {
 
 	cout << format("# Search time:            {:>9.2f} ms\n", elapsed*1000);
 	cout << format("# Search speed:           {:>9.2f} kN/s\n", knps);
-
-	int c = 0;
-	for(const auto& o : topOptions) {
-		cout << "5 " << o.eval << " 0 0 ";
-		for(auto s : o.path) {
-			cout << s << " ";
-		}
-		cout << endl;
-		c++;
-	}
 
 	if(!best) {
 		 return 0;
