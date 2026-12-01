@@ -793,12 +793,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 					o.path = analyzedNode.moveString;
 				o.path.push_front(move->getString());
 				o.eval = -analyzedNode.eval;
-				cout << " [ ";
-				for (const auto& s : o.path)
-					cout << s << " ";
-				float eval = (getTurn() == COLOR_WHITE ? o.eval : -o.eval) / 100.0;
 
-				cout << "] " << showpos << fixed << setprecision(2) << eval << noshowpos << defaultfloat << endl;
 				const uint64_t searchNodes = stats->totalnodes + stats->quiescenodes - stats->leafnodes;
 				auto elapsed = std::chrono::duration_cast<std::chrono::duration<int64_t, std::centi>>(std::chrono::steady_clock::now() - searchStart).count();
 				cout << depth << " " << (getTurn() == COLOR_WHITE ? o.eval : -o.eval) << " " << elapsed << " " << searchNodes;
