@@ -29,6 +29,7 @@ struct MoveNode {
 	forward_list<string> moveString;
 	int eval;
 	bool valid;
+	uint16_t bestMove = 0;
 };
 
 struct Option {
@@ -73,7 +74,7 @@ public:
 	void addMoveOptions(unsigned int move);
 	void removeMoveOptions(unsigned int move);
 	vector<unsigned int>* getMoveOptions();
-	void orderList(unordered_map<unsigned int,int>* hisheuristics);
+	void orderList(unordered_map<unsigned int,int>* hisheuristics, uint16_t ttMove = 0);
 	void orderQuiesceList();
 
 	bool makeMove(Move* move, bool validate=true);

@@ -17,6 +17,8 @@
 #include <cassert>
 #include <format>
 #include <chrono>
+#include <limits>
+#include <cstdint>
 
 #include "gamestate.h"
 #include "board.h"
@@ -40,6 +42,7 @@ struct transTableEntry {
 	int eval;
 	TTFlag flag;
 	bool valid;
+	uint16_t bestMove = 0;
 };
 
 
@@ -582,10 +585,18 @@ void GameState::orderQuiesceList() {
 	sort(moveOptions.begin(), moveOptions.end(), MyDataSortPredicate);
 }
 
-void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics) {
+void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics, uint16_t ttMove) {
 	unsigned int val;
 	
 	for(auto& moveOption : moveOptions) {
+		// Give the TT move highest priority
+		if (ttMove != 0 &&
+			(moveOption & 0xFFFFu) == ttMove) {
+
+			moveOption = (moveOption & 0xFFFFu) | 0xFFFF0000u;
+			continue;
+		}
+
 		Move move(getBoard(), moveOption);
 		Move *m = &move;
 		val = 32000;
@@ -681,7 +692,11 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	
 	bool betaCutoff = false;
 
+	uint16_t bestMove = 0;
+	int bestScore = std::numeric_limits<int>::min();
+
 	node.move = 0;
+	node.bestMove = 0;
 
 	// Increment total node count
 	stats->totalnodes++;
@@ -712,7 +727,22 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	 * continue modifying the original moveOptions list
 	 */
 	if (gameState->searchConfig.moveOrdering) {
-		gameState->orderList(gameState->searchConfig.historyHeuristic ? hisheuristics : nullptr);
+		uint16_t ttMove = 0;
+
+		if (gameState->searchConfig.transpositionTable) {
+			gameState->calculateHashes();
+
+			const auto it = transTable->find(gameState->getHashKey());
+
+			if (it != transTable->end() &&
+				it->second.lock == gameState->getHashLock() &&
+				it->second.valid) {
+
+				ttMove = it->second.bestMove;
+			}
+		}
+
+		gameState->orderList(gameState->searchConfig.historyHeuristic ? hisheuristics : nullptr, ttMove);
 	}
 
  	sortedList = gameState->moveOptions;
@@ -726,8 +756,10 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		const bool isCapture = move->getNewSquare()->getPiece() != nullptr;
 		const bool isEnPassant = move->getOldSquare()->getPiece()->getType() == TYPE_PAWN &&
 		gameState->getSquareEnPassant() == move->getNewSquare();
+		const bool isPromotion = move->getOldSquare()->getPiece()->getType() == TYPE_PAWN &&
+			(move->getNewSquare()->getY() == 7 || move->getNewSquare()->getY() == 0);
 
-		const bool isQuiet = !isCapture && !isEnPassant;
+		const bool isQuiet = !isCapture && !isEnPassant && !isPromotion;
 
 		gameState->makeBlindMove(move);
 		gameState->calculatePartialOptions(move);
@@ -763,6 +795,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 						analyzedNode.eval = tt.eval;
 						analyzedNode.valid = true;
 						analyzedNode.move = 0;
+						analyzedNode.bestMove = tt.bestMove;
 						analyzedNode.moveString.clear();
 
 						stats->ttCutoffs++;
@@ -774,7 +807,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		if(!found) {
 			analyzedNode = getAlphaBeta(gameState, childDepth, childAlpha, childBeta, topOptions, topdepth, transTable, hisheuristics, stats);
 
-			if(analyzedNode.valid) {
+			if(analyzedNode.valid && gameState->searchConfig.transpositionTable) {
 				TTFlag flag;
 
 				if (analyzedNode.eval <= childAlpha)
@@ -789,6 +822,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				entry.depth = childDepth;
 				entry.flag = flag;
 				entry.valid = true;
+				entry.bestMove = analyzedNode.bestMove;
 
 				if (gameState->searchConfig.transpositionTable) {
 					// Basic depth-preferred replacement
@@ -807,6 +841,14 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 		if (analyzedNode.valid) {
 			anyvalid = true;
+
+			// Track the best move independently of alpha
+			const int score = -analyzedNode.eval;
+
+			if (score > bestScore) {
+				bestScore = score;
+				bestMove = static_cast<uint16_t>(moveOption & 0xFFFFu);
+			}
 		}
 
 		if((-analyzedNode.eval) > alpha && analyzedNode.valid) {
@@ -873,6 +915,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 	node.eval = betaCutoff ? beta : alpha;
 	node.valid = true;
+	node.bestMove = bestMove;
 	return node;
 }
 
