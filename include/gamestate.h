@@ -35,6 +35,10 @@ struct MoveNode {
 struct Option {
 	forward_list<string> path;
 	int eval;
+	unsigned int depth;
+	uint64_t nodes;
+
+	void send();
 };
 
 struct SearchConfig {

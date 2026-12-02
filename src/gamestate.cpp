@@ -44,6 +44,38 @@ struct transTableEntry {
 	TTFlag flag;
 	bool valid;
 	uint16_t bestMove = 0;
+
+	[[nodiscard]] bool canCutoff(int searchDepth, int alpha, int beta) const noexcept {
+		if (depth < searchDepth)
+			return false;
+
+		switch (flag) {
+			case TTFlag::EXACT:
+				return true;
+
+			case TTFlag::LOWER_BOUND:
+				return eval >= beta;
+
+			case TTFlag::UPPER_BOUND:
+				return eval <= alpha;
+		}
+
+		return false;
+	}
+
+	[[nodiscard]] static constexpr TTFlag calculateFlag(int eval, int alpha, int beta) noexcept {
+		if (eval <= alpha)
+			return TTFlag::UPPER_BOUND;
+
+		if (eval >= beta)
+			return TTFlag::LOWER_BOUND;
+
+		return TTFlag::EXACT;
+	}
+
+	[[nodiscard]] bool canReplace(const transTableEntry& entry) const noexcept {
+		return lock != entry.lock || depth <= entry.depth;
+	}
 };
 
 
@@ -106,6 +138,14 @@ void Stats::update(Stats &stats) {
 	ttProbes += stats.ttProbes;
 	ttHits += stats.ttHits;
 	ttCutoffs += stats.ttCutoffs;
+}
+
+void Option::send() {
+	auto elapsed = std::chrono::duration_cast<std::chrono::duration<int64_t, std::centi>>(std::chrono::steady_clock::now() - searchStart).count();
+	cout << depth << " " << eval << " " << elapsed << " " << nodes;
+	for (const auto& moveStr : path)
+		cout << " " << moveStr;
+	cout << endl;
 }
 
 GameState::GameState() {
@@ -770,9 +810,9 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		const int childAlpha = -beta;
 		const int childBeta = -alpha;
 
-		unordered_map<unsigned int,transTableEntry>::iterator hi = transTable->end();
+		auto hi = transTable->end();
 
-		bool found = false;
+		bool foundInTT = false;
 
 		if (gameState->searchConfig.transpositionTable) {
 			gameState->calculateHashes();
@@ -783,17 +823,13 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			hi = transTable->find(hash);
 
 
-			if(hi != transTable->end() &&
-				((*hi).second).lock == lock &&
-				((*hi).second).valid) {
+			if(hi != transTable->end()) {
+				const auto& tt = hi->second;
+
+				if(tt.valid && tt.lock == lock) {
 					stats->ttHits++;
 
-					const auto& tt = hi->second;
-
-					if (tt.depth >= childDepth &&
-						(tt.flag == TTFlag::EXACT ||
-						(tt.flag == TTFlag::LOWER_BOUND && tt.eval >= childBeta) ||
-						(tt.flag == TTFlag::UPPER_BOUND && tt.eval <= childAlpha))) {
+					if (tt.canCutoff(childDepth, childAlpha, childBeta)) {
 						analyzedNode.eval = tt.eval;
 						analyzedNode.valid = true;
 						analyzedNode.move = 0;
@@ -801,40 +837,27 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 						analyzedNode.moveString.clear();
 
 						stats->ttCutoffs++;
-						found = true;
+						foundInTT = true;
 					}
+				}
 			}
 		}
 
-		if(!found) {
+		if(!foundInTT) {
 			analyzedNode = getAlphaBeta(gameState, childDepth, childAlpha, childBeta, topOptions, topdepth, transTable, hisheuristics, stats);
 
 			if(analyzedNode.valid && gameState->searchConfig.transpositionTable) {
-				TTFlag flag;
-
-				if (analyzedNode.eval <= childAlpha)
-					flag = TTFlag::UPPER_BOUND;
-				else if (analyzedNode.eval >= childBeta)
-					flag = TTFlag::LOWER_BOUND;
-				else
-					flag = TTFlag::EXACT;
-
 				entry.eval = analyzedNode.eval;
 				entry.lock = lock;
 				entry.depth = childDepth;
-				entry.flag = flag;
+				entry.flag = transTableEntry::calculateFlag(analyzedNode.eval, childAlpha, childBeta);
 				entry.valid = true;
 				entry.bestMove = analyzedNode.bestMove;
 
-				if (gameState->searchConfig.transpositionTable) {
-					// Basic depth-preferred replacement
-					auto it = transTable->find(hash);
-					if (it == transTable->end() ||
-						it->second.lock != lock ||
-						it->second.depth <= childDepth) {
-
-						(*transTable)[hash] = entry;
-					}
+				// Basic depth-preferred replacement
+				auto it = transTable->find(hash);
+				if (it == transTable->end() || it->second.canReplace(entry)) {
+					transTable->insert_or_assign(hash, entry);
 				}
 			}
 		}
@@ -854,21 +877,16 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		}
 
 		if((-analyzedNode.eval) > alpha && analyzedNode.valid) {
+			// Add move to topOption
+			if(depth == topdepth) {
+				auto& option = topOptions->emplace_front();
+				option.depth = depth;
+				option.path = analyzedNode.moveString;
+				option.path.push_front(move->getString());
+				option.eval = getTurn() == COLOR_WHITE ? -analyzedNode.eval : analyzedNode.eval;
+				option.nodes = stats->totalnodes + stats->quiescenodes - stats->leafnodes;
 
-			if(depth == topdepth)
-			{
-				Option& o = topOptions->emplace_front();
-				if(!analyzedNode.moveString.empty())
-					o.path = analyzedNode.moveString;
-				o.path.push_front(move->getString());
-				o.eval = -analyzedNode.eval;
-
-				const uint64_t searchNodes = stats->totalnodes + stats->quiescenodes - stats->leafnodes;
-				auto elapsed = std::chrono::duration_cast<std::chrono::duration<int64_t, std::centi>>(std::chrono::steady_clock::now() - searchStart).count();
-				cout << depth << " " << (getTurn() == COLOR_WHITE ? o.eval : -o.eval) << " " << elapsed << " " << searchNodes;
-				for (const auto& s : o.path)
-					cout << " " << s;
-				cout << endl;
+				option.send();
 			}
 
 			node.move = moveOption;
@@ -878,6 +896,8 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			node.moveString.push_front(move->getString());
 
 			alpha = -analyzedNode.eval;
+
+			// Check if this is a alpha-beta cutoff
 			if(alpha >= beta) {
 				stats->cutoffs++;
 				betaCutoff = true;
@@ -891,28 +911,23 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 					history += bonus - (history * bonus) / searchConfig.historyMaxScore;
 				}
 
+				// No need to continue checking other move options since this is a cutoff
 				break;
 			}
 		}
 	}
-		
+
+	// Validate terminal node (checkmate or stalemate)
 	if(!anyvalid) {
-		// Validate terminal node (checkmate or draw)
+		stats->terminalnodes++;
+		node.move = 0;
+		node.valid = true;
+
 		Piece* king = gameState->getBoard()->getKing(gameState->getTurn());
-		if(!king->getSquare()->getAttackingPieces(gameState->getOppTurn()).empty()) {
-			node.eval = -(MAX_EVAL+depth);
-			stats->terminalnodes++;
-			node.move = 0;
-			node.valid = true;
-			return node;
-		}
-		else {
-			node.eval = 0;
-			stats->terminalnodes++;
-			node.move = 0;
-			node.valid = true;
-			return node;
-		}
+		bool kingIsAttacked = !king->getSquare()->getAttackingPieces(gameState->getOppTurn()).empty();
+		node.eval = kingIsAttacked ? -(MAX_EVAL + depth) : 0;
+
+		return node;
 	}
 
 	node.eval = betaCutoff ? beta : alpha;
@@ -1040,8 +1055,7 @@ unsigned int GameState::makeBestMove(unsigned int depth) {
 
 		if(d <= 1) {
 			node = getAlphaBeta(pTestGame, d, -(MAX_EVAL+1000), MAX_EVAL+1000, &topOptions, d, &transtable, &hisheuristics, &stats);
-		}
-		else {
+		} else {
 			node = getAlphaBeta(pTestGame, d, oldeval-aspiration, oldeval+aspiration, &topOptions, d, &transtable, &hisheuristics, &stats);
 			if((node.eval > oldeval+aspiration)) {
 				cout << "# Recalculating" << endl;
@@ -1145,14 +1159,12 @@ unsigned int GameState::makeBestMove(unsigned int depth) {
 	}
 
 	cout << "# PV = [ ";
-	forward_list<string> spath = topOptions.front().path;
-	for(auto s : spath) {
-		cout << s << " ";
+	auto topOption = topOptions.front();
+	for(auto moveStr : topOption.path) {
+		cout << moveStr << " ";
 	}
 	cout << "]" << endl;
-
-	float eval = (getTurn() == COLOR_WHITE ? topOptions.front().eval : -topOptions.front().eval) / 100.0;
-	cout << "# Eval=" << showpos << fixed << setprecision(2) << eval << noshowpos << defaultfloat << endl;
+	cout << "# Eval=" << showpos << fixed << setprecision(2) << topOption.eval / 100.0 << noshowpos << defaultfloat << endl;
 
 	const uint64_t searchNodes = totalstats.totalnodes + totalstats.quiescenodes - totalstats.leafnodes;
 	const double knps = searchNodes / (elapsed * 1000);
