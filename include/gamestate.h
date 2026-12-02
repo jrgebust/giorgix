@@ -42,9 +42,10 @@ struct Option {
 };
 
 struct SearchConfig {
-    bool moveOrdering = true;
-    bool transpositionTable = true;
-    bool historyHeuristic = true;
+	bool moveOrdering = true;
+	bool transpositionTable = true;
+	bool historyHeuristic = true;
+	bool principalVariation = true;
 
 	int historyMaxBonus = 15;
 	int historyMaxScore = 1024;

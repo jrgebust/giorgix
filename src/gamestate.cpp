@@ -111,6 +111,8 @@ struct Stats{
 	uint64_t ttHits;
 	uint64_t ttCutoffs;
 	uint64_t quiescenodes;
+	uint64_t pvsNullWindowSearches;
+	uint64_t pvsResearches;
 
 	Stats();
 	void update(Stats &stats);
@@ -126,6 +128,8 @@ Stats::Stats() {
 	ttHits = 0;
 	ttCutoffs = 0;
 	quiescenodes = 0;
+	pvsNullWindowSearches = 0;
+	pvsResearches = 0;
 }
 
 void Stats::update(Stats &stats) {
@@ -138,6 +142,8 @@ void Stats::update(Stats &stats) {
 	ttProbes += stats.ttProbes;
 	ttHits += stats.ttHits;
 	ttCutoffs += stats.ttCutoffs;
+	pvsNullWindowSearches += stats.pvsNullWindowSearches;
+	pvsResearches += stats.pvsResearches;
 }
 
 void Option::send() {
@@ -791,6 +797,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 	// Get into the alpha-beta base algorithm
 	bool anyvalid = false;
+	bool firstMove = true;
 	for(auto moveOption : sortedList) {
 		Move m(gameState->getBoard(), moveOption);
 		Move* move = &m;
@@ -806,10 +813,10 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		gameState->makeBlindMove(move);
 		gameState->calculatePartialOptions(move);
 
+		const bool usePVS = gameState->searchConfig.principalVariation && !firstMove && beta - alpha > 1;
 		const int childDepth = depth - 1;
-		const int childAlpha = -beta;
-		const int childBeta = -alpha;
-
+		int childAlpha = usePVS ? -alpha - 1 : -beta;
+		int childBeta = -alpha;
 		auto hi = transTable->end();
 
 		bool foundInTT = false;
@@ -844,20 +851,66 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		}
 
 		if(!foundInTT) {
-			analyzedNode = getAlphaBeta(gameState, childDepth, childAlpha, childBeta, topOptions, topdepth, transTable, hisheuristics, stats);
+			if(!usePVS) {
+				analyzedNode = getAlphaBeta(gameState, childDepth, childAlpha, childBeta, topOptions, topdepth, transTable, hisheuristics, stats);
 
-			if(analyzedNode.valid && gameState->searchConfig.transpositionTable) {
-				entry.eval = analyzedNode.eval;
-				entry.lock = lock;
-				entry.depth = childDepth;
-				entry.flag = transTableEntry::calculateFlag(analyzedNode.eval, childAlpha, childBeta);
-				entry.valid = true;
-				entry.bestMove = analyzedNode.bestMove;
+				if(analyzedNode.valid && gameState->searchConfig.transpositionTable) {
+					entry.eval = analyzedNode.eval;
+					entry.lock = lock;
+					entry.depth = childDepth;
+					entry.flag = transTableEntry::calculateFlag(analyzedNode.eval, childAlpha, childBeta);
+					entry.valid = true;
+					entry.bestMove = analyzedNode.bestMove;
 
-				// Basic depth-preferred replacement
-				auto it = transTable->find(hash);
-				if (it == transTable->end() || it->second.canReplace(entry)) {
-					transTable->insert_or_assign(hash, entry);
+					// Basic depth-preferred replacement
+					auto it = transTable->find(hash);
+					if (it == transTable->end() || it->second.canReplace(entry)) {
+						transTable->insert_or_assign(hash, entry);
+					}
+				}
+			} else {
+				stats->pvsNullWindowSearches++;
+
+				childAlpha = -alpha - 1;
+				analyzedNode = getAlphaBeta(gameState, childDepth, childAlpha, childBeta, topOptions, topdepth, transTable, hisheuristics, stats);
+
+				if(analyzedNode.valid && gameState->searchConfig.transpositionTable) {
+					entry.eval = analyzedNode.eval;
+					entry.lock = lock;
+					entry.depth = childDepth;
+					entry.flag = transTableEntry::calculateFlag(analyzedNode.eval, childAlpha, childBeta);
+					entry.valid = true;
+					entry.bestMove = analyzedNode.bestMove;
+
+					// Basic depth-preferred replacement
+					auto it = transTable->find(hash);
+					if (it == transTable->end() || it->second.canReplace(entry)) {
+						transTable->insert_or_assign(hash, entry);
+					}
+				}
+
+				int eval = -analyzedNode.eval;
+				if (analyzedNode.valid && eval > alpha && eval < beta) {
+					stats->pvsResearches++;
+
+					childAlpha = -beta;
+
+					analyzedNode = getAlphaBeta(gameState, childDepth, childAlpha, childBeta, topOptions, topdepth, transTable, hisheuristics, stats);
+
+					if(analyzedNode.valid && gameState->searchConfig.transpositionTable) {
+						entry.eval = analyzedNode.eval;
+						entry.lock = lock;
+						entry.depth = childDepth;
+						entry.flag = transTableEntry::calculateFlag(analyzedNode.eval, childAlpha, childBeta);
+						entry.valid = true;
+						entry.bestMove = analyzedNode.bestMove;
+
+						// Basic depth-preferred replacement
+						auto it = transTable->find(hash);
+						if (it == transTable->end() || it->second.canReplace(entry)) {
+							transTable->insert_or_assign(hash, entry);
+						}
+					}
 				}
 			}
 		}
@@ -865,6 +918,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		gameState->undoMove(move);
 
 		if (analyzedNode.valid) {
+			firstMove = false;
 			anyvalid = true;
 
 			// Track the best move independently of alpha
@@ -930,7 +984,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		return node;
 	}
 
-	node.eval = betaCutoff ? beta : alpha;
+	node.eval = bestScore;
 	node.valid = true;
 	node.bestMove = bestMove;
 	return node;
@@ -945,10 +999,17 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta, Stats* stat
 
 	stats->quiescenodes++;
 
+	const int originalAlpha = alpha;
+	int bestScore = std::numeric_limits<int>::min();
 	int stand_pat = 0;
+	bool deltaPruned = false;
+
 	if (!inCheck) {
+
 		gameState->getBoard()->calculateEval();
 		stand_pat = gameState->getBoard()->getEval();
+
+		bestScore = stand_pat;
 
 		if(stand_pat >= beta)
 			return beta;
@@ -966,53 +1027,75 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta, Stats* stat
 	for(auto moveOption : sortedList) {
 		Move m(gameState->getBoard(), moveOption);
 		move = &m;
-		if(inCheck || move->getNewSquare()->getPiece() ||
-			(move->getOldSquare()->getPiece()->getType() == TYPE_PAWN && gameState->getSquareEnPassant() == move->getNewSquare())) {
-			if (!inCheck) {
-				if(move->getNewSquare()->getPiece()) {
-					if(stand_pat + move->getNewSquare()->getPiece()->getAbsoluteValue() + 200 < alpha) {
-						continue;
-					}
-				}
-				else if (move->getOldSquare()->getPiece()->getType() == TYPE_PAWN && gameState->getSquareEnPassant() == move->getNewSquare()) {
-					if(stand_pat + 300 < alpha) {
-						continue;
-					}
+
+		const bool isPawn = move->getOldSquare()->getPiece()->getType() == TYPE_PAWN;
+		const bool isCapture = move->getNewSquare()->getPiece() != nullptr;
+		const bool isEnPassant = isPawn && gameState->getSquareEnPassant() == move->getNewSquare();
+		const bool isPromotion = isPawn && (move->getNewSquare()->getY() == 7 || move->getNewSquare()->getY() == 0);
+
+		// Only search tactical moves unless in check
+		if (!inCheck && !isCapture && !isEnPassant && !isPromotion)
+			continue;
+
+		// Delta pruning
+		if (!inCheck && !isPromotion) {
+			if (isCapture) {
+				if (stand_pat +
+					move->getNewSquare()->getPiece()->getAbsoluteValue() +
+					200 < alpha) {
+					deltaPruned = true;
+					continue;
 				}
 			}
+			else if (isEnPassant) {
+				if (stand_pat + 300 < alpha) {
+					deltaPruned = true;
+					continue;
+				}
+			}
+		}
+
 					
-			gameState->makeBlindMove(move);
-			gameState->calculatePartialOptions(move);
+		gameState->makeBlindMove(move);
+		gameState->calculatePartialOptions(move);
 
-			// Check whether the player who just moved left their own king in check
-			Piece* king = gameState->getBoard()->getKing(gameState->getOppTurn());
-			bool illegal = !king->getSquare()->getAttackingPieces(gameState->getTurn()).empty();
+		// Check whether the player who just moved left their own king in check
+		Piece* king = gameState->getBoard()->getKing(gameState->getOppTurn());
+		bool illegal = !king->getSquare()->getAttackingPieces(gameState->getTurn()).empty();
 
-			if (illegal) {
-				gameState->undoMove(move);
-
-				stats->illegalnodes++;
-				continue;
-			}
-
-			anyLegalMove = true;
-			int score = -getQuiesce(gameState, -beta, -alpha, stats);
-
+		if (illegal) {
 			gameState->undoMove(move);
 
-			if(score >= beta) {
-				return beta;
-			}
-			if(score > alpha)
-				alpha = score;
+			stats->illegalnodes++;
+			continue;
 		}
+
+		anyLegalMove = true;
+		int score = -getQuiesce(gameState, -beta, -alpha, stats);
+
+		gameState->undoMove(move);
+
+		bestScore = std::max(bestScore, score);
+
+		if(score >= beta) {
+			return beta;
+		}
+		if(score > alpha)
+			alpha = score;
+
 	}
 
+	// Checkmate
 	if (inCheck && !anyLegalMove) {
 		return -MAX_EVAL;
 	}
 
-	return alpha;
+	// Avoid returning an overly tight fail-low bound
+	// when moves were skipped by delta pruning
+	if (deltaPruned && bestScore <= originalAlpha)
+		return originalAlpha;
+
+	return bestScore;
 }
 
 unsigned int GameState::makeBestMove(unsigned int depth) {
@@ -1173,33 +1256,37 @@ unsigned int GameState::makeBestMove(unsigned int depth) {
 	const double ttHitUtilization = totalstats.ttHits > 0 ? 100.0 * totalstats.ttCutoffs / totalstats.ttHits : 0.0;
 	const uint64_t internalNodes = totalstats.totalnodes - totalstats.leafnodes - totalstats.illegalnodes - totalstats.terminalnodes;
 	const double internalCutoffRate = internalNodes > 0 ? 100.0 * totalstats.cutoffs / internalNodes : 0.0;
+	const double pvsResearchRate = totalstats.pvsNullWindowSearches > 0 ? 100.0 * totalstats.pvsResearches / totalstats.pvsNullWindowSearches : 0.0;
 
 	cout << "# --- Search statistics ---" << endl;
-	cout << format("# Search depth:           {:>12}\n", depth);
-	cout << format("# Alpha-beta nodes:       {:>12}\n", totalstats.totalnodes);
-	cout << format("# Quiescence nodes:       {:>12}\n", totalstats.quiescenodes);
-	cout << format("# Leaf nodes:             {:>12}\n", totalstats.leafnodes);
-	cout << format("# Total search nodes:     {:>12}\n", searchNodes);
-	cout << format("# Illegal moves rejected: {:>12}\n", totalstats.illegalnodes);
-	cout << format("# Terminal nodes:         {:>12}\n", totalstats.terminalnodes);
-	cout << format("# Beta cutoffs:           {:>12}\n", totalstats.cutoffs);
-	cout << format("# Internal nodes:         {:>12}\n", internalNodes);
-	cout << format("# Internal cutoff rate:   {:>11.2f}%\n", internalCutoffRate);
+	cout << format("# Search depth:             {:>12}\n", depth);
+	cout << format("# Alpha-beta nodes:         {:>12}\n", totalstats.totalnodes);
+	cout << format("# Quiescence nodes:         {:>12}\n", totalstats.quiescenodes);
+	cout << format("# Leaf nodes:               {:>12}\n", totalstats.leafnodes);
+	cout << format("# Total search nodes:       {:>12}\n", searchNodes);
+	cout << format("# Illegal moves rejected:   {:>12}\n", totalstats.illegalnodes);
+	cout << format("# Terminal nodes:           {:>12}\n", totalstats.terminalnodes);
+	cout << format("# Beta cutoffs:             {:>12}\n", totalstats.cutoffs);
+	cout << format("# Internal nodes:           {:>12}\n", internalNodes);
+	cout << format("# Internal cutoff rate:     {:>11.2f}%\n", internalCutoffRate);
+	cout << format("# PVS null-window searches: {:>12}\n", totalstats.pvsNullWindowSearches);
+	cout << format("# PVS re-searches:          {:>12}\n", totalstats.pvsResearches);
+	cout << format("# PVS re-search rate:       {:>11.4f}%\n", pvsResearchRate);
 
 	cout << "# --- Transposition table ---" << endl;
 
-	cout << format("# TT entries:             {:>12}\n", transtable.size());
-	cout << format("# TT hit utilization:     {:>11.2f}%\n", ttHitUtilization);
-	cout << format("# TT probes:              {:>12}\n", totalstats.ttProbes);
-	cout << format("# TT hits:                {:>12}\n", totalstats.ttHits);
-	cout << format("# TT cutoffs:             {:>12}\n", totalstats.ttCutoffs);
-	cout << format("# TT hit rate:            {:>11.2f}%\n", ttHitRate);
-	cout << format("# TT cutoff rate:         {:>11.2f}%\n", ttCutoffRate);
+	cout << format("# TT entries:               {:>12}\n", transtable.size());
+	cout << format("# TT hit utilization:       {:>11.2f}%\n", ttHitUtilization);
+	cout << format("# TT probes:                {:>12}\n", totalstats.ttProbes);
+	cout << format("# TT hits:                  {:>12}\n", totalstats.ttHits);
+	cout << format("# TT cutoffs:               {:>12}\n", totalstats.ttCutoffs);
+	cout << format("# TT hit rate:              {:>11.2f}%\n", ttHitRate);
+	cout << format("# TT cutoff rate:           {:>11.2f}%\n", ttCutoffRate);
 
 	cout << "# --- Performance ---" << endl;
 
-	cout << format("# Search time:            {:>9.2f} ms\n", elapsed*1000);
-	cout << format("# Search speed:           {:>9.2f} kN/s\n", knps);
+	cout << format("# Search time:              {:>9.2f} ms\n", elapsed*1000);
+	cout << format("# Search speed:             {:>9.2f} kN/s\n", knps);
 
 	if(!best) {
 		 return 0;
