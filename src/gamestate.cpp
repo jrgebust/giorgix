@@ -593,18 +593,25 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics) {
 			val+= 20;
 		}
 
-		if(hisheuristics) {
-			unordered_map<unsigned int,int>::iterator hi;
-			unsigned int hash = m->getHash();
-			hi = hisheuristics->find(hash);
-			if(hi != hisheuristics->end()) {
-				val+= hi->second;
-			}
-		}
-		
 		Piece* me = m->getOldSquare()->getPiece();
 		Piece* captured = m->getNewSquare()->getPiece();
 		GameState* g = m->getOldSquare()->getBoard()->getGameState();
+
+		const bool isCapture = captured != nullptr;
+
+		const bool isEnPassant = me->getType() == TYPE_PAWN && m->getNewSquare() == g->getSquareEnPassant();
+
+		const bool isPromotion = me->getType() == TYPE_PAWN && (m->getNewSquare()->getY() == 7 || m->getNewSquare()->getY() == 0);
+
+		const bool isQuiet = !isCapture && !isEnPassant && !isPromotion;
+
+		if (hisheuristics && isQuiet) {
+			auto hi = hisheuristics->find(m->getHash());
+
+			if (hi != hisheuristics->end()) {
+				val += (hi->second * searchConfig.historyMaxBonus) / searchConfig.historyMaxScore;
+			}
+		}
 
 		vector<Piece*>& oldAttackingPieces = m->getOldSquare()->getAttackingPieces(g->getOppTurn());
 		vector<Piece*>& newAttackingPieces = m->getNewSquare()->getAttackingPieces(g->getOppTurn());
@@ -716,6 +723,12 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		Move m(gameState->getBoard(), moveOption);
 		Move* move = &m;
 
+		const bool isCapture = move->getNewSquare()->getPiece() != nullptr;
+		const bool isEnPassant = move->getOldSquare()->getPiece()->getType() == TYPE_PAWN &&
+		gameState->getSquareEnPassant() == move->getNewSquare();
+
+		const bool isQuiet = !isCapture && !isEnPassant;
+
 		gameState->makeBlindMove(move);
 		gameState->calculatePartialOptions(move);
 
@@ -824,24 +837,14 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			if(alpha >= beta) {
 				stats->cutoffs++;
 				betaCutoff = true;
-				unordered_map<unsigned int,int>::iterator hi;
-				unsigned int hash = move->getHash();
-				int count;
-				if (gameState->searchConfig.historyHeuristic) {
-					hi = hisheuristics->find(hash);
-					if(hi != hisheuristics->end()) {
-						count = hi->second + 1;
-						if ((alpha-beta) > 300)
-							count+= 30;
-						hisheuristics->erase(hash);
-						hisheuristics->insert(int_pair(hash, count));
-					}
-					else {
-						count = 1;
-						if ((alpha-beta) > 300)
-							count+= 20;
-						hisheuristics->insert(int_pair(hash, count));
-					}
+
+				if (gameState->searchConfig.historyHeuristic && isQuiet) {
+					const unsigned int hash = move->getHash();
+
+					int& history = (*hisheuristics)[hash];
+					const int bonus = std::min(depth * depth, searchConfig.historyMaxScore);
+
+					history += bonus - (history * bonus) / searchConfig.historyMaxScore;
 				}
 
 				break;

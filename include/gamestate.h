@@ -40,6 +40,9 @@ struct SearchConfig {
     bool moveOrdering = true;
     bool transpositionTable = true;
     bool historyHeuristic = true;
+
+	int historyMaxBonus = 15;
+	int historyMaxScore = 1024;
 };
 
 struct transTableEntry;
