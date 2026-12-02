@@ -93,15 +93,15 @@ Stats::Stats() {
 }
 
 void Stats::update(Stats &stats) {
-	totalnodes = stats.totalnodes;
-	illegalnodes = stats.illegalnodes;
-	leafnodes = stats.leafnodes;
-	terminalnodes = stats.terminalnodes;
-	cutoffs = stats.cutoffs;
-	ttProbes = stats.ttProbes;
-	ttHits = stats.ttHits;
-	ttCutoffs = stats.ttCutoffs;
-	quiescenodes = stats.quiescenodes;
+	totalnodes += stats.totalnodes;
+	quiescenodes += stats.quiescenodes;
+	leafnodes += stats.leafnodes;
+	illegalnodes += stats.illegalnodes;
+	terminalnodes += stats.terminalnodes;
+	cutoffs += stats.cutoffs;
+	ttProbes += stats.ttProbes;
+	ttHits += stats.ttHits;
+	ttCutoffs += stats.ttCutoffs;
 }
 
 GameState::GameState() {
@@ -195,6 +195,8 @@ void GameState::copyObj(const GameState& gSource) {
 	} else {
 		setSquareEnPassant(nullptr);	
 	}
+
+	searchConfig = gSource.searchConfig;
 
 	getBoard()->setEval(srcBoard->getEval());
 
@@ -702,7 +704,9 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	 * need to make a copy on sortedList so that deeper depths search can
 	 * continue modifying the original moveOptions list
 	 */
- 	gameState->orderList(hisheuristics);
+	if (gameState->searchConfig.moveOrdering) {
+		gameState->orderList(gameState->searchConfig.historyHeuristic ? hisheuristics : nullptr);
+	}
 
  	sortedList = gameState->moveOptions;
 
@@ -715,40 +719,43 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		gameState->makeBlindMove(move);
 		gameState->calculatePartialOptions(move);
 
-		gameState->calculateHashes();
-		hash = gameState->getHashKey();
-		lock = gameState->getHashLock();
-
 		const int childDepth = depth - 1;
 		const int childAlpha = -beta;
 		const int childBeta = -alpha;
 
 		unordered_map<unsigned int,transTableEntry>::iterator hi = transTable->end();
 
-		stats->ttProbes++;
-		hi = transTable->find(hash);
-
 		bool found = false;
 
-		if(hi != transTable->end() &&
-			((*hi).second).lock == lock &&
-			((*hi).second).valid) {
-				stats->ttHits++;
+		if (gameState->searchConfig.transpositionTable) {
+			gameState->calculateHashes();
+			hash = gameState->getHashKey();
+			lock = gameState->getHashLock();
 
-				const auto& tt = hi->second;
+			stats->ttProbes++;
+			hi = transTable->find(hash);
 
-				if (tt.depth == childDepth &&
-					(tt.flag == TTFlag::EXACT ||
-					(tt.flag == TTFlag::LOWER_BOUND && tt.eval >= childBeta) ||
-					(tt.flag == TTFlag::UPPER_BOUND && tt.eval <= childAlpha))) {
-					analyzedNode.eval = tt.eval;
-					analyzedNode.valid = true;
-					analyzedNode.move = 0;
-					analyzedNode.moveString.clear();
 
-					stats->ttCutoffs++;
-					found = true;
-				}
+			if(hi != transTable->end() &&
+				((*hi).second).lock == lock &&
+				((*hi).second).valid) {
+					stats->ttHits++;
+
+					const auto& tt = hi->second;
+
+					if (tt.depth == childDepth &&
+						(tt.flag == TTFlag::EXACT ||
+						(tt.flag == TTFlag::LOWER_BOUND && tt.eval >= childBeta) ||
+						(tt.flag == TTFlag::UPPER_BOUND && tt.eval <= childAlpha))) {
+						analyzedNode.eval = tt.eval;
+						analyzedNode.valid = true;
+						analyzedNode.move = 0;
+						analyzedNode.moveString.clear();
+
+						stats->ttCutoffs++;
+						found = true;
+					}
+			}
 		}
 
 		if(!found) {
@@ -770,13 +777,15 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				entry.flag = flag;
 				entry.valid = true;
 
-				// Basic depth-preferred replacement
-				auto it = transTable->find(hash);
-				if (it == transTable->end() ||
-					it->second.lock != lock ||
-					it->second.depth <= childDepth) {
+				if (gameState->searchConfig.transpositionTable) {
+					// Basic depth-preferred replacement
+					auto it = transTable->find(hash);
+					if (it == transTable->end() ||
+						it->second.lock != lock ||
+						it->second.depth <= childDepth) {
 
-					(*transTable)[hash] = entry;
+						(*transTable)[hash] = entry;
+					}
 				}
 			}
 		}
@@ -818,19 +827,21 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				unordered_map<unsigned int,int>::iterator hi;
 				unsigned int hash = move->getHash();
 				int count;
-				hi = hisheuristics->find(hash);
-				if(hi != hisheuristics->end()) {
-					count = hi->second + 1;
-					if ((alpha-beta) > 300)
-						count+= 30;
-					hisheuristics->erase(hash);
-					hisheuristics->insert(int_pair(hash, count));
-				}
-				else {
-					count = 1;
-					if ((alpha-beta) > 300)
-						count+= 20;
-					hisheuristics->insert(int_pair(hash, count));
+				if (gameState->searchConfig.historyHeuristic) {
+					hi = hisheuristics->find(hash);
+					if(hi != hisheuristics->end()) {
+						count = hi->second + 1;
+						if ((alpha-beta) > 300)
+							count+= 30;
+						hisheuristics->erase(hash);
+						hisheuristics->insert(int_pair(hash, count));
+					}
+					else {
+						count = 1;
+						if ((alpha-beta) > 300)
+							count+= 20;
+						hisheuristics->insert(int_pair(hash, count));
+					}
 				}
 
 				break;
@@ -916,7 +927,6 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta, Stats* stat
 
 			if (illegal) {
 				gameState->undoMove(move);
-				gameState->calculatePartialOptions(move);
 
 				stats->illegalnodes++;
 				continue;
@@ -926,7 +936,6 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta, Stats* stat
 			int score = -getQuiesce(gameState, -beta, -alpha, stats);
 
 			gameState->undoMove(move);
-			gameState->calculatePartialOptions(move);
 
 			if(score >= beta) {
 				return beta;
@@ -943,12 +952,11 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta, Stats* stat
 	return alpha;
 }
 
-unsigned int GameState::makeBestMove() {
-#ifdef NDEBUG
-	int depth = 6;
-#else
-	int depth = 5;
-#endif
+unsigned int GameState::makeBestMove(unsigned int depth) {
+	if(depth > 10) {
+		depth = 6;
+	}
+
 	forward_list<Option> topOptions;
 	Stats totalstats;
 	MoveNode node;
@@ -1770,4 +1778,16 @@ bool GameState::getLongCastle(Color color) {
 		return false;
 
 	return king->getMoves() == 0 && rook->getMoves() == 0;
+}
+
+void GameState::setSearchConfig(const SearchConfig& config) {
+	searchConfig = config;
+}
+
+const SearchConfig& GameState::getSearchConfig() {
+	return searchConfig;
+}
+
+void GameState::clearTranspositionTable() {
+    transtable.clear();
 }

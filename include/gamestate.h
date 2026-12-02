@@ -36,6 +36,12 @@ struct Option {
 	int eval;
 };
 
+struct SearchConfig {
+    bool moveOrdering = true;
+    bool transpositionTable = true;
+    bool historyHeuristic = true;
+};
+
 struct transTableEntry;
 
 class GameState {
@@ -70,7 +76,11 @@ public:
 	bool makeMove(Move* move, bool validate=true);
 	bool undoMove(Move* move);
 	bool makeBlindMove(Move* move);
-	unsigned int makeBestMove();
+#ifdef NDEBUG
+	unsigned int makeBestMove(unsigned int depth = 6);
+#else
+	unsigned int makeBestMove(unsigned int depth = 5);
+#endif
 
 	void displayBoard();
 	void displayPastMoves();
@@ -99,6 +109,11 @@ public:
 	bool getShortCastle(Color color);
 	bool getLongCastle(Color color);
 
+	void setSearchConfig(const SearchConfig& config);
+	const SearchConfig& getSearchConfig();
+
+	void clearTranspositionTable();
+
 private:
 	void copyObj(const GameState& gSource);
 
@@ -110,5 +125,7 @@ private:
 	Square* squareEnPassant = nullptr;
 	unsigned int hashkey;
 	unsigned int hashlock;
+
+	SearchConfig searchConfig;
 };
 #endif
