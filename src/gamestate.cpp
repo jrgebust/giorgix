@@ -1676,8 +1676,8 @@ void GameState::calculateOptions() {
 }
 
 void GameState::getRandomBitStrings() {
-	//static std::mt19937 rng(0x12345678); use fixed seed for reproducible tests
-    static std::mt19937 rng(std::random_device{}());
+	static std::mt19937 rng(0x12345678); //use fixed seed for reproducible tests
+    //static std::mt19937 rng(std::random_device{}());
     static bool initialized = false;
 
     if (initialized)
