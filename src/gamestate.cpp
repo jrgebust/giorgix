@@ -688,7 +688,8 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	vector<unsigned int> sortedList;
 	MoveNode node, analyzedNode;
 	transTableEntry entry;
-	unsigned int hash, lock;
+	unsigned int hash = 0;
+	unsigned int lock = 0;
 	Piece* king;
 	
 	bool betaCutoff = false;
@@ -1015,7 +1016,7 @@ unsigned int GameState::makeBestMove(unsigned int depth) {
 	int oldeval;
 	int aspiration = 20;
 
-	for(int d = 1; d <= depth; d++){
+	for(unsigned int d = 1; d <= depth; d++){
 
 		GameState testGame = *this;
 		GameState* pTestGame = &testGame;
