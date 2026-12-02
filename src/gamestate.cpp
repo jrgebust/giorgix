@@ -788,7 +788,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 					const auto& tt = hi->second;
 
-					if (tt.depth == childDepth &&
+					if (tt.depth >= childDepth &&
 						(tt.flag == TTFlag::EXACT ||
 						(tt.flag == TTFlag::LOWER_BOUND && tt.eval >= childBeta) ||
 						(tt.flag == TTFlag::UPPER_BOUND && tt.eval <= childAlpha))) {
