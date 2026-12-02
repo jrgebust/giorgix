@@ -6,6 +6,7 @@
 
 #include <string>
 #include <vector>
+#include <array>
 
 using namespace std;
 
@@ -14,6 +15,27 @@ enum Promotion { PROMOTION_NONE, PROMOTION_BISHOP, PROMOTION_KNIGHT, PROMOTION_R
 class Piece;
 class Square;
 class Board;
+
+struct AffectedSquares {
+	std::array<Square*, 4> squares;
+	std::size_t count = 0;
+
+	void push_back(Square* s) {
+		squares[count++] = s;
+	}
+
+	auto begin() const {
+		return squares.cbegin();
+	}
+
+	auto end() const {
+		return squares.cbegin() + count;
+	}
+
+	std::size_t size() const {
+		return count;
+	}
+};
 
 class Move {
 public:
@@ -43,7 +65,7 @@ public:
 
 	bool isEnPassantCapture();
 	bool isCastling();
-	vector<Square*> getAffectedSquares();
+	AffectedSquares getAffectedSquares();
 
 	Piece* getPromoted();
 	void setPromoted(Piece* piece);

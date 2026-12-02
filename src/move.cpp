@@ -4,6 +4,7 @@
 #include <iostream>
 #include <string>
 #include <cassert>
+#include <array>
 #include "move.h"
 #include "board.h"
 #include "square.h"
@@ -165,29 +166,27 @@ bool Move::isCastling() {
     return p && p->getType() == TYPE_KING;
 }
 
-std::vector<Square*> Move::getAffectedSquares() {
-    Square* oldS = getOldSquare();
-    Square* newS = getNewSquare();
-    Board* b = oldS->getBoard();
+AffectedSquares Move::getAffectedSquares() {
+	Square* oldS = getOldSquare();
+	Square* newS = getNewSquare();
+	Board* b = oldS->getBoard();
 
-    std::vector<Square*> affected;
-    affected.reserve(4);
+	AffectedSquares affected;
 
-    affected.push_back(oldS);
-    affected.push_back(newS);
+	affected.push_back(oldS);
+	affected.push_back(newS);
 
-    if (isEnPassantCapture()) {
-        affected.push_back(b->getSquare(newS->getX(), oldS->getY()));
-    }
-    else if (isCastling()) {
-        const bool kingside = newS->getX() > oldS->getX();
-        const int y = oldS->getY();
+	if (isEnPassantCapture()) {
+		affected.push_back(b->getSquare(newS->getX(), oldS->getY()));
+	} else if (isCastling()) {
+		const bool kingside = newS->getX() > oldS->getX();
+		const int y = oldS->getY();
 
-        affected.push_back(b->getSquare(kingside ? 7 : 0, y));
-        affected.push_back(b->getSquare(kingside ? 5 : 3, y));
-    }
+		affected.push_back(b->getSquare(kingside ? 7 : 0, y));
+		affected.push_back(b->getSquare(kingside ? 5 : 3, y));
+	}
 
-    return affected;
+	return affected;
 }
 
 Piece* Move::getPromoted(){

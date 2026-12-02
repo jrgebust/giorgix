@@ -19,6 +19,7 @@
 #include <chrono>
 #include <limits>
 #include <cstdint>
+#include <array>
 
 #include "gamestate.h"
 #include "board.h"
@@ -1526,13 +1527,22 @@ void GameState::calculatePartialOptions(Move* m) {
 	Square* oldS = m->getOldSquare();
 	Square* newS = m->getNewSquare();
 	Board* b = getBoard();
-	static vector<Piece*> calculating;
-	calculating.clear(); 
+	std::array<Piece*, 32> pieces;
+	size_t count = 0;
+	uint64_t collected = 0;
 
 	auto collect = [&](Piece* p) {
-		if (std::find(calculating.begin(), calculating.end(), p) == calculating.end()) {
-			calculating.push_back(p);
-		}
+		if (!p)
+			return;
+
+		auto* s = p->getSquare();
+		const uint64_t mask = uint64_t{1} << (s->getY() * 8 + s->getX());
+
+		if (collected & mask)
+			return;
+
+		collected |= mask;
+		pieces[count++] = p;
 	};
 
 	// Get own piece moved
@@ -1612,12 +1622,8 @@ void GameState::calculatePartialOptions(Move* m) {
 	moveOptions.clear();
 
 	// Update move options by each piece that might be impacted by this move
-	for (auto p : calculating) {
-		assert(p != nullptr);
-		assert(p->getSquare() != nullptr);
-		assert(p->getSquare()->getBoard() == b);
-
-		p->update(m);
+	for (size_t i = 0; i < count; ++i) {
+		pieces[i]->update(m);
 	}
 
 	// Generate and filter legal moves
