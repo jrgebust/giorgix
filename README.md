@@ -66,6 +66,9 @@ Giorgix uses Perft (Performance Test) to validate the correctness of its move-ge
 These tests help verify move legality, castling, en passant, pawn promotion, check evasion, and board state consistency during move execution and reversal.
 
 #### Standard Starting Position
+
+**FEN:** `rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1`
+
 | Depth | Expected Nodes | Actual Nodes |   Time (ms) | Speed (kN/s) | Result |
 | ----: | -------------: | -----------: | ----------: | -----------: | :----: |
 |     1 |             20 |           20 |       0.398 |        50.25 | PASS |
@@ -75,6 +78,9 @@ These tests help verify move legality, castling, en passant, pawn promotion, che
 |     5 |      4,865,609 |    4,865,609 |  13,689.142 |       355.44 | PASS |
 
 #### Kiwipete Position
+
+**FEN:** `r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1`
+
 | Depth | Expected Nodes | Actual Nodes |   Time (ms) | Speed (kN/s) | Result |
 | ----: | -------------: | -----------: | ----------: | -----------: | :----: |
 |     1 |             48 |           48 |       0.406 |       118.23 | PASS |
@@ -84,6 +90,9 @@ These tests help verify move legality, castling, en passant, pawn promotion, che
 |     5 |    193,690,890 |  193,690,890 | 803,057.390 |       241.19 | PASS |
 
 #### Rook and Pawn Endgame Position
+
+**FEN:** `8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1`
+
 | Depth | Expected Nodes | Actual Nodes |   Time (ms) | Speed (kN/s) | Result |
 | ----: | -------------: | -----------: | ----------: | -----------: | :----: |
 |     1 |             14 |           14 |       0.090 |       155.56 | PASS |
@@ -93,6 +102,9 @@ These tests help verify move legality, castling, en passant, pawn promotion, che
 |     5 |        674,624 |      674,624 |   1,325.308 |       509.03 | PASS |
 
 #### Promotions and Check Evasions Position
+
+**FEN:** `r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1`
+
 | Depth | Expected Nodes | Actual Nodes |   Time (ms) | Speed (kN/s) | Result |
 | ----: | -------------: | -----------: | ----------: | -----------: | :----: |
 |     1 |              6 |            6 |       0.089 |        67.42 | PASS |
@@ -102,6 +114,9 @@ These tests help verify move legality, castling, en passant, pawn promotion, che
 |     5 |     15,833,292 |   15,833,292 |  57,578.635 |       274.99 | PASS |
 
 #### Promotions and Check Evasions Mirrored Position
+
+**FEN:** `r2q1rk1/pP1p2pp/Q4n2/bbp1p3/Np6/1B3NBn/pPPP1PPP/R3K2R b KQ - 0 1`
+
 | Depth | Expected Nodes | Actual Nodes |   Time (ms) | Speed (kN/s) | Result |
 | ----: | -------------: | -----------: | ----------: | -----------: | :----: |
 |     1 |              6 |            6 |       0.085 |        70.59 | PASS |
@@ -111,6 +126,9 @@ These tests help verify move legality, castling, en passant, pawn promotion, che
 |     5 |     15,833,292 |   15,833,292 |  56,912.252 |       278.20 | PASS |
 
 #### Tactical Middlegame Position
+
+**FEN:** `rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8`
+
 | Depth | Expected Nodes | Actual Nodes |   Time (ms) | Speed (kN/s) | Result |
 | ----: | -------------: | -----------: | ----------: | -----------: | :----: |
 |     1 |           44 |             44 |       0.296 |       148.65 | PASS |
@@ -120,6 +138,9 @@ These tests help verify move legality, castling, en passant, pawn promotion, che
 |     5 |   89,941,194 |     89,941,194 | 329,986.699 |       272.56 | PASS |
 
 #### Complex Middlegame Position
+
+**FEN:** `r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10`
+
 | Depth | Expected Nodes | Actual Nodes |   Time (ms) | Speed (kN/s) | Result |
 | ----: | -------------: | -----------: | ----------: | -----------: | :----: |
 |     1 |           46 |             46 |       0.345 |       133.33 | PASS |
@@ -147,23 +168,28 @@ time**.
 
 ### Search Optimization Effectiveness
 
-Giorgix implements several search optimization techniques to reduce the number of explored nodes and improve search
-efficiency.
+The following benchmarks evaluate the cumulative impact of search optimizations using the Kiwipete position at depth 5,
+with iterative deepening enabled.
 
-The following benchmarks evaluate the cumulative impact of each optimization using the same position, search depth,
-and execution environment.
+| Search Configuration  | Nodes       | Time (ms)    | Node Reduction |   Speedup |
+|                  :--- |        ---: |         ---: |           ---: |      ---: |
+| Alpha-beta baseline   | 349,704,549 | 3,092,512.07 |              — |     1.00× |
+| + Move ordering       |     157,165 |     2,019.31 |        99.955% | 1,531.47× |
+| + Transposition table |      94,085 |       995.45 |        99.973% | 3,106.65× |
+| + History heuristic   |      94,161 |     1,021.71 |        99.973% | 3,026.80× |
 
-|  Search Configuration | Nodes | Time (ms) | Node Reduction | Speedup |
-|                  :--- |  ---: |      ---: |           ---: |    ---: |
-|   Alpha-beta baseline |   TBD |       TBD |              — |   1.00× |
-| + Move ordering | TBD |   TBD |       TBD |            TBD |     TBD |
-| + Transposition table |   TBD |       TBD |            TBD |     TBD |
-|   + History heuristic |   TBD |       TBD |            TBD |     TBD |
+All configurations use the same evaluation function and quiescence search algorithm.
 
-All configurations use the same evaluation function and quiescence search implementation to ensure a consistent
-comparison.
+All configurations produced the same evaluation (+0.30) and principal variation:
+
+`e2a6 e6d5 c3d5 e7e5 d5f6`
 
 Node reduction and speedup are calculated relative to the alpha-beta baseline.
+
+Move ordering and transposition table optimizations reduced the search time from approximately 51 minutes to less than
+one second, achieving a speedup of over 3,100× in this benchmark.
+
+The history heuristic did not provide a measurable improvement for this particular position and search depth.
 
 ### Benchmark Environment
 
