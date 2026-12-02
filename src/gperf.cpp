@@ -10,6 +10,9 @@
 #include <algorithm>
 #include <span>
 #include <chrono>
+#include <charconv>
+#include <string_view>
+#include <cstdlib>
 
 #include "board.h"
 #include "piece.h"
@@ -84,6 +87,30 @@ constexpr uint64_t complexMiddlegame_expected[] = {
 	3'894'594,
 	164'075'551,
 	6'923'051'137,
+};
+
+const SearchConfig baseline {
+    .moveOrdering = false,
+    .transpositionTable = false,
+    .historyHeuristic = false
+};
+
+const SearchConfig moveOrdering {
+    .moveOrdering = true,
+    .transpositionTable = false,
+    .historyHeuristic = false
+};
+
+const SearchConfig transpositionTable {
+    .moveOrdering = true,
+    .transpositionTable = true,
+    .historyHeuristic = false
+};
+
+const SearchConfig historyHeuristic {
+    .moveOrdering = true,
+    .transpositionTable = true,
+    .historyHeuristic = true
 };
 
 /******************
@@ -195,7 +222,6 @@ uint64_t perftDivide(GameState& game, int depth) {
 }
 
 bool iterativePerft(GameState& game, int maxdepth, std::span<const uint64_t> expectedNodes_table) {
-	//std::chrono::steady_clock
 	clock_t t1, t2;
 	for(int i = 1; i <= maxdepth; i++) {
 		t1 = clock();
@@ -218,85 +244,93 @@ bool iterativePerft(GameState& game, int maxdepth, std::span<const uint64_t> exp
 	return true;
 }
 
-int main(int, char **) {
-	GameState game;
-	clock_t t1, t2;
-	constexpr int iterations = 100000;
-	int correctness_depth;
+void benchmarkSearch(unsigned int maxDepth = 5) {
+    const std::string fen = "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1";
 
-	cout.flush();
-	cout << fixed << setprecision(3);
+	const struct {
+        const char* name;
+        SearchConfig config;
+    } configurations[] = {
+        {"Alpha-beta baseline", {false, false, false}},
+        {"+ Move ordering", {true,  false, false}},
+        {"+ Transposition table", {true, true, false}},
+        {"+ History heuristic", {true,  true,  true}},
+    };
 
-	cout << "Starting correctness and performance tests..." << endl << endl;
+    for (const auto& benchmark : configurations) {
+        GameState game;
+		game.getRandomBitStrings();
 
-	cout << "Starting move generation tests..." << endl;
-	cout << "------------------" << endl;
-	cout << "=======================================" << endl;
+		game.setFEN(fen);
 
-	correctness_depth = 5;
-	cout << "Starting perft correctness test for 1. Starting Position..." << endl;
-	if(iterativePerft(game, correctness_depth, startingpos_expected)) {
-		cout << "Correctness test up to depth " << correctness_depth << " for Starting Position... PASSED" << endl;
-	} else {
-		cout << "Correctness test up to depth " << correctness_depth << " for Starting Position... FAILED" << endl;
-	}
-	cout << "=======================================" << endl;
+        game.setSearchConfig(benchmark.config);
+		game.clearTranspositionTable();
+        game.calculateOptions();
 
-	//correctness_depth = 4;
-	game.setFEN("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
-	cout << "Starting perft correctness test for 2. KiwiPete Position..." << endl;
-	if(iterativePerft(game, correctness_depth, kiwipete_expected)) {
-		cout << "Correctness test up to depth " << correctness_depth << " for KiwiPete Position... PASSED" << endl;
-	} else {
-		cout << "Correctness test up to depth " << correctness_depth << " for KiwiPete Position... FAILED" << endl;
-	}
-	cout << "=======================================" << endl;
+        std::cout << "\n================================\n";
+        std::cout << benchmark.name << '\n';
+        std::cout << "================================\n";
 
-	game.setFEN("8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1");
-	cout << "Starting perft correctness test for 3. Rook&Pawn Endgame Position..." << endl;
-	if(iterativePerft(game, correctness_depth, rookpawn_expected)) {
-		cout << "Correctness test up to depth " << correctness_depth << " for Rook&Pawn Endgame Position... PASSED" << endl;
-	} else {
-		cout << "Correctness test up to depth " << correctness_depth << " for Rook&Pawn Endgame Position... FAILED" << endl;
-	}
-	cout << "=======================================" << endl;
+		if(&benchmark == &configurations[0])
+			game.makeBestMove(4);
+		else
+			game.makeBestMove(maxDepth);
+    }
+}
 
-	game.setFEN("r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1");
-	cout << "Starting perft correctness test for 4. Promotions and check evasions Position..." << endl;
-	if(iterativePerft(game, correctness_depth, promotionAndCheckEvasions_expected)) {
-		cout << "Correctness test up to depth " << correctness_depth << " for Promotions and check evasions Position... PASSED" << endl;
-	} else {
-		cout << "Correctness test up to depth " << correctness_depth << " for Promotions and check evasions Position... FAILED" << endl;
-	}
-	cout << "=======================================" << endl;
+bool benchmarkMoveGeneration(int maxDepth = 5) {
+    const struct {
+        const char* name;
+        const char* fen;
+        std::span<const uint64_t> expected;
+    } positions[] = {
+        {"Starting Position",
+         "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+         startingpos_expected},
+        {"2. KiwiPete Position",
+         "r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1",
+         kiwipete_expected},
+        {"3. Rook&Pawn Endgame Position",
+         "8/2p5/3p4/KP5r/1R3p1k/8/4P1P1/8 w - - 0 1",
+         rookpawn_expected},
+        {"4. Promotions and check evasions Position",
+         "r3k2r/Pppp1ppp/1b3nbN/nP6/BBP1P3/q4N2/Pp1P2PP/R2Q1RK1 w kq - 0 1",
+         promotionAndCheckEvasions_expected},
+        {"4.B. Promotions and check evasions Position (Mirrored)",
+         "r2q1rk1/pP1p2pp/Q4n2/bbp1p3/Np6/1B3NBn/pPPP1PPP/R3K2R b KQ - 0 1",
+         promotionAndCheckEvasions_expected},
+        {"5. Tactical middlegame Position",
+         "rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8",
+         tacticalMiddlegame_expected},
+        {"6. Complex middlegame Position",
+         "r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10",
+         complexMiddlegame_expected},
+    };
 
-	game.setFEN("r2q1rk1/pP1p2pp/Q4n2/bbp1p3/Np6/1B3NBn/pPPP1PPP/R3K2R b KQ - 0 1");
-	cout << "Starting perft correctness test for 4.B. Promotions and check evasions Position (Mirrored)..." << endl;
-	if(iterativePerft(game, correctness_depth, promotionAndCheckEvasions_expected)) {
-		cout << "Correctness test up to depth " << correctness_depth << " for Promotions and check evasions Position (Mirrored)... PASSED" << endl;
-	} else {
-		cout << "Correctness test up to depth " << correctness_depth << " for Promotions and check evasions Position (Mirrored)... FAILED" << endl;
-	}
-	cout << "=======================================" << endl;
-	
-	game.setFEN("rnbq1k1r/pp1Pbppp/2p5/8/2B5/8/PPP1NnPP/RNBQK2R w KQ - 1 8");
-	cout << "Starting perft correctness test for 5. Tactical middlegame Position..." << endl;
-	if(iterativePerft(game, correctness_depth, tacticalMiddlegame_expected)) {
-		cout << "Correctness test up to depth " << correctness_depth << " for Tactical middlegame Position... PASSED" << endl;
-	} else {
-		cout << "Correctness test up to depth " << correctness_depth << " for Tactical middlegame Position... FAILED" << endl;
-	}
-	cout << "=======================================" << endl;
+    for (const auto& position : positions) {
+        if (maxDepth < 1 || static_cast<size_t>(maxDepth) >= position.expected.size()) {
+            cerr << "Unsupported perft depth for " << position.name << endl;
+            return false;
+        }
+    }
 
-	game.setFEN("r4rk1/1pp1qppp/p1np1n2/2b1p1B1/2B1P1b1/P1NP1N2/1PP1QPPP/R4RK1 w - - 0 10");
-	cout << "Starting perft correctness test for 6. Complex middlegame Position..." << endl;
-	if(iterativePerft(game, correctness_depth, complexMiddlegame_expected)) {
-		cout << "Correctness test up to depth " << correctness_depth << " for Complex middlegame Position... PASSED" << endl;
-	} else {
-		cout << "Correctness test up to depth " << correctness_depth << " for Complex middlegame Position... FAILED" << endl;
-	}
-	cout << "=======================================" << endl;
+    bool allPassed = true;
+    for (const auto& position : positions) {
+        GameState game;
+        game.setFEN(position.fen);
+        cout << "=======================================\n";
+        cout << "Starting perft test for " << position.name << endl;
+        const bool passed = iterativePerft(game, maxDepth, position.expected);
+        cout << position.name << ": " << (passed ? "PASSED" : "FAILED") << endl;
+        allPassed = allPassed && passed;
+    }
+    cout << "Overall correctness: " << (allPassed ? "PASSED" : "FAILED") << endl;
+    return allPassed;
+}
 
+void benchmarkComponents(int iterations = 100000) {
+    GameState game;
+    clock_t t1, t2;
 	game.setFEN("rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1");
 	setPosition(game, "f2f4 g8f6 e2e4 e7e5 f4e5 d7d6 f1c4 c8g4 d1e2 g7g5 e2f3 f6h5 g1e2 g4c8 e2g3 g5g4 a2a3", false);
 
@@ -340,20 +374,6 @@ int main(int, char **) {
 	fullcalctime/= 2;
 	cout << "Time for calculateOptions() = " << fullcalctime << "usec" << endl;
 
-	t1 = clock();
-	for(int i=0; i < iterations; i++) {
-		gs.makeBlindMove(&m);
-		gs.calculateRawOptions();
-
-		gs.undoMove(&m);
-		gs.calculateRawOptions();
-	}
-	t2 = clock();
-	double fullrawcalctime = 1000000.0 * (t2-t1) / (CLOCKS_PER_SEC * double(iterations));
-	fullrawcalctime-= moveundotime;
-	fullrawcalctime/= 2;
-	cout << "Time for calculateRawOptions() = " << fullrawcalctime << "usec" << endl;
-	
 	t1 = clock();	
 	for(int i=0; i < iterations; i++) {
 		gs.makeBlindMove(&m);
@@ -367,4 +387,78 @@ int main(int, char **) {
 	parcalctime-= moveundotime;
 	parcalctime/= 2;
 	cout << "Time for calculatePartialOptions() = " << parcalctime << "usec" << endl;
+}
+
+void printUsage(const char* programName) {
+    cout << "Usage: " << programName << " [suite...] [options]\n"
+         << "  --correctness   Run perft correctness tests\n"
+         << "  --movegen       Run perft move generation benchmarks\n"
+         << "  --search        Run search benchmarks\n"
+         << "  --components    Run component microbenchmarks\n"
+         << "  --all           Run all suites\n"
+         << "  --depth N       Search/perft depth (default: 5; perft max: 5)\n"
+         << "  --iterations N  Component iterations (default: 100000)\n"
+         << "  --help          Show this help\n";
+}
+
+bool parsePositiveInt(std::string_view text, int& value) {
+    const auto [ptr, ec] = std::from_chars(text.data(), text.data() + text.size(), value);
+    return ec == std::errc{} && ptr == text.data() + text.size() && value > 0;
+}
+
+int main(int argc, char* argv[]) {
+    bool movegen = false;
+    bool search = false;
+    bool components = false;
+    int depth = 5;
+    int iterations = 100000;
+
+    for (int i = 1; i < argc; ++i) {
+        const std::string_view arg = argv[i];
+        if (arg == "--correctness" || arg == "--movegen") {
+            movegen = true;
+        } else if (arg == "--search") {
+            search = true;
+        } else if (arg == "--components") {
+            components = true;
+        } else if (arg == "--all") {
+            movegen = search = components = true;
+        } else if (arg == "--depth" || arg == "--iterations") {
+            int& value = (arg == "--depth") ? depth : iterations;
+            if (++i >= argc || !parsePositiveInt(argv[i], value)) {
+                cerr << "Expected a positive integer after " << arg << endl;
+                return EXIT_FAILURE;
+            }
+        } else if (arg == "--help") {
+            printUsage(argv[0]);
+            return EXIT_SUCCESS;
+        } else {
+            cerr << "Unknown argument: " << arg << endl;
+            printUsage(argv[0]);
+            return EXIT_FAILURE;
+        }
+    }
+
+	// Run all benchmark suites if none was explicitly selected.
+	if (!movegen && !search && !components) {
+		movegen = true;
+		search = true;
+		components = true;
+	}
+
+    if (movegen && depth > 7) {
+        cerr << "Perft depth must be between 1 and 5 for the full suite." << endl;
+        return EXIT_FAILURE;
+    }
+
+    cout << fixed << setprecision(3);
+    bool passed = true;
+    if (movegen)
+        passed = benchmarkMoveGeneration(depth);
+    if (search)
+        benchmarkSearch(depth);
+    if (components)
+        benchmarkComponents(iterations);
+
+    return passed ? EXIT_SUCCESS : EXIT_FAILURE;
 }
