@@ -251,10 +251,11 @@ void benchmarkSearch(unsigned int maxDepth = 5) {
         const char* name;
         SearchConfig config;
     } configurations[] = {
-        {"Alpha-beta baseline", {false, false, false}},
-        {"+ Move ordering", {true,  false, false}},
-        {"+ Transposition table", {true, true, false}},
-        {"+ History heuristic", {true,  true,  true}},
+        {"Alpha-beta baseline", {false, false, false, false}},
+        {"+ Move ordering", {true,  false, false, false}},
+        {"+ Transposition table", {true, true, false, false}},
+        {"+ History heuristic", {true,  true,  true, false}},
+		{"+ PVS", {true,  true,  true, true}},
     };
 
     for (const auto& benchmark : configurations) {
@@ -272,7 +273,7 @@ void benchmarkSearch(unsigned int maxDepth = 5) {
         std::cout << "================================\n";
 
 		if(&benchmark == &configurations[0])
-			game.makeBestMove(4);
+			game.makeBestMove(2);
 		else
 			game.makeBestMove(maxDepth);
     }
