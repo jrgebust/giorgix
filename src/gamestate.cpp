@@ -497,6 +497,7 @@ bool GameState::isLegal(Move* move) {
 	}
 
 	return false;
+	//return std::ranges::contains(moveOptions, move->getId());
 }
 
 void GameState::updateOtherStuff(Move* move) {
@@ -521,33 +522,33 @@ void GameState::orderQuiesceList() {
 	unsigned int val;
 
 	for(auto& moveOption : moveOptions) {
-		Move move(getBoard(), moveOption);
-		Move *m = &move;
+		Square* from = Move::getOldSquare(getBoard(), moveOption);
+		Square* to = Move::getNewSquare(getBoard(), moveOption);
 
-		if(m->getNewSquare()->getPiece() || (m->getOldSquare()->getPiece()->getType() == TYPE_PAWN && getSquareEnPassant() == m->getNewSquare())) {
+		if(to->getPiece() || (from->getPiece()->getType() == TYPE_PAWN && getSquareEnPassant() == to)) {
 
 			val = 32000;
 
-			Piece* me = m->getOldSquare()->getPiece();
-			Piece* captured = m->getNewSquare()->getPiece();
-			GameState* g = m->getOldSquare()->getBoard()->getGameState();
+			Piece* me = from->getPiece();
+			Piece* captured = to->getPiece();
+			GameState* g = from->getBoard()->getGameState();
 
-			vector<Piece*>& oldAttackingPieces = m->getOldSquare()->getAttackingPieces(g->getOppTurn());
-			vector<Piece*>& newAttackingPieces = m->getNewSquare()->getAttackingPieces(g->getOppTurn());
-			vector<Piece*>& myOldGuards = m->getOldSquare()->getAttackingPieces(g->getTurn());
-			vector<Piece*>& myNewGuards = m->getNewSquare()->getAttackingPieces(g->getTurn());
+			vector<Piece*>& oldAttackingPieces = from->getAttackingPieces(g->getOppTurn());
+			vector<Piece*>& newAttackingPieces = to->getAttackingPieces(g->getOppTurn());
+			vector<Piece*>& myOldGuards = from->getAttackingPieces(g->getTurn());
+			vector<Piece*>& myNewGuards = to->getAttackingPieces(g->getTurn());
 
-			me->removeAttackedSquares(m->getNewSquare());
+			me->removeAttackedSquares(to);
 
 			// Give captures importance... too good to be true so we need to check if this is real
 			if(captured)
 				val+= captured->getAbsoluteValue() + 30;
-			else if (me->getType() == TYPE_PAWN && m->getNewSquare() == g->getSquareEnPassant())
+			else if (me->getType() == TYPE_PAWN && to == g->getSquareEnPassant())
 				val+= 130;
 
 			// if I am being attacked I should give this one importance as I can probably get out of the way and save material
 			if(!oldAttackingPieces.empty()) {
-				Piece* minPiece = m->getOldSquare()->getMinAttackingPiece(g->getOppTurn());
+				Piece* minPiece = from->getMinAttackingPiece(g->getOppTurn());
 				if(myOldGuards.empty()) {
 					val+= me->getAbsoluteValue();
 				}
@@ -558,8 +559,8 @@ void GameState::orderQuiesceList() {
 
 			// If I will be attacked on next move better dont go there and it should be a bad move so we dont care about more combinations, right?
 			if(!newAttackingPieces.empty()) {
-				Piece* minPiece = m->getNewSquare()->getMinAttackingPiece(g->getOppTurn());
-				Piece* minGuard = m->getNewSquare()->getMinAttackingPiece(g->getTurn());
+				Piece* minPiece = to->getMinAttackingPiece(g->getOppTurn());
+				Piece* minGuard = to->getMinAttackingPiece(g->getTurn());
 				if(myNewGuards.empty()){
 					val-= me->getAbsoluteValue();
 				}
@@ -572,7 +573,7 @@ void GameState::orderQuiesceList() {
 				}
 			}
 
-			me->addAttackedSquares(m->getNewSquare());
+			me->addAttackedSquares(to);
 
 			moveOption |= (val << 16);
 		}
@@ -596,7 +597,7 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics, uint16
 		Move move(getBoard(), moveOption);
 		Move *m = &move;
 		val = 32000;
-		if (((moveOption&0xFFFF0000)>>16) >= 42000) {
+		if (((moveOption & 0xFFFF0000) >> 16) >= 42000) {
 			val+= 20;
 		}
 
@@ -1320,10 +1321,8 @@ void GameState::rebuildMoveOptions() {
 	// Validate king moves against X-ray attacks
 	if(attacking > 0) {
 		std::erase_if(moveOptions, [&](unsigned int moveId) {
-			Move m(b, moveId);
-
-			Square* from = m.getOldSquare();
-			Square* to = m.getNewSquare();
+			Square* from = Move::getOldSquare(b, moveId);
+			Square* to = Move::getNewSquare(b, moveId);
 
 			if (from->getPiece() != king)
 				return false;
@@ -1362,10 +1361,8 @@ void GameState::rebuildMoveOptions() {
 			case TYPE_PAWN:
 			case TYPE_KNIGHT:
 				erase_if(moveOptions, [&](unsigned int moveId) {
-					Move m(b, moveId);
-
-					Square* from = m.getOldSquare();
-					Square* to = m.getNewSquare();
+					Square* from = Move::getOldSquare(b, moveId);
+					Square* to = Move::getNewSquare(b, moveId);
 					Piece* piece = from->getPiece();
 
 					// Castling is illegal while in check

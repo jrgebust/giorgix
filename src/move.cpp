@@ -67,6 +67,12 @@ Move::Move(Board* board, string movestr) {
 		setOldSquare(board->getSquare(x1,y1));
 		setNewSquare(board->getSquare(x2,y2));
 	}
+	/*const unsigned int id = static_cast<unsigned int>(getPromotion()) << 12 |
+							static_cast<unsigned int>(x1) << 9 |
+							static_cast<unsigned int>(y1) << 6 |
+							static_cast<unsigned int>(x2) << 3 |
+							static_cast<unsigned int>(y2);
+	setId(id);*/
 	setConsumed(false);
 	setCaptured(nullptr);
 	setPromoted(nullptr);
@@ -99,12 +105,21 @@ Move::Move(Board* board, unsigned short id) {
 			setPromotion(PROMOTION_NONE);
 			break;
 	}
+	//setId(id);
 	setOldSquare(board->getSquare(x1,y1));
 	setNewSquare(board->getSquare(x2,y2));
 	setConsumed(false);
 	setCaptured(nullptr);
 	setPromoted(nullptr);
 	setEval(0);
+}
+
+unsigned int Move::getId() {
+	return id;
+}
+
+void Move::setId(unsigned int id) {
+	this->id = id;
 }
 
 Square* Move::getOldSquare(Board* b, unsigned int moveId) {

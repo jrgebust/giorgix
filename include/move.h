@@ -85,6 +85,9 @@ public:
 	Square* getNewSquare();
 	void setNewSquare(Square* square);
 
+	unsigned int getId();
+	void setId(unsigned int id);
+
 	string getString();
 
 	unsigned int getHash();
@@ -98,6 +101,7 @@ private:
 	Square* oldSquare;
 	Square* newSquare;
 	Square* enPassant;
+	unsigned int id;
 	int eval;
 };
 
