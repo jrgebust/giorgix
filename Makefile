@@ -1,16 +1,17 @@
 CXX = g++
 CONFIG ?= release
 
-CXXFLAGS = -Wall -Wextra -std=c++23 -Iinclude -MMD -MP
-LDFLAGS =
+CXXFLAGS = -Wall -Wextra -std=c++23 -Iinclude -MMD -MP -flto
+LDFLAGS = -flto=auto
 
 SRC_DIR = src
 BUILD_DIR = build/$(CONFIG)
 
 # Build configurations
 ifeq ($(CONFIG),release)
-    CXXFLAGS += -O3 -DNDEBUG
+    CXXFLAGS += -O3 -DNDEBUG -flto
     BIN_DIR = bin
+    LDFLAGS += -flto=auto
 else ifeq ($(CONFIG),debug)
     CXXFLAGS += -O0 -g3 -fno-omit-frame-pointer
     BIN_DIR = bin/debug
