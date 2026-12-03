@@ -1318,35 +1318,37 @@ void GameState::rebuildMoveOptions() {
     }
 
 	// Validate king moves against X-ray attacks
-	std::erase_if(moveOptions, [&](unsigned int moveId) {
-		Move m(b, moveId);
+	if(attacking > 0) {
+		std::erase_if(moveOptions, [&](unsigned int moveId) {
+			Move m(b, moveId);
 
-		Square* from = m.getOldSquare();
-		Square* to = m.getNewSquare();
+			Square* from = m.getOldSquare();
+			Square* to = m.getNewSquare();
 
-		if (from->getPiece() != king)
-            return false;
+			if (from->getPiece() != king)
+				return false;
 
-		for (const auto* attacker : ap) {
-			const auto type = attacker->getType();
-			if (type != TYPE_QUEEN && type != TYPE_ROOK && type != TYPE_BISHOP)
-				continue;
+			for (const auto* attacker : ap) {
+				const auto type = attacker->getType();
+				if (type != TYPE_QUEEN && type != TYPE_ROOK && type != TYPE_BISHOP)
+					continue;
 
-			Square* enemy = attacker->getSquare();
+				Square* enemy = attacker->getSquare();
 
-			int dx = from->getX() - enemy->getX();
-			int dy = from->getY() - enemy->getY();
+				int dx = from->getX() - enemy->getX();
+				int dy = from->getY() - enemy->getY();
 
-			int tx = to->getX() - from->getX();
-			int ty = to->getY() - from->getY();
+				int tx = to->getX() - from->getX();
+				int ty = to->getY() - from->getY();
 
-			// Is the king moving along the same attack ray, away from the attacker?
-			if (dx * ty == dy * tx && dx * tx + dy * ty > 0)
-				return true;
-		}
+				// Is the king moving along the same attack ray, away from the attacker?
+				if (dx * ty == dy * tx && dx * tx + dy * ty > 0)
+					return true;
+			}
 
-		return false;
-	});
+			return false;
+		});
+	}
 
 	if (attacking >= 2) {
 		return;
@@ -1428,12 +1430,80 @@ void GameState::rebuildMoveOptions() {
 		}
 	}
 
+	struct PinInfo {
+		int8_t sx = 0;
+		int8_t sy = 0;
+
+		bool isPinned() const {
+			return sx != 0 || sy != 0;
+		}
+	};
+
+	std::array<PinInfo, 64> pins{};
+
+	Square* k = king->getSquare();
+
+	const int kx = k->getX();
+	const int ky = k->getY();
+
+	const auto ownColor = king->getColor();
+
+	for (int sx = -1; sx <= 1; ++sx) {
+		for (int sy = -1; sy <= 1; ++sy) {
+			if (sx == 0 && sy == 0)
+				continue;
+
+			const bool diagonal = sx != 0 && sy != 0;
+
+			Square* candidate = nullptr;
+
+			for (int x = kx + sx, y = ky + sy;
+				x >= 0 && x < MAX_WIDTH &&
+				y >= 0 && y < MAX_HEIGHT;
+				x += sx, y += sy) {
+
+				Square* square = b->getSquare(x, y);
+				Piece* piece = square->getPiece();
+
+				if (!piece)
+					continue;
+
+				if (piece->getColor() == ownColor) {
+					if (candidate)
+						break;
+
+					candidate = square;
+					continue;
+				}
+
+				if (candidate) {
+					const auto type = piece->getType();
+
+					const bool slider =
+						type == TYPE_QUEEN ||
+						(diagonal && type == TYPE_BISHOP) ||
+						(!diagonal && type == TYPE_ROOK);
+
+					if (slider) {
+						auto& pin = pins[
+							candidate->getY() * MAX_WIDTH +
+							candidate->getX()
+						];
+
+						pin.sx = sx;
+						pin.sy = sy;
+					}
+				}
+
+				break;
+			}
+		}
+	}
+
 	// Validate not moving other piece if allowing king check (absolute pins)
 	std::erase_if(moveOptions, [&](unsigned int moveId) {
-		Move m(b, moveId);
-
-		Square* from = m.getOldSquare();
-		Square* to = m.getNewSquare();
+		Square* from = Move::getOldSquare(b, moveId);
+		Square* to = Move::getNewSquare(b, moveId);
 		Piece* piece = from->getPiece();
 
 		if (piece->getType() == TYPE_KING)
@@ -1493,56 +1563,16 @@ void GameState::rebuildMoveOptions() {
 			return false;
 		}
 
-		int dx = from->getX() - k->getX();
-		int dy = from->getY() - k->getY();
+		const auto& pin = pins[from->getY() * MAX_WIDTH + from->getX()];
 
-		bool diagonal = abs(dx) == abs(dy);
-		bool straight = dx == 0 || dy == 0;
-
-		if (!diagonal && !straight)
+		if (!pin.isPinned())
 			return false;
 
-		int sx = (dx > 0) - (dx < 0);
-		int sy = (dy > 0) - (dy < 0);
+		const int tx = to->getX() - kx;
+		const int ty = to->getY() - ky;
 
-		// Check that nothing is between the king and the moving piece
-		for (int x = k->getX() + sx, y = k->getY() + sy;
-			x != from->getX() || y != from->getY();
-			x += sx, y += sy) {
-
-			if (b->getSquare(x, y)->getPiece())
-				return false;
-		}
-
-		// Find the first piece beyond the moving piece
-		for (int x = from->getX() + sx, y = from->getY() + sy;
-			x >= 0 && x < MAX_WIDTH && y >= 0 && y < MAX_HEIGHT;
-			x += sx, y += sy) {
-
-			Piece* attacker = b->getSquare(x, y)->getPiece();
-
-			if (!attacker)
-				continue;
-
-			if (attacker->getColor() == piece->getColor())
-				return false;
-
-			bool slider = diagonal ?
-						attacker->getType() == TYPE_BISHOP || attacker->getType() == TYPE_QUEEN :
-						attacker->getType() == TYPE_ROOK || attacker->getType() == TYPE_QUEEN;
-
-			if (!slider)
-				return false;
-
-			// Is the destination still on the pin line?
-			int tx = to->getX() - k->getX();
-			int ty = to->getY() - k->getY();
-
-			return tx * sy != ty * sx || tx * dx + ty * dy <= 0;
-		}
-
-		return false;
-	});
+		// Is the destination still on the pin ray?
+		return tx * pin.sy != ty * pin.sx || tx * pin.sx + ty * pin.sy <= 0; });
 }
 
 void GameState::calculatePartialOptions(Move* m) {

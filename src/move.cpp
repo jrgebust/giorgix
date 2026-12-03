@@ -107,6 +107,20 @@ Move::Move(Board* board, unsigned short id) {
 	setEval(0);
 }
 
+Square* Move::getOldSquare(Board* b, unsigned int moveId) {
+	int y = (moveId & 0x01C0) >> 6;
+	int x = (moveId & 0x0E00) >> 9;
+
+	return b->getSquare(x, y);
+}
+
+Square* Move::getNewSquare(Board* b, unsigned int moveId) {
+	int y = (moveId & 0x0007) >> 0;
+	int x = (moveId & 0x0038) >> 3;
+
+	return b->getSquare(x, y);
+}
+
 Promotion Move::getPromotion() {
 	return promotion;
 }
