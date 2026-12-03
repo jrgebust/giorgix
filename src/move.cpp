@@ -259,35 +259,32 @@ void Move::setNewSquare(Square* square){
 }
 
 string Move::getString() {
-	string str = "";
-	stringstream s_str;
+	char str[5] = {
+		static_cast<char>('a' + getOldSquare()->getX()),
+		static_cast<char>('1' + getOldSquare()->getY()),
+		static_cast<char>('a' + getNewSquare()->getX()),
+		static_cast<char>('1' + getNewSquare()->getY()),
+		'q'
+	};
 
-	char oldc = 'a' + getOldSquare()->getX();
-	char newc = 'a' + getNewSquare()->getX();
-	s_str << oldc << (getOldSquare()->getY()+1);
-	s_str << newc << (getNewSquare()->getY()+1);
-	
-	if(getOldSquare()->getPiece() &&
-		getOldSquare()->getPiece()->getType() == TYPE_PAWN &&
-		getPromotion() != PROMOTION_NONE) {
-		switch(getPromotion()) {
-			case PROMOTION_BISHOP:
-				s_str << "b";
-				break;
-			case PROMOTION_KNIGHT:
-				s_str << "n";
-				break;
-			case PROMOTION_ROOK:
-				s_str << "r";
-				break;
-			case PROMOTION_QUEEN:
-			default:
-				s_str << "q";
-				break;
-		}
+	switch (getPromotion()) {
+		case PROMOTION_NONE:
+			return string(str, 4);
+		case PROMOTION_BISHOP:
+			str[4] = 'b';
+			break;
+		case PROMOTION_KNIGHT:
+			str[4] = 'n';
+			break;
+		case PROMOTION_ROOK:
+			str[4] = 'r';
+			break;
+		case PROMOTION_QUEEN:
+		default:
+			break;
 	}
-	
-	return s_str.str();
+
+	return string(str, 5);
 }
 
 Piece* Move::makeMove() {
