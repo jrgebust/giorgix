@@ -67,12 +67,12 @@ Move::Move(Board* board, string movestr) {
 		setOldSquare(board->getSquare(x1,y1));
 		setNewSquare(board->getSquare(x2,y2));
 	}
-	/*const unsigned int id = static_cast<unsigned int>(getPromotion()) << 12 |
+	const unsigned int id = static_cast<unsigned int>(getPromotion()) << 12 |
 							static_cast<unsigned int>(x1) << 9 |
 							static_cast<unsigned int>(y1) << 6 |
 							static_cast<unsigned int>(x2) << 3 |
 							static_cast<unsigned int>(y2);
-	setId(id);*/
+	setId(id);
 	setConsumed(false);
 	setCaptured(nullptr);
 	setPromoted(nullptr);
@@ -105,7 +105,7 @@ Move::Move(Board* board, unsigned short id) {
 			setPromotion(PROMOTION_NONE);
 			break;
 	}
-	//setId(id);
+	setId(id);
 	setOldSquare(board->getSquare(x1,y1));
 	setNewSquare(board->getSquare(x2,y2));
 	setConsumed(false);
@@ -134,6 +134,40 @@ Square* Move::getNewSquare(Board* b, unsigned int moveId) {
 	int x = (moveId & 0x0038) >> 3;
 
 	return b->getSquare(x, y);
+}
+
+string Move::getString(unsigned int moveId) {
+	int y2 = (moveId & 0x0007) >> 0;
+	int x2 = (moveId & 0x0038) >> 3;
+	int y1 = (moveId & 0x01C0) >> 6;
+	int x1 = (moveId & 0x0E00) >> 9;
+	int type = (moveId & 0xF000) >> 12;
+	char str[5] = {
+		static_cast<char>('a' + x1),
+		static_cast<char>('1' + y1),
+		static_cast<char>('a' + x2),
+		static_cast<char>('1' + y2),
+		'q'
+	};
+
+	switch (type) {
+		case PROMOTION_NONE:
+			return string(str, 4);
+		case PROMOTION_BISHOP:
+			str[4] = 'b';
+			break;
+		case PROMOTION_KNIGHT:
+			str[4] = 'n';
+			break;
+		case PROMOTION_ROOK:
+			str[4] = 'r';
+			break;
+		case PROMOTION_QUEEN:
+		default:
+			break;
+	}
+
+	return string(str, 5);
 }
 
 Promotion Move::getPromotion() {

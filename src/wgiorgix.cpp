@@ -35,10 +35,8 @@ int play(string &omove, string &move) {
 	return 0;
 }
 
-bool playMove(GameState& game, const string& move) {
-	Move m(game.getBoard(), move);
-	
-	return game.makeMove(&m);
+bool playMove(GameState& game, Move& move) {
+	return game.makeMove(&move);
 }
 
 void setPosition(GameState& game, const string& moveList, bool display=true) {
@@ -57,7 +55,9 @@ void setPosition(GameState& game, const string& moveList, bool display=true) {
 	game.getBoard()->calculateEval();
 
 	while (getline(moveListStream, move, ' ')) {
-		if(playMove(game, move)) {
+		Move m(game.getBoard(), move);
+		if(playMove(game, m)) {
+			game.addPastMoves(m.getId());
 			game.calculateOptions();
 			if(display) {
 				game.displayBoard();
@@ -115,16 +115,18 @@ int main() {
 
 	while(getline(cin, move)){
 		if((move.length() <=5) && (move.length() >=4)) {
-			if(playMove(game, move)) {
+			Move m(game.getBoard(), move);
+			if(playMove(game, m)) {
+				game.addPastMoves(m.getId());
 				cout << endl << "You moved: " << move << endl;
 				cout << "***********************************************************" << endl;
 				updateGameInfo(game);
 				cout << "***********************************************************" << endl;		
 				cout << "The engine is thinking............" << endl << endl;
-				unsigned int m = game.makeBestMove();
-				if(m) {
-					Move move(game.getBoard(), m);
-					cout << endl << "The engine moved: " << move.getString() << endl;
+				auto moveEngId = game.makeBestMove();
+				if(moveEngId) {
+					game.addPastMoves(moveEngId);
+					cout << endl << "The engine moved: " << Move::getString(moveEngId) << endl;
 				}
 				cout << "***********************************************************" << endl;
 				updateGameInfo(game);

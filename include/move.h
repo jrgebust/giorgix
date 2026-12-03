@@ -50,6 +50,7 @@ public:
 
 	static Square* getOldSquare(Board* b, unsigned int moveId);
 	static Square* getNewSquare(Board* b, unsigned int moveId);
+	static string getString(unsigned int moveId);
 
 	Piece* makeMove();
 	void undoMove();

@@ -222,20 +222,16 @@ void GameState::setTurn(Color turn) {
 	this->turn = turn;
 }
 
-void GameState::addPastMoves(string move) {
+void GameState::addPastMoves(unsigned int move) {
 	pastMoves.push_back(move);
 }
 
-void GameState::removePastMoves(string move) {
-	pastMoves.remove(move);
-}
-
-void GameState::removePastMoves() {
+void GameState::removeLastMove() {
 	if(!pastMoves.empty())
 		pastMoves.pop_back();
 }
 
-list<string>* GameState::getPastMoves() {
+vector<unsigned int>* GameState::getPastMoves() {
 	return &pastMoves;
 }
 
@@ -257,8 +253,8 @@ void GameState::displayBoard() {
 
 void GameState::displayPastMoves() {
 	cout << "# PastMoves=[ ";
-	for(auto s : pastMoves) {
-		cout << s << " "; 
+	for (auto moveId : pastMoves) {
+		cout << Move::getString(moveId) << " ";
 	}
 	cout << "]" << endl;
 }
@@ -489,14 +485,7 @@ void GameState::setSquareEnPassant(Square* square) {
 
 bool GameState::isLegal(Move* move) {
 	// We do not call this one frequently so it is fine to compare strings and go through all the list */
-	for(auto moveOption : moveOptions) {
-		Move m(getBoard(), moveOption);
-		if (m.getString() == move->getString())
-			return true;
-	}
-
-	return false;
-	//return std::ranges::contains(moveOptions, move->getId());
+	return std::ranges::contains(moveOptions, move->getId());
 }
 
 void GameState::updateOtherStuff(Move* move) {
@@ -1226,9 +1215,6 @@ bool GameState::makeMove(Move* move, bool validate) {
 		return false;
 	}
 
-	// Add move to history
-	addPastMoves(move->getString());
-
 	// Make move on the board
 	move->makeMove();
 
@@ -1242,9 +1228,6 @@ bool GameState::makeMove(Move* move, bool validate) {
 }
 
 bool GameState::undoMove(Move* move) {
-	// Remove last move from history
-	removePastMoves();
-
 	// Undo move
 	move->undoMove();
 
@@ -1258,10 +1241,6 @@ bool GameState::undoMove(Move* move) {
 }
 
 bool GameState::makeBlindMove(Move* move) {
-
-	// Add move to history
-	addPastMoves(move->getString());
-
 	// Make move
 	move->makeMove();
 

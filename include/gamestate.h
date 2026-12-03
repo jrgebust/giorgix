@@ -71,10 +71,9 @@ public:
 	Color getOppTurn() const;
 	void setTurn(Color turn);
 	
-	void addPastMoves(string move);
-	void removePastMoves(string move);
-	void removePastMoves();
-	list<string>* getPastMoves();
+	void addPastMoves(unsigned int move);
+	void removeLastMove();
+	vector<unsigned int>* getPastMoves();
 
 	void addMoveOptions(unsigned int move);
 	void removeMoveOptions(unsigned int move);
@@ -131,7 +130,7 @@ private:
 	Board board;
 	Color turn;
 	vector<unsigned int> moveOptions;
-	list<string> pastMoves;
+	vector<unsigned int> pastMoves;
 	Square* squareEnPassant = nullptr;
 	unsigned int hashkey;
 	unsigned int hashlock;

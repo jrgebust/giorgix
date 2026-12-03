@@ -18,7 +18,6 @@ using namespace std;
 
 bool go;
 bool force;
-Move lastMove;
 
 void my_signal_handler(int sig)
 {
@@ -37,11 +36,8 @@ void my_signal_handler(int sig)
  * INTERFACE
  ******************/
 
-bool playMove(GameState& game, const string& move) {
-
-	Move movePlayed(game.getBoard(), move);
-	lastMove = movePlayed;
-	return game.makeMove(&movePlayed);
+bool playMove(GameState& game, Move& move) {
+	return game.makeMove(&move);
 }
 
 int updateGameInfo(GameState& game) {
@@ -99,16 +95,16 @@ int main() {
 		}	
 		else if(move.find("usermove")==0) {
 			string omove;
-			unsigned int moveId = 0;
 			omove = move.substr(9);
-			if(playMove(game, omove)) {
+			Move m(game.getBoard(), omove);
+			if(playMove(game, m)) {
+				game.addPastMoves(m.getId());
 				updateGameInfo(game);
 				if(go && !game.getMoveOptions()->empty()) {
-					moveId = game.makeBestMove();
-					if(moveId) {
-						Move move(game.getBoard(), moveId);
-						lastMove = move;
-						cout << "move " << move.getString() << endl;
+					auto moveEngId = game.makeBestMove();
+					if(moveEngId) {
+						game.addPastMoves(moveEngId);
+						cout << "move " << Move::getString(moveEngId) << endl;
 					}
 					else {
 						cout << "# Engine can't make any move!" << endl;
@@ -126,13 +122,12 @@ int main() {
 		} else if(move.find("go")==0) {
 			go = true;
 			force = false;
-			unsigned int m = 0;
 			updateGameInfo(game);
 			if(!game.getMoveOptions()->empty()) {
-				m = game.makeBestMove();
-				if(m) {
-					Move move(game.getBoard(), m);
-					cout << "move " << move.getString() << endl;
+				auto moveEngId = game.makeBestMove();
+				if(moveEngId) {
+					game.addPastMoves(moveEngId);
+					cout << "move " << Move::getString(moveEngId) << endl;
 				}
 				else {
 					cout << "# Engine can't make any move!" << endl;
@@ -151,8 +146,9 @@ int main() {
 			fflush(stdout);
 			exit(0);
 		} else if(move.find("undo")==0) {
-			game.undoMove(&lastMove);
-			updateGameInfo(game);
+			cout << "Not supported" << endl;
+			fflush(stdout);
+			exit(0);
 		}
 
 		cout.flush();
