@@ -20,6 +20,10 @@ else ifeq ($(CONFIG),sanitize)
     CXXFLAGS += -fsanitize=address,undefined
     LDFLAGS += -fsanitize=address,undefined
     BIN_DIR = bin/sanitize
+else ifeq ($(CONFIG),perf)
+    CXXFLAGS += -O3 -DNDEBUG -flto=auto -g -fno-omit-frame-pointer
+    BIN_DIR = bin
+    LDFLAGS += -flto=auto -g
 else
     $(error Unknown configuration: $(CONFIG))
 endif
