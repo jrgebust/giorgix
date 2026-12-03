@@ -26,58 +26,11 @@
 #include "piece.h"
 #include "square.h"
 #include "move.h"
+#include "ttable.h"
 
 #include "constants.h"
 
 using namespace std;
-
-enum class TTFlag {
-    EXACT,
-    LOWER_BOUND,
-    UPPER_BOUND
-};
-
-struct transTableEntry {
-	unsigned int lock;
-	int depth;
-	int eval;
-	TTFlag flag;
-	bool valid;
-	uint16_t bestMove = 0;
-
-	[[nodiscard]] bool canCutoff(int searchDepth, int alpha, int beta) const noexcept {
-		if (depth < searchDepth)
-			return false;
-
-		switch (flag) {
-			case TTFlag::EXACT:
-				return true;
-
-			case TTFlag::LOWER_BOUND:
-				return eval >= beta;
-
-			case TTFlag::UPPER_BOUND:
-				return eval <= alpha;
-		}
-
-		return false;
-	}
-
-	[[nodiscard]] static constexpr TTFlag calculateFlag(int eval, int alpha, int beta) noexcept {
-		if (eval <= alpha)
-			return TTFlag::UPPER_BOUND;
-
-		if (eval >= beta)
-			return TTFlag::LOWER_BOUND;
-
-		return TTFlag::EXACT;
-	}
-
-	[[nodiscard]] bool canReplace(const transTableEntry& entry) const noexcept {
-		return lock != entry.lock || depth <= entry.depth;
-	}
-};
-
 
 
 class Compare {
@@ -96,7 +49,7 @@ bool TopOptionsSortPredicate(Option& a, Option& b) {
 int bestEval;
 unsigned int GameState::keybitstrings[1000];
 unsigned int GameState::lockbitstrings[1000];
-unordered_map <unsigned int, transTableEntry> transtable;
+TranspositionTable transtable(32);
 typedef pair <unsigned int, int> int_pair;
 typedef pair <unsigned int, transTableEntry> tentry_pair;
 std::chrono::steady_clock::time_point searchStart;
@@ -159,8 +112,6 @@ GameState::GameState() {
 	board.setInitialPosition();
 	setTurn(COLOR_WHITE);
 	squareEnPassant = nullptr;
-	transtable.max_load_factor(0.7f);
-	transtable.reserve(1000000);
 }
 
 GameState::GameState(Color turn) {
@@ -168,8 +119,6 @@ GameState::GameState(Color turn) {
 	board.setInitialPosition();
 	setTurn(turn);
 	squareEnPassant = nullptr;
-	transtable.max_load_factor(0.7f);
-	transtable.reserve(1000000);
 }
 
 GameState::GameState(const GameState& gSource) {
@@ -730,12 +679,11 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics, uint16
 	sort(moveOptions.begin(), moveOptions.end(), MyDataSortPredicate);
 }
 
-MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option>* topOptions, int topdepth, unordered_map<unsigned int,transTableEntry>* transTable, unordered_map<unsigned int,int>* hisheuristics, Stats* stats) {
+MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option>* topOptions, int topdepth, TranspositionTable* transTable, unordered_map<unsigned int,int>* hisheuristics, Stats* stats) {
 	vector<unsigned int> sortedList;
 	MoveNode node, analyzedNode;
 	transTableEntry entry;
-	unsigned int hash = 0;
-	unsigned int lock = 0;
+	uint64_t key = 0;
 	Piece* king;
 	
 	bool betaCutoff = false;
@@ -780,13 +728,10 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		if (gameState->searchConfig.transpositionTable) {
 			gameState->calculateHashes();
 
-			const auto it = transTable->find(gameState->getHashKey());
+			const auto* tt = transTable->probe(gameState->getTranspositionKey());
 
-			if (it != transTable->end() &&
-				it->second.lock == gameState->getHashLock() &&
-				it->second.valid) {
-
-				ttMove = it->second.bestMove;
+			if (tt) {
+				ttMove = tt->bestMove;
 			}
 		}
 
@@ -817,35 +762,27 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		const int childDepth = depth - 1;
 		int childAlpha = usePVS ? -alpha - 1 : -beta;
 		int childBeta = -alpha;
-		auto hi = transTable->end();
 
 		bool foundInTT = false;
 
 		if (gameState->searchConfig.transpositionTable) {
 			gameState->calculateHashes();
-			hash = gameState->getHashKey();
-			lock = gameState->getHashLock();
+			key = gameState->getTranspositionKey();
 
 			stats->ttProbes++;
-			hi = transTable->find(hash);
 
+			if(const auto* tt = transTable->probe(key)) {
+				stats->ttHits++;
 
-			if(hi != transTable->end()) {
-				const auto& tt = hi->second;
+				if (tt->canCutoff(childDepth, childAlpha, childBeta)) {
+					analyzedNode.eval = tt->eval;
+					analyzedNode.valid = true;
+					analyzedNode.move = 0;
+					analyzedNode.bestMove = tt->bestMove;
+					analyzedNode.moveString.clear();
 
-				if(tt.valid && tt.lock == lock) {
-					stats->ttHits++;
-
-					if (tt.canCutoff(childDepth, childAlpha, childBeta)) {
-						analyzedNode.eval = tt.eval;
-						analyzedNode.valid = true;
-						analyzedNode.move = 0;
-						analyzedNode.bestMove = tt.bestMove;
-						analyzedNode.moveString.clear();
-
-						stats->ttCutoffs++;
-						foundInTT = true;
-					}
+					stats->ttCutoffs++;
+					foundInTT = true;
 				}
 			}
 		}
@@ -856,17 +793,12 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 				if(analyzedNode.valid && gameState->searchConfig.transpositionTable) {
 					entry.eval = analyzedNode.eval;
-					entry.lock = lock;
+					entry.key = key;
 					entry.depth = childDepth;
 					entry.flag = transTableEntry::calculateFlag(analyzedNode.eval, childAlpha, childBeta);
-					entry.valid = true;
 					entry.bestMove = analyzedNode.bestMove;
 
-					// Basic depth-preferred replacement
-					auto it = transTable->find(hash);
-					if (it == transTable->end() || it->second.canReplace(entry)) {
-						transTable->insert_or_assign(hash, entry);
-					}
+					transTable->store(entry);
 				}
 			} else {
 				stats->pvsNullWindowSearches++;
@@ -876,17 +808,12 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 				if(analyzedNode.valid && gameState->searchConfig.transpositionTable) {
 					entry.eval = analyzedNode.eval;
-					entry.lock = lock;
+					entry.key = key;
 					entry.depth = childDepth;
 					entry.flag = transTableEntry::calculateFlag(analyzedNode.eval, childAlpha, childBeta);
-					entry.valid = true;
 					entry.bestMove = analyzedNode.bestMove;
 
-					// Basic depth-preferred replacement
-					auto it = transTable->find(hash);
-					if (it == transTable->end() || it->second.canReplace(entry)) {
-						transTable->insert_or_assign(hash, entry);
-					}
+					transTable->store(entry);
 				}
 
 				int eval = -analyzedNode.eval;
@@ -899,17 +826,12 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 					if(analyzedNode.valid && gameState->searchConfig.transpositionTable) {
 						entry.eval = analyzedNode.eval;
-						entry.lock = lock;
+						entry.key = key;
 						entry.depth = childDepth;
 						entry.flag = transTableEntry::calculateFlag(analyzedNode.eval, childAlpha, childBeta);
-						entry.valid = true;
 						entry.bestMove = analyzedNode.bestMove;
 
-						// Basic depth-preferred replacement
-						auto it = transTable->find(hash);
-						if (it == transTable->end() || it->second.canReplace(entry)) {
-							transTable->insert_or_assign(hash, entry);
-						}
+						transTable->store(entry);
 					}
 				}
 			}
@@ -1886,6 +1808,10 @@ unsigned int GameState::getHashKey() {
 
 unsigned int GameState::getHashLock() {
 	return hashlock;
+}
+
+uint64_t GameState::getTranspositionKey() {
+    return (static_cast<uint64_t>(getHashLock()) << 32) | static_cast<uint64_t>(getHashKey());
 }
 
 void GameState::setHashKey(unsigned int hash) {

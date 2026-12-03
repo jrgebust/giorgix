@@ -23,6 +23,7 @@ class Piece;
 class Square;
 class Move;
 struct Stats;
+struct TranspositionTable;
 
 struct MoveNode {
 	unsigned int move;
@@ -50,8 +51,6 @@ struct SearchConfig {
 	int historyMaxBonus = 15;
 	int historyMaxScore = 1024;
 };
-
-struct transTableEntry;
 
 class GameState {
 public:
@@ -107,10 +106,11 @@ public:
 	void calculatePartialOptions(Move* m);
 	void updateOtherStuff(Move* move);
 
-	MoveNode getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option>* topOptions, int topdepth, unordered_map<unsigned int,transTableEntry>* transTable, unordered_map<unsigned int,int>* hisheuristics, Stats* stats);
+	MoveNode getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option>* topOptions, int topdepth, TranspositionTable* transTable, unordered_map<unsigned int,int>* hisheuristics, Stats* stats);
 	void calculateHashes();
 	unsigned int getHashKey();
 	unsigned int getHashLock();
+	uint64_t getTranspositionKey();
 	void setHashKey(unsigned int hash);
 	void setHashLock(unsigned int lock);
 	static void getRandomBitStrings();

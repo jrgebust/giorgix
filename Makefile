@@ -23,7 +23,7 @@ else
     $(error Unknown configuration: $(CONFIG))
 endif
 
-COMMON_SRCS = gamestate.cpp board.cpp piece.cpp square.cpp move.cpp
+COMMON_SRCS = gamestate.cpp board.cpp piece.cpp square.cpp move.cpp ttable.cpp
 COMMON_OBJS = $(patsubst %.cpp,$(BUILD_DIR)/%.o,$(COMMON_SRCS))
 
 TARGETS = wgiorgix giorgix gperf
