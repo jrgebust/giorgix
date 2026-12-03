@@ -22,6 +22,7 @@ class Board;
 class Piece;
 class Square;
 class Move;
+class HistoryTable;
 struct Stats;
 struct TranspositionTable;
 
@@ -78,7 +79,7 @@ public:
 	void addMoveOptions(unsigned int move);
 	void removeMoveOptions(unsigned int move);
 	vector<unsigned int>* getMoveOptions();
-	void orderList(unordered_map<unsigned int,int>* hisheuristics, uint16_t ttMove = 0);
+	void orderList(HistoryTable* hisheuristics, uint16_t ttMove = 0);
 	void orderQuiesceList();
 
 	bool makeMove(Move* move, bool validate=true);
@@ -106,7 +107,7 @@ public:
 	void calculatePartialOptions(Move* m);
 	void updateOtherStuff(Move* move);
 
-	MoveNode getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option>* topOptions, int topdepth, TranspositionTable* transTable, unordered_map<unsigned int,int>* hisheuristics, Stats* stats);
+	MoveNode getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option>* topOptions, int topdepth, TranspositionTable* transTable, HistoryTable* hisheuristics, Stats* stats);
 	void calculateHashes();
 	unsigned int getHashKey();
 	unsigned int getHashLock();

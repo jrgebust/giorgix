@@ -9,8 +9,6 @@
 #include <vector>
 #include <set>
 #include <list>
-#include <unordered_map>
-#include <unordered_set>
 #include <forward_list>
 #include <algorithm>
 #include <random>
@@ -27,6 +25,7 @@
 #include "square.h"
 #include "move.h"
 #include "ttable.h"
+#include "historytable.h"
 
 #include "constants.h"
 
@@ -582,7 +581,7 @@ void GameState::orderQuiesceList() {
 	sort(moveOptions.begin(), moveOptions.end(), MyDataSortPredicate);
 }
 
-void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics, uint16_t ttMove) {
+void GameState::orderList(HistoryTable* hisheuristics, uint16_t ttMove) {
 	unsigned int val;
 	
 	for(auto& moveOption : moveOptions) {
@@ -594,49 +593,44 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics, uint16
 			continue;
 		}
 
-		Move move(getBoard(), moveOption);
-		Move *m = &move;
+		Board* b = getBoard();
+
+		Square* from = Move::getOldSquare(b, moveOption);
+		Square* to = Move::getNewSquare(b, moveOption);
+
 		val = 32000;
 		if (((moveOption & 0xFFFF0000) >> 16) >= 42000) {
 			val+= 20;
 		}
 
-		Piece* me = m->getOldSquare()->getPiece();
-		Piece* captured = m->getNewSquare()->getPiece();
-		GameState* g = m->getOldSquare()->getBoard()->getGameState();
+		Piece* me = from->getPiece();
+		Piece* captured = to->getPiece();
 
 		const bool isCapture = captured != nullptr;
-
-		const bool isEnPassant = me->getType() == TYPE_PAWN && m->getNewSquare() == g->getSquareEnPassant();
-
-		const bool isPromotion = me->getType() == TYPE_PAWN && (m->getNewSquare()->getY() == 7 || m->getNewSquare()->getY() == 0);
-
+		const bool isEnPassant = me->getType() == TYPE_PAWN && to == getSquareEnPassant();
+		const bool isPromotion = me->getType() == TYPE_PAWN && (to->getY() == 7 || to->getY() == 0);
 		const bool isQuiet = !isCapture && !isEnPassant && !isPromotion;
 
 		if (hisheuristics && isQuiet) {
-			auto hi = hisheuristics->find(m->getHash());
-
-			if (hi != hisheuristics->end()) {
-				val += (hi->second * searchConfig.historyMaxBonus) / searchConfig.historyMaxScore;
-			}
+			val += (hisheuristics->at(from, to) * searchConfig.historyMaxBonus) / searchConfig.historyMaxScore;
 		}
 
-		vector<Piece*>& oldAttackingPieces = m->getOldSquare()->getAttackingPieces(g->getOppTurn());
-		vector<Piece*>& newAttackingPieces = m->getNewSquare()->getAttackingPieces(g->getOppTurn());
-		vector<Piece*>& myOldGuards = m->getOldSquare()->getAttackingPieces(g->getTurn());
-		vector<Piece*>& myNewGuards = m->getNewSquare()->getAttackingPieces(g->getTurn());
+		vector<Piece*>& oldAttackingPieces = from->getAttackingPieces(getOppTurn());
+		vector<Piece*>& newAttackingPieces = to->getAttackingPieces(getOppTurn());
+		vector<Piece*>& myOldGuards = from->getAttackingPieces(getTurn());
+		vector<Piece*>& myNewGuards = to->getAttackingPieces(getTurn());
 
-		me->removeAttackedSquares(m->getNewSquare());
+		me->removeAttackedSquares(to);
 
 		// Give captures importance... too good to be true so we need to check if this is real
 		if(captured)
 			val+= captured->getAbsoluteValue() + 30;
-		else if (me->getType() == TYPE_PAWN && m->getNewSquare() == g->getSquareEnPassant())
+		else if (me->getType() == TYPE_PAWN && to == getSquareEnPassant())
 			val+= 130;
 
 		// If I am being attacked I should give this one importance  as I can probably get out of the way and save material
 		if(!oldAttackingPieces.empty()) {
-			Piece* minPiece = m->getOldSquare()->getMinAttackingPiece(g->getOppTurn());
+			Piece* minPiece = from->getMinAttackingPiece(getOppTurn());
 			if(myOldGuards.empty()) {
 				val+= me->getAbsoluteValue();
 			}
@@ -647,8 +641,8 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics, uint16
 
 		// If I will be attacked on next move better dont go there and it should be a bad move so we dont care about more combinations, right?
 		if(!newAttackingPieces.empty()) {
-			Piece* minPiece = m->getNewSquare()->getMinAttackingPiece(g->getOppTurn());
-			Piece* minGuard = m->getNewSquare()->getMinAttackingPiece(g->getTurn());
+			Piece* minPiece = to->getMinAttackingPiece(getOppTurn());
+			Piece* minGuard = to->getMinAttackingPiece(getTurn());
 			if(myNewGuards.empty()){
 				val-= me->getAbsoluteValue();
 			}
@@ -664,9 +658,9 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics, uint16
 			val+=30;
 		}
 
-		val+= me->getPond(m->getNewSquare()->getX(), m->getNewSquare()->getY());
+		val+= me->getPond(to->getX(), to->getY());
 
-		me->addAttackedSquares(m->getNewSquare());
+		me->addAttackedSquares(to);
 
 		if(val > 0xFFFF) {
 			val = 0xFFFF;
@@ -680,7 +674,7 @@ void GameState::orderList(unordered_map<unsigned int,int>* hisheuristics, uint16
 	sort(moveOptions.begin(), moveOptions.end(), MyDataSortPredicate);
 }
 
-MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option>* topOptions, int topdepth, TranspositionTable* transTable, unordered_map<unsigned int,int>* hisheuristics, Stats* stats) {
+MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int beta, forward_list<Option>* topOptions, int topdepth, TranspositionTable* transTable, HistoryTable* hisheuristics, Stats* stats) {
 	vector<unsigned int> sortedList;
 	MoveNode node, analyzedNode;
 	transTableEntry entry;
@@ -880,9 +874,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 				betaCutoff = true;
 
 				if (gameState->searchConfig.historyHeuristic && isQuiet) {
-					const unsigned int hash = move->getHash();
-
-					int& history = (*hisheuristics)[hash];
+					int& history = hisheuristics->at(move->getOldSquare(), move->getNewSquare());
 					const int bonus = std::min(depth * depth, searchConfig.historyMaxScore);
 
 					history += bonus - (history * bonus) / searchConfig.historyMaxScore;
@@ -1031,7 +1023,7 @@ unsigned int GameState::makeBestMove(unsigned int depth) {
 	MoveNode node;
 	unsigned int best = 0;
 	clock_t t1, t2;
-	unordered_map <unsigned int,int> hisheuristics;
+	HistoryTable hisheuristics;
 	double elapsed = 0;
 
 	int oldeval;

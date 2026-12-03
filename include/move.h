@@ -90,8 +90,6 @@ public:
 
 	string getString();
 
-	unsigned int getHash();
-
 private:
 	Promotion promotion;
 	Piece* piece;
