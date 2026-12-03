@@ -1410,22 +1410,25 @@ void GameState::rebuildMoveOptions() {
 				const int dx = (diffx > 0) - (diffx < 0);
 				const int dy = (diffy > 0) - (diffy < 0);
 
-				std::unordered_set<Square*> blockingSquares;
-
-				for (int x = ex + dx, y = ey + dy; x != kx || y != ky; x += dx, y += dy) {
-					blockingSquares.insert(b->getSquare(x, y));
+				// Include the checking piece and all blocking squares
+				uint64_t evasionMask = 0;
+				for (int x = ex, y = ey; x != kx || y != ky; x += dx, y += dy) {
+					evasionMask |= uint64_t{1} << (y * MAX_WIDTH + x);
 				}
 
 				erase_if(moveOptions, [&](unsigned int moveId) {
-					Move m(b, moveId);
+					Square* from = Move::getOldSquare(b, moveId);
+					Square* to = Move::getNewSquare(b, moveId);
 
-					if (m.getOldSquare()->getPiece()->getType() == TYPE_KING) {
-						// Castling is illegal while in check.
-						return abs(m.getNewSquare()->getX() - m.getOldSquare()->getX()) == 2;
+					// Castling is illegal while in check.
+					if (from->getPiece()->getType() == TYPE_KING) {
+						return abs(to->getX() - from->getX()) == 2;
 					}
 
+					const uint64_t toMask = uint64_t{1} << (to->getY() * MAX_WIDTH + to->getX());
+
 					// Non-king moves must capture the attacker or block the check
-					return m.getNewSquare() != enemy->getSquare() && !blockingSquares.contains(m.getNewSquare());
+					return !(evasionMask & toMask);
 				});
 		}
 	}
