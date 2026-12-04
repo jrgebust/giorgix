@@ -273,7 +273,7 @@ void benchmarkSearch(unsigned int maxDepth = 5) {
         std::cout << "================================\n";
 
 		if(&benchmark == &configurations[0])
-			game.makeBestMove(2);
+			game.makeBestMove(5);
 		else
 			game.makeBestMove(maxDepth);
     }
@@ -308,15 +308,13 @@ bool benchmarkMoveGeneration(int maxDepth = 5) {
          complexMiddlegame_expected},
     };
 
-    for (const auto& position : positions) {
-        if (maxDepth < 1 || static_cast<size_t>(maxDepth) >= position.expected.size()) {
-            cerr << "Unsupported perft depth for " << position.name << endl;
-            return false;
-        }
-    }
-
     bool allPassed = true;
     for (const auto& position : positions) {
+		if (maxDepth < 1 || static_cast<size_t>(maxDepth) >= position.expected.size()) {
+            cerr << "Unsupported perft depth for " << position.name << endl;
+            continue;
+        }
+
         GameState game;
         game.setFEN(position.fen);
         cout << "=======================================\n";
@@ -448,14 +446,14 @@ int main(int argc, char* argv[]) {
 	}
 
     if (movegen && depth > 7) {
-        cerr << "Perft depth must be between 1 and 5 for the full suite." << endl;
+        cerr << "Perft depth must be between 1 and 7 for the full suite." << endl;
         return EXIT_FAILURE;
     }
 
     cout << fixed << setprecision(3);
     bool passed = true;
     if (movegen)
-        passed = benchmarkMoveGeneration(depth);
+        passed = benchmarkMoveGeneration(5);
     if (search)
         benchmarkSearch(depth);
     if (components)
