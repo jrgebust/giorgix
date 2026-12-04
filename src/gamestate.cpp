@@ -48,7 +48,7 @@ bool TopOptionsSortPredicate(Option& a, Option& b) {
 int bestEval;
 unsigned int GameState::keybitstrings[1000];
 unsigned int GameState::lockbitstrings[1000];
-TranspositionTable transtable(32);
+TranspositionTable transtable(64);
 typedef pair <unsigned int, int> int_pair;
 typedef pair <unsigned int, transTableEntry> tentry_pair;
 std::chrono::steady_clock::time_point searchStart;
@@ -670,8 +670,6 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 	uint64_t key = 0;
 	Piece* king;
 	
-	bool betaCutoff = false;
-
 	uint16_t bestMove = 0;
 	int bestScore = std::numeric_limits<int>::min();
 
@@ -860,7 +858,6 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 			// Check if this is a alpha-beta cutoff
 			if(alpha >= beta) {
 				stats->cutoffs++;
-				betaCutoff = true;
 
 				if (gameState->searchConfig.historyHeuristic && isQuiet) {
 					int& history = hisheuristics->at(move->getOldSquare(), move->getNewSquare());
