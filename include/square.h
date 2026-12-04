@@ -36,30 +36,34 @@ public:
 	int getY();
 	void setY(int y);
 
+	void setCoordinates(int x, int y);
+
 	bool getEnPassant();
 
 	void addAttackingPiece(Piece* piece);
 	void removeAttackingPiece(Piece* piece);
-	vector<Piece*>& getAttackingPieces(Color color);
+	void clearAttackingPieces();
+	uint32_t getAttackingPieces(Color color);
 	void displayAttackingPieces(Color color);
 
-	Piece* getMinAttackingPiece(Color c);
-	void setMinAttackingPiece(Color c, Piece* piece);
+	Piece* getMinAttackingPiece(Color color);
+	void setMinAttackingPiece(Color color, Piece* piece);
 
 	string getString();
 
+	uint8_t getIndex() const;
+	uint64_t getBitMask() const;
 
 private:
 	Board* board = nullptr;
 	Piece* piece = nullptr;
-	vector<Piece*> attackingWhitePieces;
-	vector<Piece*> attackingBlackPieces;
+	uint8_t index;
+	uint64_t bitMask;
+	uint32_t attackingPieces[2]{};
 	int positionalValue;
 	int x = 0;
 	int y = 0;
-	Piece* minAttWhitePiece = nullptr;
-	Piece* minAttBlackPiece = nullptr;
-
+	Piece* minAttPiece[2]{};
 };
 
 #endif

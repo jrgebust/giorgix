@@ -16,13 +16,14 @@
 using namespace std;
 
 Board::Board() {
-    for (int x = 0; x < MAX_WIDTH; ++x) {
-        for (int y = 0; y < MAX_HEIGHT; ++y) {
-            square[x][y].setBoard(this);
-            square[x][y].setX(x);
-            square[x][y].setY(y);
-        }
-    }
+	for (int x = 0; x < MAX_WIDTH; ++x) {
+		for (int y = 0; y < MAX_HEIGHT; ++y) {
+			auto& s = square[x][y];
+            s.setBoard(this);
+            s.setCoordinates(x, y);
+			squaresByIndex[s.getIndex()] = &s;
+		}
+	}
 
 	setEval(0);
 }
@@ -30,33 +31,30 @@ Board::Board() {
 Board::~Board() = default;
 
 void Board::reset() {
-    for (int x = 0; x < MAX_WIDTH; ++x) {
-        for (int y = 0; y < MAX_HEIGHT; ++y) {
-            Square* s = getSquare(x, y);
+	for (int x = 0; x < MAX_WIDTH; ++x) {
+		for (int y = 0; y < MAX_HEIGHT; ++y) {
+			auto& s = square[x][y];
+			// Remove piece occupancy
+			s.setPiece(nullptr);
 
-            // Remove piece occupancy
-            s->setPiece(nullptr);
+			// Clear cached attacking pieces and minimum attackers
+			s.clearAttackingPieces();
+		}
+	}
 
-            // Clear cached attacking pieces
-            s->getAttackingPieces(COLOR_WHITE).clear();
-            s->getAttackingPieces(COLOR_BLACK).clear();
+	whitePieces.clear();
+	blackPieces.clear();
 
-            // Clear cached minimum attackers
-            s->setMinAttackingPiece(COLOR_WHITE, nullptr);
-            s->setMinAttackingPiece(COLOR_BLACK, nullptr);
-        }
-    }
+	whiteKing = nullptr;
+	blackKing = nullptr;
 
-    whitePieces.clear();
-    blackPieces.clear();
+	// Destroy all pieces after clearing references
+	ownedPieces.clear();
 
-    whiteKing = nullptr;
-    blackKing = nullptr;
+	nextPieceId = 0;
+	piecesById.fill(nullptr);
 
-    // Destroy all pieces after clearing references
-    ownedPieces.clear();
-
-    eval = 0;
+	eval = 0;
 }
 
 void Board::addPiece(Piece* piece) {
@@ -64,6 +62,8 @@ void Board::addPiece(Piece* piece) {
 
 	auto& pieces = (piece->getColor() == COLOR_WHITE) ? whitePieces : blackPieces;
 	pieces.push_back(piece);
+
+	piecesById[piece->getId()] = piece;
 }
 
 void Board::removePiece(Piece* piece) {
@@ -73,6 +73,8 @@ void Board::removePiece(Piece* piece) {
 	auto& pieces = (piece->getColor() == COLOR_WHITE) ? whitePieces : blackPieces;
 
 	std::erase(pieces, piece);
+
+	piecesById[piece->getId()] = nullptr;
 }
 
 void Board::displayWhitePieces() const {
@@ -93,6 +95,14 @@ void Board::displayBlackPieces() const {
 
 const std::vector<Piece*>& Board::getPieces(Color color) const {
 	return color == COLOR_WHITE ? whitePieces : blackPieces;
+}
+
+Piece* Board::getPieceById(uint8_t id) const {
+	return piecesById[id];
+}
+
+void Board::setPieceById(Piece* piece) {
+    piecesById[piece->getId()] = piece;
 }
 
 King* Board::getKing(Color color) const {
@@ -208,12 +218,12 @@ int Board::calculateEval() {
 
 bool Board::getCheckMate() {
 	return getGameState()->getMoveOptions()->empty() &&
-		!getKing(getGameState()->getTurn())->getSquare()->getAttackingPieces(getGameState()->getOppTurn()).empty();
+		getKing(getGameState()->getTurn())->getSquare()->getAttackingPieces(getGameState()->getOppTurn()) != 0;
 }
 
 bool Board::getDraw() {
 	return getGameState()->getMoveOptions()->empty() &&
-		getKing(getGameState()->getTurn())->getSquare()->getAttackingPieces(getGameState()->getOppTurn()).empty();
+		getKing(getGameState()->getTurn())->getSquare()->getAttackingPieces(getGameState()->getOppTurn()) == 0;
 }
 
 Square* Board::getSquare(int x, int y) {
@@ -228,6 +238,10 @@ const Square* Board::getSquare(int x, int y) const {
 		return &square[x][y];
 
 	return nullptr;
+}
+
+Square* Board::getSquareByIndex(uint8_t index) const {
+	return squaresByIndex[index];
 }
 
 int Board::getHash() const {
@@ -256,34 +270,43 @@ void Board::display() const {
 	cout << "#     a   b   c   d   e   f   g   h" << endl;
 }
 
-template<typename T> T& Board::createPiece(int x, int y, Color color) {
+template<typename T> T& Board::createPiece(int x, int y, Color color, int id) {
 	Square* sq = getSquare(x, y);
 
 	auto piece = std::make_unique<T>(sq, color);
-    T* ptr = piece.get();
+	T* ptr = piece.get();
 
-    // Transfer ownership to Board
+	// Assign ID and register in lookup table
+	if (id == -1) {
+		assert(nextPieceId < piecesById.size());
+		ptr->setId(nextPieceId++);
+	} else {
+		assert(id >= 0 && id < static_cast<int>(piecesById.size()));
+		ptr->setId(static_cast<uint8_t>(id));
+	}
+
+	// Transfer ownership to Board
 	ownedPieces.push_back(std::move(piece));
 
 	// Register as an active piece
-    addPiece(ptr);
+	addPiece(ptr);
 
 	// Associate piece with square
 	sq->setPiece(ptr);
 
 	if constexpr (is_same_v<T, King>) {
-        setKing(color, *ptr);
-    }
+		setKing(color, *ptr);
+	}
 
 	return *ptr;
 }
 
-template King&   Board::createPiece<King>(int, int, Color);
-template Queen&  Board::createPiece<Queen>(int, int, Color);
-template Rook&   Board::createPiece<Rook>(int, int, Color);
-template Bishop& Board::createPiece<Bishop>(int, int, Color);
-template Knight& Board::createPiece<Knight>(int, int, Color);
-template Pawn&   Board::createPiece<Pawn>(int, int, Color);
+template King&   Board::createPiece<King>(int, int, Color, int id);
+template Queen&  Board::createPiece<Queen>(int, int, Color, int id);
+template Rook&   Board::createPiece<Rook>(int, int, Color, int id);
+template Bishop& Board::createPiece<Bishop>(int, int, Color, int id);
+template Knight& Board::createPiece<Knight>(int, int, Color, int id);
+template Pawn&   Board::createPiece<Pawn>(int, int, Color, int id);
 
 void Board::setInitialPosition() {
 	// Pawns

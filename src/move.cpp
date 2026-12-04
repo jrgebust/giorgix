@@ -378,22 +378,8 @@ Piece* Move::makeMove() {
 			((newy == (MAX_HEIGHT - 1) && p->getColor() == COLOR_WHITE) ||
 			(newy == 0 && p->getColor() == COLOR_BLACK))) {
 
-			// Create new piece and assign it to the new square
-			switch(getPromotion()) {
-				case PROMOTION_BISHOP:
-					b->createPiece<Bishop>(newx, newy, p->getColor());
-					break;
-				case PROMOTION_KNIGHT:
-					b->createPiece<Knight>(newx, newy, p->getColor());
-					break;
-				case PROMOTION_ROOK:
-					b->createPiece<Rook>(newx, newy, p->getColor());
-					break;
-				case PROMOTION_QUEEN:
-				default:
-					b->createPiece<Queen>(newx, newy, p->getColor());
-					break;
-			}
+			const auto id = p->getId();
+			const auto color = p->getColor();
 
 			// If captured, remove captured as attacking piece from corresponding squares and remove from board
 			if(captured) {
@@ -409,6 +395,23 @@ Piece* Move::makeMove() {
 					
 			// Remove this from piece vector as we have a new one that replaced this
 			b->removePiece(p);
+
+			// Create new piece and assign it to the new square
+			switch(getPromotion()) {
+				case PROMOTION_BISHOP:
+					b->createPiece<Bishop>(newx, newy, color, id);
+					break;
+				case PROMOTION_KNIGHT:
+					b->createPiece<Knight>(newx, newy, color, id);
+					break;
+				case PROMOTION_ROOK:
+					b->createPiece<Rook>(newx, newy, color, id);
+					break;
+				case PROMOTION_QUEEN:
+				default:
+					b->createPiece<Queen>(newx, newy, color, id);
+					break;
+			}
 
 			// Set pawn as promoted
 			setPromoted(p);
@@ -520,6 +523,7 @@ void Move::undoMove() {
 		// Restore promoted pawn
 		getPromoted()->getSquare()->setPiece(getPromoted());
 		b->addPiece(getPromoted());
+		b->setPieceById(getPromoted());
 
 		// Update piece pointer with pawn
 		p = getPromoted();
@@ -591,7 +595,8 @@ void Move::undoMove() {
 	b->getGameState()->setSquareEnPassant(getEnPassant());
 	
 	assert(p != nullptr);
-	p->setMoves(p->getMoves()-1);
+	if (!getPromoted())
+		p->setMoves(p->getMoves()-1);
 	
 	// Recalculate using restored game state
 	if(p)

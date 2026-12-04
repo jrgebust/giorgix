@@ -5,6 +5,8 @@
 #include <string>
 #include <sstream>
 #include <vector>
+#include <algorithm>
+#include <bit>
 
 #include "square.h"
 #include "board.h"
@@ -17,8 +19,10 @@ Square::Square(int x, int y) {
 	setPiece(nullptr);
 	setX(x);
 	setY(y);
-	minAttWhitePiece = nullptr;
-	minAttBlackPiece = nullptr;
+	minAttPiece[COLOR_WHITE] = nullptr;
+	minAttPiece[COLOR_BLACK] = nullptr;
+	index = y * 8 + x;
+	bitMask = uint64_t{1} << index;
 }
 
 Square::Square(Board* board, int x, int y) {
@@ -26,8 +30,10 @@ Square::Square(Board* board, int x, int y) {
 	setBoard(board);
 	setX(x);
 	setY(y);
-	minAttWhitePiece = nullptr;
-	minAttBlackPiece = nullptr;
+	minAttPiece[COLOR_WHITE] = nullptr;
+	minAttPiece[COLOR_BLACK] = nullptr;
+	index = y * 8 + x;
+	bitMask = uint64_t{1} << index;
 }
 
 Square::~Square() = default;
@@ -37,8 +43,10 @@ Square::Square(const Square& sSource) {
 	x = sSource.x;
 	y = sSource.y;
 	positionalValue = sSource.positionalValue;
-	minAttWhitePiece = nullptr;
-	minAttBlackPiece = nullptr;
+	minAttPiece[COLOR_WHITE] = nullptr;
+	minAttPiece[COLOR_BLACK] = nullptr;
+	index = y * 8 + x;
+	bitMask = uint64_t{1} << index;
 }
 
 Board* Square::getBoard() {
@@ -72,6 +80,8 @@ int Square::getX() {
 
 void Square::setX(int x) {
 	this->x = x;
+	index = y * 8 + x;
+	bitMask = uint64_t{1} << index;
 }
 
 int Square::getY() {
@@ -80,6 +90,20 @@ int Square::getY() {
 
 void Square::setY(int y) {
 	this->y = y;
+	index = y * 8 + x;
+	bitMask = uint64_t{1} << index;
+}
+
+void Square::setCoordinates(int x, int y) {
+	this->x = x;
+	this->y = y;
+
+	index = y * 8 + x;
+	bitMask = uint64_t{1} << index;
+}
+
+uint64_t Square::getBitMask() const {
+    return bitMask;
 }
 
 bool Square::getEnPassant() {
@@ -90,15 +114,14 @@ void Square::addAttackingPiece(Piece* piece) {
 	if(!piece)
 		return;
 
-	const bool white = piece->getColor() == COLOR_WHITE;
+	const auto color = piece->getColor();
+	auto& pieces = attackingPieces[color];
+    auto& minPiece = minAttPiece[color];
 
-	auto& pieces = white ? attackingWhitePieces : attackingBlackPieces;
-	auto& minPiece = white ? minAttWhitePiece : minAttBlackPiece;
+	pieces |= piece->getBitMask();
 
-	pieces.push_back(piece);
-
-	if (pieces.size() == 1 || (minPiece && piece->getAbsoluteValue() < minPiece->getAbsoluteValue())) {
-        minPiece = piece;
+	if (has_single_bit(pieces) || (minPiece && piece->getAbsoluteValue() < minPiece->getAbsoluteValue())) {
+		minPiece = piece;
     }
 }
 
@@ -106,36 +129,40 @@ void Square::removeAttackingPiece(Piece* piece) {
 	if(!piece)
 		return;
 
-	const bool white = piece->getColor() == COLOR_WHITE;
+	const auto color = piece->getColor();
 
-	auto& pieces = white ? attackingWhitePieces : attackingBlackPieces;
-    auto& minPiece = white ? minAttWhitePiece : minAttBlackPiece;
+	attackingPieces[color] &= ~piece->getBitMask();
 
-	std::erase(pieces, piece);
-
-	if (minPiece == piece)
-        minPiece = nullptr;
+	if (minAttPiece[color] == piece)
+        minAttPiece[color] = nullptr;
 }
 
-vector<Piece*>& Square::getAttackingPieces(Color color) {
-    return color == COLOR_WHITE ? attackingWhitePieces : attackingBlackPieces;
+uint32_t Square::getAttackingPieces(Color color) {
+    return attackingPieces[color];
 }
 
 void Square::displayAttackingPieces(Color color) {
-	if(color == COLOR_WHITE) {
-		cout << "#AttackingWhitePieces=[ ";
-		for(auto* p : attackingWhitePieces) {
-			cout << p->getLongString() << " "; 
-		}
-		cout << "]" << endl;
-	}
-	if(color == COLOR_BLACK) {
-		cout << "#AttackingBlackPieces=[ ";
-		for(auto* p : attackingBlackPieces) {
-			cout << p->getLongString() << " "; 
-		}
-		cout << "]" << endl;
-	}
+	cout << (color == COLOR_WHITE ? "#AttackingWhitePieces=[ " : "#AttackingBlackPieces=[ ");
+
+	uint32_t mask = attackingPieces[color];
+
+	while (mask) {
+        auto id = countr_zero(mask);
+        mask &= mask - 1;
+
+        Piece* p = board->getPieceById(id);
+        cout << p->getLongString() << " ";
+    }
+
+    cout << "]" << endl;
+}
+
+void Square::clearAttackingPieces() {
+	attackingPieces[COLOR_WHITE] = 0;
+	attackingPieces[COLOR_BLACK] = 0;
+
+	minAttPiece[COLOR_WHITE] = nullptr;
+    minAttPiece[COLOR_BLACK] = nullptr;
 }
 
 string Square::getString() {
@@ -148,17 +175,20 @@ string Square::getString() {
 	return s_str.str();
 }
 
-Piece* Square::getMinAttackingPiece(Color c) {
-	const bool white = c == COLOR_WHITE;
-
-    auto& minPiece = white ? minAttWhitePiece : minAttBlackPiece;
+Piece* Square::getMinAttackingPiece(Color color) {
+	auto& minPiece = minAttPiece[color];
 
 	if (minPiece)
         return minPiece;
 
-    const auto& pieces = white ? attackingWhitePieces : attackingBlackPieces;
+	uint32_t mask = attackingPieces[color];
 
-    for (auto p : pieces) {
+	while (mask) {
+        auto id = countr_zero(mask);
+        mask &= mask - 1;
+
+        Piece* p = board->getPieceById(id);
+
         if (!minPiece || p->getAbsoluteValue() < minPiece->getAbsoluteValue()) {
             minPiece = p;
         }
@@ -167,11 +197,16 @@ Piece* Square::getMinAttackingPiece(Color c) {
     return minPiece;
 }
  
-void Square::setMinAttackingPiece(Color c, Piece* piece) {
-	Piece*& minPiece = (c == COLOR_WHITE) ? minAttWhitePiece : minAttBlackPiece;
+void Square::setMinAttackingPiece(Color color, Piece* piece) {
+	auto& minPiece = minAttPiece[color];
+
 	if(!piece) {
 		minPiece = nullptr;
 	} else if(!minPiece || piece->getAbsoluteValue() < minPiece->getAbsoluteValue()) {
 		minPiece = piece;
 	}
+}
+
+uint8_t Square::getIndex() const {
+    return index;
 }

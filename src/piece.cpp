@@ -140,24 +140,36 @@ void Piece::setSquare(Square* square) {
 }
 
 void Piece::addAttackedSquares(Square* square) {
-	attackedSquares.push_back(square);
+	attackedSquares |= square->getBitMask();
 	square->addAttackingPiece(this);
 }
 
 void Piece::removeAttackedSquares(Square* square) {
-	erase(attackedSquares, square);
+	attackedSquares &= ~square->getBitMask();
 	square->removeAttackingPiece(this);
 }
 
 void Piece::clearAttackedSquares() {
-	for(auto s : attackedSquares) {
-		s->removeAttackingPiece(this);	
+	auto mask = attackedSquares;
+
+	if (!mask)
+		return;
+
+	auto* board = getSquare()->getBoard();
+
+	while(mask) {
+		const auto index = countr_zero(mask);
+		mask &= mask - 1;
+
+		auto* square = board->getSquareByIndex(index);
+		square->removeAttackingPiece(this);	
 	}
-	attackedSquares.clear();
+
+	attackedSquares = 0;
 }
 
-vector<Square *>* Piece::getAttackedSquares() {
-	return &attackedSquares;
+uint64_t Piece::getAttackedSquares() {
+	return attackedSquares;
 }
 
 void Piece::addMoveOptions(unsigned int move) {
@@ -186,10 +198,19 @@ void Piece::displayMoveOptions() {
 }
 
 void Piece::displayAttackedSquares() {
+	auto mask = attackedSquares;
+	auto* board = getSquare()->getBoard();
+
 	cout << "#AttackedSquares=[ ";
-	for(auto s : attackedSquares) {
-		cout << s->getString() << " "; 
+
+	while(mask) {
+		const auto index = countr_zero(mask);
+		mask &= mask - 1;
+
+		auto* square = board->getSquareByIndex(index);
+		cout << square->getString() << " ";
 	}
+
 	cout << "]" << endl; 
 }
 
@@ -267,6 +288,19 @@ int Piece::getPond() const {
 int Piece::getPond(int x, int y) const {
 	int ny = getColor() == COLOR_WHITE ? MAX_HEIGHT - y - 1 : y;
 	return pondTable[ny][x];
+}
+
+uint8_t Piece::getId() const {
+	return id;
+}
+
+void Piece::setId(uint8_t id) {
+    this->id = id;
+    bitMask = uint32_t{1} << id;
+}
+
+uint32_t Piece::getBitMask() const {
+    return bitMask;
 }
 
 /*********/
@@ -374,7 +408,7 @@ void Pawn::calculateInternal(bool rebuildAttacks) {
 void Pawn::update(Move* m) {
     Square* thisSquare = getSquare();
 
-    const bool rebuildAttacks = thisSquare == m->getOldSquare() || thisSquare == m->getNewSquare() || getAttackedSquares()->empty();
+    const bool rebuildAttacks = thisSquare == m->getOldSquare() || thisSquare == m->getNewSquare() || getAttackedSquares() == 0;
 
     calculateInternal(rebuildAttacks);
 }
@@ -554,7 +588,7 @@ void Bishop::update(Move* m) {
 	Square* newS = m->getNewSquare();
 
 	// Full calculation if the bishop moved or was restored
-	if (thisSquare == oldS || thisSquare == newS || getAttackedSquares()->empty()) {
+	if (thisSquare == oldS || thisSquare == newS || getAttackedSquares() == 0) {
 		calculate();
 		return;
 	}
@@ -587,14 +621,16 @@ void Bishop::update(Move* m) {
 		return;
 
 	// Remove attacked squares belonging to affected rays
-	std::erase_if(*getAttackedSquares(), [&](Square* s) {
-		if (dirtyMask & getDirectionMask(s->getX(), s->getY())) {
-			s->removeAttackingPiece(this);
-			return true;
-		}
+	auto mask = getAttackedSquares();
+	while(mask) {
+		const auto index = countr_zero(mask);
+		mask &= mask - 1;
 
-		return false;
-	});
+		auto* s = b->getSquareByIndex(index);
+		if (dirtyMask & getDirectionMask(s->getX(), s->getY())) {
+			removeAttackedSquares(s);
+		}
+	}
 
 	// Remove move options belonging to affected rays
 	std::erase_if(*getMoveOptions(), [&](unsigned int move) {
@@ -712,7 +748,7 @@ void Rook::update(Move* m) {
 	Square* newS = m->getNewSquare();
 
 	const auto affected = m->getAffectedSquares();
-	if (std::ranges::find(affected, thisSquare) != affected.end() || getAttackedSquares()->empty()) {
+	if (std::ranges::find(affected, thisSquare) != affected.end() || getAttackedSquares() == 0) {
 		calculate();
 		return;
 	}
@@ -752,14 +788,17 @@ void Rook::update(Move* m) {
 		return;
 
 	// Remove attack associations for affected rays
-	std::erase_if(*getAttackedSquares(), [&](Square* s) {
-		if (dirtyMask & getDirectionMask(s->getX(), s->getY())) {
-			s->removeAttackingPiece(this);
-			return true;
-		}
+	auto mask = getAttackedSquares();
+	while (mask) {
+		const auto index = countr_zero(mask);
+		mask &= mask - 1;
 
-		return false;
-	});
+		auto* s = b->getSquareByIndex(index);
+
+		if (dirtyMask & getDirectionMask(s->getX(), s->getY())) {
+			removeAttackedSquares(s);
+		}
+	}
 
 	// Remove move options for affected rays
 	std::erase_if(*getMoveOptions(), [&](unsigned int move) {
@@ -881,7 +920,7 @@ void Queen::update(Move* m) {
 	Square* newS = m->getNewSquare();
 
 	// Full calculation if the queen moved or was restored
-	if (thisSquare == oldS || thisSquare == newS || getAttackedSquares()->empty()) {
+	if (thisSquare == oldS || thisSquare == newS || getAttackedSquares() == 0) {
 		calculate();
 		return;
 	}
@@ -929,14 +968,17 @@ void Queen::update(Move* m) {
 		return;
 
 	// Remove attack associations for affected rays
-	std::erase_if(*getAttackedSquares(), [&](Square* s) {
-		if (dirtyMask & getDirectionMask(s->getX(), s->getY())) {
-			s->removeAttackingPiece(this);
-			return true;
-		}
+	auto mask = getAttackedSquares();
 
-		return false;
-	});
+	while(mask) {
+		const auto index = countr_zero(mask);
+		mask &= mask - 1;
+
+		auto* s = b->getSquareByIndex(index);
+		if (dirtyMask & getDirectionMask(s->getX(), s->getY())) {
+			removeAttackedSquares(s);
+		}
+	}
 
 	// Remove move options for affected rays
 	std::erase_if(*getMoveOptions(), [&](unsigned int move) {
@@ -1019,26 +1061,26 @@ void King::calculate() {
 	for(int i = -1; i < 2; i++) 
 		for(int j = -1; j < 2; j++) 
 			if(i != 0 || j != 0) {
-					Square* checkingSquare = b->getSquare(x+i,y+j);
+					Square* checkingSquare = b->getSquare(x + i, y + j);
 					if(checkingSquare) {
-						vector<Piece *>& attackingPieces = checkingSquare->getAttackingPieces(getOppColor());
-							addAttackedSquares(checkingSquare);
-							Piece* checkingPiece = checkingSquare->getPiece();
-							if(((checkingPiece &&
-								(checkingPiece->getColor() != getColor())) || (!checkingPiece)) && attackingPieces.empty()) {
-								unsigned int move = 0;
-								move |= ((unsigned int)thisSquare->getX() << 9);
-								move |= ((unsigned int)thisSquare->getY() << 6);
-								move |= ((unsigned int)(x+i) << 3);
-								move |= (unsigned int)(y+j);
-								addMoveOptions(move);
-							}
+						auto attackingPieces = checkingSquare->getAttackingPieces(getOppColor());
+						addAttackedSquares(checkingSquare);
+						auto* checkingPiece = checkingSquare->getPiece();
+						if(((checkingPiece &&
+							(checkingPiece->getColor() != getColor())) || (!checkingPiece)) && attackingPieces == 0) {
+							unsigned int move = 0;
+							move |= ((unsigned int)thisSquare->getX() << 9);
+							move |= ((unsigned int)thisSquare->getY() << 6);
+							move |= ((unsigned int)(x+i) << 3);
+							move |= (unsigned int)(y+j);
+							addMoveOptions(move);
+						}
 					}
 				}
 
 	// Check castles
 	if(!getMoves() && x == 4 && y == (getColor() == COLOR_WHITE ? 0 : 7) &&
-		thisSquare->getAttackingPieces(getOppColor()).empty()) {
+		thisSquare->getAttackingPieces(getOppColor()) == 0) {
 	
 		// Check long castle
 		Piece* pieceOnCorner = b->getSquare(0,y)->getPiece();
@@ -1048,8 +1090,8 @@ void King::calculate() {
 		if (!minus1Square->getPiece() &&
 			!minus2Square->getPiece() &&
 			!minus3Square->getPiece() &&
-			minus1Square->getAttackingPieces(getOppColor()).empty() &&
-			minus2Square->getAttackingPieces(getOppColor()).empty() &&
+			minus1Square->getAttackingPieces(getOppColor()) == 0 &&
+			minus2Square->getAttackingPieces(getOppColor()) == 0 &&
 			pieceOnCorner &&
 			pieceOnCorner->getType() == TYPE_ROOK &&
 			pieceOnCorner->getColor() == getColor() &&
@@ -1068,8 +1110,8 @@ void King::calculate() {
 		Square* plus2Square = b->getSquare(x+2,y);
 		if (!plus1Square->getPiece() &&
 			!plus2Square->getPiece() &&
-			plus1Square->getAttackingPieces(getOppColor()).empty() &&
-			plus2Square->getAttackingPieces(getOppColor()).empty() &&
+			plus1Square->getAttackingPieces(getOppColor()) == 0 &&
+			plus2Square->getAttackingPieces(getOppColor()) == 0 &&
 			pieceOnCorner &&
 			pieceOnCorner->getType() == TYPE_ROOK &&
 			pieceOnCorner->getColor() == getColor() &&

@@ -521,12 +521,12 @@ void GameState::orderQuiesceList() {
 			Piece* captured = to->getPiece();
 			GameState* g = from->getBoard()->getGameState();
 
-			vector<Piece*>& oldAttackingPieces = from->getAttackingPieces(g->getOppTurn());
-			vector<Piece*>& newAttackingPieces = to->getAttackingPieces(g->getOppTurn());
-			vector<Piece*>& myOldGuards = from->getAttackingPieces(g->getTurn());
-			vector<Piece*>& myNewGuards = to->getAttackingPieces(g->getTurn());
-
 			me->removeAttackedSquares(to);
+
+			auto oldAttackingPieces = from->getAttackingPieces(g->getOppTurn());
+			auto newAttackingPieces = to->getAttackingPieces(g->getOppTurn());
+			auto myOldGuards = from->getAttackingPieces(g->getTurn());
+			auto myNewGuards = to->getAttackingPieces(g->getTurn());
 
 			// Give captures importance... too good to be true so we need to check if this is real
 			if(captured)
@@ -535,9 +535,9 @@ void GameState::orderQuiesceList() {
 				val+= 130;
 
 			// if I am being attacked I should give this one importance as I can probably get out of the way and save material
-			if(!oldAttackingPieces.empty()) {
+			if(oldAttackingPieces != 0) {
 				Piece* minPiece = from->getMinAttackingPiece(g->getOppTurn());
-				if(myOldGuards.empty()) {
+				if(myOldGuards == 0) {
 					val+= me->getAbsoluteValue();
 				}
 				else if(me->getAbsoluteValue() > minPiece->getAbsoluteValue()) {
@@ -546,10 +546,10 @@ void GameState::orderQuiesceList() {
 			}
 
 			// If I will be attacked on next move better dont go there and it should be a bad move so we dont care about more combinations, right?
-			if(!newAttackingPieces.empty()) {
+			if(newAttackingPieces != 0) {
 				Piece* minPiece = to->getMinAttackingPiece(g->getOppTurn());
 				Piece* minGuard = to->getMinAttackingPiece(g->getTurn());
-				if(myNewGuards.empty()){
+				if(myNewGuards == 0){
 					val-= me->getAbsoluteValue();
 				}
 				else if(me->getAbsoluteValue() > minPiece->getAbsoluteValue()) {
@@ -604,12 +604,12 @@ void GameState::orderList(HistoryTable* hisheuristics, uint16_t ttMove) {
 			val += (hisheuristics->at(from, to) * searchConfig.historyMaxBonus) / searchConfig.historyMaxScore;
 		}
 
-		vector<Piece*>& oldAttackingPieces = from->getAttackingPieces(getOppTurn());
-		vector<Piece*>& newAttackingPieces = to->getAttackingPieces(getOppTurn());
-		vector<Piece*>& myOldGuards = from->getAttackingPieces(getTurn());
-		vector<Piece*>& myNewGuards = to->getAttackingPieces(getTurn());
-
 		me->removeAttackedSquares(to);
+
+		auto oldAttackingPieces = from->getAttackingPieces(getOppTurn());
+		auto newAttackingPieces = to->getAttackingPieces(getOppTurn());
+		auto myOldGuards = from->getAttackingPieces(getTurn());
+		auto myNewGuards = to->getAttackingPieces(getTurn());
 
 		// Give captures importance... too good to be true so we need to check if this is real
 		if(captured)
@@ -618,9 +618,9 @@ void GameState::orderList(HistoryTable* hisheuristics, uint16_t ttMove) {
 			val+= 130;
 
 		// If I am being attacked I should give this one importance  as I can probably get out of the way and save material
-		if(!oldAttackingPieces.empty()) {
+		if(oldAttackingPieces != 0) {
 			Piece* minPiece = from->getMinAttackingPiece(getOppTurn());
-			if(myOldGuards.empty()) {
+			if(myOldGuards == 0) {
 				val+= me->getAbsoluteValue();
 			}
 			else if(me->getAbsoluteValue() > minPiece->getAbsoluteValue()) { 
@@ -629,10 +629,10 @@ void GameState::orderList(HistoryTable* hisheuristics, uint16_t ttMove) {
 		}
 
 		// If I will be attacked on next move better dont go there and it should be a bad move so we dont care about more combinations, right?
-		if(!newAttackingPieces.empty()) {
+		if(newAttackingPieces != 0) {
 			Piece* minPiece = to->getMinAttackingPiece(getOppTurn());
 			Piece* minGuard = to->getMinAttackingPiece(getTurn());
-			if(myNewGuards.empty()){
+			if(myNewGuards == 0){
 				val-= me->getAbsoluteValue();
 			}
 			else if(me->getAbsoluteValue() > minPiece->getAbsoluteValue()) { 
@@ -681,10 +681,10 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 
 	// Prepare king to see if it is an invalid move
 	king = gameState->getBoard()->getKing(gameState->getOppTurn());
-	vector<Piece*>& attackingPieces = king->getSquare()->getAttackingPieces(gameState->getTurn());
+	auto attackingPieces = king->getSquare()->getAttackingPieces(gameState->getTurn());
 	
 	// Check illegal moves since we are doing Raw Options
-	if(!attackingPieces.empty()) {
+	if(attackingPieces != 0) {
 		node.valid = false;
 		stats->illegalnodes++;
 		node.eval = alpha;
@@ -879,7 +879,7 @@ MoveNode GameState::getAlphaBeta(GameState* gameState, int depth, int alpha, int
 		node.valid = true;
 
 		Piece* king = gameState->getBoard()->getKing(gameState->getTurn());
-		bool kingIsAttacked = !king->getSquare()->getAttackingPieces(gameState->getOppTurn()).empty();
+		bool kingIsAttacked = king->getSquare()->getAttackingPieces(gameState->getOppTurn()) != 0;
 		node.eval = kingIsAttacked ? -(MAX_EVAL + depth) : 0;
 
 		return node;
@@ -896,7 +896,7 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta, Stats* stat
 	Move* move = nullptr;
 
 	Piece* king = gameState->getBoard()->getKing(gameState->getTurn());
-	bool inCheck = !king->getSquare()->getAttackingPieces(gameState->getOppTurn()).empty();
+	bool inCheck = king->getSquare()->getAttackingPieces(gameState->getOppTurn()) != 0;
 
 	stats->quiescenodes++;
 
@@ -962,7 +962,7 @@ int GameState::getQuiesce(GameState* gameState, int alpha, int beta, Stats* stat
 
 		// Check whether the player who just moved left their own king in check
 		Piece* king = gameState->getBoard()->getKing(gameState->getOppTurn());
-		bool illegal = !king->getSquare()->getAttackingPieces(gameState->getTurn()).empty();
+		bool illegal = king->getSquare()->getAttackingPieces(gameState->getTurn()) != 0;
 
 		if (illegal) {
 			gameState->undoMove(move);
@@ -1267,9 +1267,9 @@ void GameState::rebuildMoveOptions() {
 	// Calculate king moves using updated attack information
 	king->calculate();
 
-	vector<Piece *>& ap = king->getSquare()->getAttackingPieces(getOppTurn());
+	auto ap = king->getSquare()->getAttackingPieces(getOppTurn());
 
-	const auto attacking = ap.size();
+	const auto attacking = popcount(ap);
 
 	// Collect pseudo-legal moves
     if (attacking >= 2) {
@@ -1295,7 +1295,14 @@ void GameState::rebuildMoveOptions() {
 			if (from->getPiece() != king)
 				return false;
 
-			for (const auto* attacker : ap) {
+
+			auto mask = ap;
+			while(mask) {
+				const auto id = countr_zero(mask);
+				mask &= mask - 1;
+
+				auto* attacker = b->getPieceById(id);
+
 				const auto type = attacker->getType();
 				if (type != TYPE_QUEEN && type != TYPE_ROOK && type != TYPE_BISHOP)
 					continue;
@@ -1311,6 +1318,7 @@ void GameState::rebuildMoveOptions() {
 				// Is the king moving along the same attack ray, away from the attacker?
 				if (dx * ty == dy * tx && dx * tx + dy * ty > 0)
 					return true;
+
 			}
 
 			return false;
@@ -1323,7 +1331,8 @@ void GameState::rebuildMoveOptions() {
 
 	// Validate single check
 	if (attacking == 1) {
-		Piece* enemy = ap.front();
+		const auto id = countr_zero(ap);
+		Piece* enemy = b->getPieceById(id);
 		switch(enemy->getType()) {
 			case TYPE_KING:
 			case TYPE_PAWN:
@@ -1572,7 +1581,13 @@ void GameState::calculatePartialOptions(Move* m) {
 	// Add pawns attacking the square en passant generated by pawn move (2-square advance)
 	if(Square* square = m->getEnPassant()) {
 		for (Color color : {COLOR_WHITE, COLOR_BLACK}) {
-			for(auto* p : square->getAttackingPieces(color)) {
+			auto mask = square->getAttackingPieces(color);
+
+			while(mask) {
+				const auto id = countr_zero(mask);
+				mask &= mask - 1;
+
+				auto* p = b->getPieceById(id);
 				if(p->getType() == TYPE_PAWN)
 					collect(p);
 			}
@@ -1601,7 +1616,13 @@ void GameState::calculatePartialOptions(Move* m) {
 	// Collect pieces affected by occupancy changes.
 	for (auto* square : affected) {
 		for (Color color : {COLOR_WHITE, COLOR_BLACK}) {
-			for (auto* p : square->getAttackingPieces(color)) {
+			auto mask = square->getAttackingPieces(color);
+
+			while(mask) {
+				const auto id = countr_zero(mask);
+				mask &= mask - 1;
+
+				auto* p = b->getPieceById(id);
 				collect(p);
 			}
 		}

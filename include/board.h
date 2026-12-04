@@ -9,6 +9,7 @@
 
 #include <memory>
 #include <vector>
+#include <array>
 
 #include "constants.h"
 
@@ -20,7 +21,7 @@ class King;
 
 class Board {
 public:
-	template<typename T> T& createPiece(int x, int y, Color color);
+	template<typename T> T& createPiece(int x, int y, Color color, int id = -1);
 
 	Board();
 	~Board();
@@ -34,6 +35,8 @@ public:
 	void setKing(Color color, King& king);
 
 	const std::vector<Piece*>& getPieces(Color color) const;
+	Piece* getPieceById(uint8_t id) const;
+	void setPieceById(Piece* piece);
 
 	GameState* getGameState() const;
 	void setGameState(GameState& gameState);
@@ -42,13 +45,13 @@ public:
 	int calculateEval();
 	Square* getSquare(int x, int y);
 	const Square* getSquare(int x, int y) const;
+	Square* getSquareByIndex(uint8_t index) const;
 	int getHash() const;
 	void display() const;
 	void setInitialPosition();
 
 	bool getCheckMate();
 	bool getDraw();
-
 private:
 	Square square[MAX_WIDTH][MAX_HEIGHT];
 
@@ -60,6 +63,10 @@ private:
 	int eval;
 	King* whiteKing = nullptr;
 	King* blackKing = nullptr;
+
+	uint8_t nextPieceId = 0;
+	std::array<Square*, 64> squaresByIndex{};
+	std::array<Piece*, 32> piecesById{};
 };
 
 #endif

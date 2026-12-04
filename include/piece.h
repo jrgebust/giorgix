@@ -6,6 +6,7 @@
 
 #include <string>
 #include <vector>
+#include <cstdint>
 
 #include "constants.h"
 
@@ -18,19 +19,6 @@ class Square;
 class Move;
 
 class Piece {
-private:
-	Color color;
-	PieceType type;
-	int absoluteValue;
-	int positionalValue;
-	Square* currentSquare;
-	vector<Square*> attackedSquares;
-	vector<unsigned int> moveOptions;
-	int moves;
-
-protected:
-	const int (*pondTable)[MAX_WIDTH];
-
 public:
 
 	Piece(Color color, PieceType type);
@@ -60,7 +48,7 @@ public:
 	void addAttackedSquares(Square* square);
 	void removeAttackedSquares(Square* square);
 	void clearAttackedSquares();
-	vector<Square *>* getAttackedSquares();
+	uint64_t getAttackedSquares();
 
 	void addMoveOptions(unsigned int move);
 	void removeMoveOptions(unsigned int move);
@@ -75,9 +63,28 @@ public:
 	int getPond() const;
 	int getPond(int x, int y) const;
 
+	uint8_t getId() const;
+	void setId(uint8_t id);
+	uint32_t getBitMask() const;
+
 	string getString();
 	string getFENString();
 	string getLongString();
+
+protected:
+	const int (*pondTable)[MAX_WIDTH];
+
+private:
+	Color color;
+	PieceType type;
+	int absoluteValue;
+	int positionalValue;
+	Square* currentSquare;
+	uint8_t id;
+	uint32_t bitMask;
+	uint64_t attackedSquares = 0;
+	vector<unsigned int> moveOptions;
+	int moves;
 };
 
 class Pawn : public Piece {
