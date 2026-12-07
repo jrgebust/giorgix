@@ -71,11 +71,11 @@ These tests help verify move legality, castling, en passant, pawn promotion, che
 
 | Depth | Expected Nodes | Actual Nodes |   Time (ms) | Speed (kN/s) | Result |
 | ----: | -------------: | -----------: | ----------: | -----------: | :----: |
-|     1 |             20 |           20 |       0.398 |        50.25 | PASS |
-|     2 |            400 |          400 |       1.034 |       386.85 | PASS |
-|     3 |          8,902 |        8,902 |      23.708 |       375.49 | PASS |
-|     4 |        197,281 |      197,281 |     455.188 |       433.40 | PASS |
-|     5 |      4,865,609 |    4,865,609 |  13,689.142 |       355.44 | PASS |
+|     1 |             20 |           20 |       0.026 |       769.23 | PASS |
+|     2 |            400 |          400 |       0.414 |       966.18 | PASS |
+|     3 |          8,902 |        8,902 |       6.991 |     1,273.35 | PASS |
+|     4 |        197,281 |      197,281 |     143.154 |     1,378.10 | PASS |
+|     5 |      4,865,609 |    4,865,609 |   1,378.103 |     1,307.89 | PASS |
 
 #### Kiwipete Position
 
@@ -83,11 +83,11 @@ These tests help verify move legality, castling, en passant, pawn promotion, che
 
 | Depth | Expected Nodes | Actual Nodes |   Time (ms) | Speed (kN/s) | Result |
 | ----: | -------------: | -----------: | ----------: | -----------: | :----: |
-|     1 |             48 |           48 |       0.406 |       118.23 | PASS |
-|     2 |          2,039 |        2,039 |       8.493 |       240.08 | PASS |
-|     3 |         97,862 |       97,862 |     384.525 |       254.50 | PASS |
-|     4 |      4,085,603 |    4,085,603 |  15,086.890 |       270.80 | PASS |
-|     5 |    193,690,890 |  193,690,890 | 803,057.390 |       241.19 | PASS |
+|     1 |             48 |           48 |       0.125 |       384.00 | PASS |
+|     2 |          2,039 |        2,039 |       2.573 |       792.46 | PASS |
+|     3 |         97,862 |       97,862 |     116.809 |       837.80 | PASS |
+|     4 |      4,085,603 |    4,085,603 |   4,570.882 |       893.83 | PASS |
+|     5 |    193,690,890 |  193,690,890 | 227,091.214 |       852.92 | PASS |
 
 #### Rook and Pawn Endgame Position
 
@@ -95,11 +95,11 @@ These tests help verify move legality, castling, en passant, pawn promotion, che
 
 | Depth | Expected Nodes | Actual Nodes |   Time (ms) | Speed (kN/s) | Result |
 | ----: | -------------: | -----------: | ----------: | -----------: | :----: |
-|     1 |             14 |           14 |       0.090 |       155.56 | PASS |
-|     2 |            191 |          191 |       0.665 |       287.22 | PASS |
-|     3 |          2,812 |        2,812 |       5.971 |       470.94 | PASS |
-|     4 |         43,238 |       43,238 |      97.305 |       444.36 | PASS |
-|     5 |        674,624 |      674,624 |   1,325.308 |       509.03 | PASS |
+|     1 |             14 |           14 |       0.020 |       700.00 | PASS |
+|     2 |            191 |          191 |       0.235 |       812.77 | PASS |
+|     3 |          2,812 |        2,812 |       2.264 |     1,242.05 | PASS |
+|     4 |         43,238 |       43,238 |      32.984 |     1,310.88 | PASS |
+|     5 |        674,624 |      674,624 |     470.230 |     1,434.67 | PASS |
 
 #### Promotions and Check Evasions Position
 
@@ -107,11 +107,11 @@ These tests help verify move legality, castling, en passant, pawn promotion, che
 
 | Depth | Expected Nodes | Actual Nodes |   Time (ms) | Speed (kN/s) | Result |
 | ----: | -------------: | -----------: | ----------: | -----------: | :----: |
-|     1 |              6 |            6 |       0.089 |        67.42 | PASS |
-|     2 |            264 |          264 |       1.459 |       180.95 | PASS |
-|     3 |          9,467 |        9,467 |      35.314 |       268.08 | PASS |
-|     4 |        422,333 |      422,333 |   1,473.743 |       286.57 | PASS |
-|     5 |     15,833,292 |   15,833,292 |  57,578.635 |       274.99 | PASS |
+|     1 |              6 |            6 |       0.025 |       240.00 | PASS |
+|     2 |            264 |          264 |       0.618 |       427.18 | PASS |
+|     3 |          9,467 |        9,467 |      12.488 |       758.09 | PASS |
+|     4 |        422,333 |      422,333 |     478.870 |       881.94 | PASS |
+|     5 |     15,833,292 |   15,833,292 |  17,939.105 |       882.61 | PASS |
 
 #### Promotions and Check Evasions Mirrored Position
 
@@ -119,11 +119,11 @@ These tests help verify move legality, castling, en passant, pawn promotion, che
 
 | Depth | Expected Nodes | Actual Nodes |   Time (ms) | Speed (kN/s) | Result |
 | ----: | -------------: | -----------: | ----------: | -----------: | :----: |
-|     1 |              6 |            6 |       0.085 |        70.59 | PASS |
-|     2 |            264 |          264 |       1.197 |       220.55 | PASS |
-|     3 |          9,467 |        9,467 |      34.915 |       271.14 | PASS |
-|     4 |        422,333 |      422,333 |   1,488.221 |       283.79 | PASS |
-|     5 |     15,833,292 |   15,833,292 |  56,912.252 |       278.20 | PASS |
+|     1 |              6 |            6 |       0.044 |       136.36 | PASS |
+|     2 |            264 |          264 |       0.836 |       315.79 | PASS |
+|     3 |          9,467 |        9,467 |      26.998 |       350.66 | PASS |
+|     4 |        422,333 |      422,333 |     468.034 |       902.36 | PASS |
+|     5 |     15,833,292 |   15,833,292 |  17,847.355 |       887.15 | PASS |
 
 #### Tactical Middlegame Position
 
@@ -131,11 +131,11 @@ These tests help verify move legality, castling, en passant, pawn promotion, che
 
 | Depth | Expected Nodes | Actual Nodes |   Time (ms) | Speed (kN/s) | Result |
 | ----: | -------------: | -----------: | ----------: | -----------: | :----: |
-|     1 |           44 |             44 |       0.296 |       148.65 | PASS |
-|     2 |        1,486 |          1,486 |       5.826 |       255.06 | PASS |
-|     3 |       62,379 |         62,379 |     223.082 |       279.62 | PASS |
-|     4 |    2,103,487 |      2,103,487 |   6,820.963 |       308.39 | PASS |
-|     5 |   89,941,194 |     89,941,194 | 329,986.699 |       272.56 | PASS |
+|     1 |           44 |             44 |       0.103 |       427.18 | PASS |
+|     2 |        1,486 |          1,486 |       1.863 |       797.64 | PASS |
+|     3 |       62,379 |         62,379 |      66.185 |       942.50 | PASS |
+|     4 |    2,103,487 |      2,103,487 |   2,122.366 |       991.10 | PASS |
+|     5 |   89,941,194 |     89,941,194 | 101,631.119 |       884.98 | PASS |
 
 #### Complex Middlegame Position
 
@@ -143,11 +143,11 @@ These tests help verify move legality, castling, en passant, pawn promotion, che
 
 | Depth | Expected Nodes | Actual Nodes |   Time (ms) | Speed (kN/s) | Result |
 | ----: | -------------: | -----------: | ----------: | -----------: | :----: |
-|     1 |           46 |             46 |       0.345 |       133.33 | PASS |
-|     2 |        2,079 |          2,079 |       8.456 |       245.86 | PASS |
-|     3 |       89,890 |         89,890 |     311.901 |       288.20 | PASS |
-|     4 |    3,894,594 |      3,894,594 |  13,574.400 |       286.90 | PASS |
-|     5 |  164,075,551 |    164,075,551 | 561,386.357 |       292.27 | PASS |
+|     1 |           46 |             46 |       0.083 |       554.21 | PASS |
+|     2 |        2,079 |          2,079 |       2.296 |       905.49 | PASS |
+|     3 |       89,890 |         89,890 |     109.775 |       818.86 | PASS |
+|     4 |    3,894,594 |      3,894,594 |   4,205.253 |       926.13 | PASS |
+|     5 |  164,075,551 |    164,075,551 | 169,348.593 |       968.86 | PASS |
 
 ### Core Engine Microbenchmarks
 
@@ -155,15 +155,15 @@ The following microbenchmarks measure the execution time of fundamental engine o
 
 |                   Operation |                           Method | Avg. Time (µs) |
 |                        :--- |                             :--- |           ---: |
-|             Game state copy |     `GameState` copy constructor |          4.215 |
-| Move execution and reversal | `makeBlindMove()` + `undoMove()` |          4.130 |
-|        Full move generation |             `calculateOptions()` |          5.335 |
-| Incremental move generation |      `calculatePartialOptions()` |      **2.184** |
+|             Game state copy |     `GameState` copy constructor |           1.70 |
+| Move execution and reversal | `makeBlindMove()` + `undoMove()` |           0.82 |
+|        Full move generation |             `calculateOptions()` |           1.70 |
+| Incremental move generation |      `calculatePartialOptions()` |       **0.72** |
 
 Incremental move generation selectively recalculates move options for affected pieces rather than recomputing the
 entire board.
 
-This approach achieves a **2.44× speedup** over full move generation, representing a **59.1% reduction in execution
+This approach achieves a **2.36× speedup** over full move generation, representing a **57.6% reduction in execution
 time**.
 
 ### Search Optimization Effectiveness
@@ -173,10 +173,11 @@ with iterative deepening enabled.
 
 | Search Configuration  | Nodes       | Time (ms)    | Node Reduction |   Speedup |
 |                  :--- |        ---: |         ---: |           ---: |      ---: |
-| Alpha-beta baseline   | 349,704,549 | 3,092,512.07 |              — |     1.00× |
-| + Move ordering       |     157,165 |     2,019.31 |        99.955% | 1,531.47× |
-| + Transposition table |      94,085 |       995.45 |        99.973% | 3,106.65× |
-| + History heuristic   |      94,161 |     1,021.71 |        99.973% | 3,026.80× |
+| Alpha-beta baseline   | 471,414,018 | 1,714,194.65 |              — |     1.00× |
+| + Move ordering       |     175,110 |       677.45 |        99.963% | 2,530.36× |
+| + Transposition table |     104,383 |       427.18 |        99.978% | 4,012.82× |
+| + History heuristic   |     104,459 |       424.03 |        99.978% | 4,042.63× |
+| + PVS                 |      95,840 |       397.16 |        99.980% | 4,316.13× |
 
 All configurations use the same evaluation function and quiescence search algorithm.
 
@@ -186,10 +187,7 @@ All configurations produced the same evaluation (+0.30) and principal variation:
 
 Node reduction and speedup are calculated relative to the alpha-beta baseline.
 
-Move ordering and transposition table optimizations reduced the search time from approximately 51 minutes to less than
-one second, achieving a speedup of over 3,100× in this benchmark.
-
-The history heuristic did not provide a measurable improvement for this particular position and search depth.
+Move ordering, transposition table, history heuristic and principal variation search optimizations reduced the search time from approximately 28 minutes to less than one second, achieving a speedup of over 4,000× in this benchmark.
 
 ### Benchmark Environment
 
