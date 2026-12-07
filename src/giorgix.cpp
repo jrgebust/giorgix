@@ -101,7 +101,7 @@ int main() {
 				game.addPastMoves(m.getId());
 				updateGameInfo(game);
 				if(go && !game.getMoveOptions()->empty()) {
-					auto moveEngId = game.makeBestMove();
+					auto moveEngId = game.makeBestMove(7);
 					if(moveEngId) {
 						game.addPastMoves(moveEngId);
 						cout << "move " << Move::getString(moveEngId) << endl;
